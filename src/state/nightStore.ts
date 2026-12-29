@@ -28,7 +28,7 @@ import {
   applyObjectWhy,
 } from '../game/engine';
 import { addObject, OBJECT_MAP, objectForSkip, useUp } from '../game/objects';
-import { badPays } from '../game/friends';
+import { badPays, likePays } from '../game/friends';
 import { runUse, runUseWhy, useResult } from '../game/objectUse';
 import { applyChoice, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightResult, NightState, SaveData } from '../game/types';
@@ -131,7 +131,10 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       if (night.ended) return null;
       const next = fn(night, ctx);
       if (next === night) return null;
-      const payers = badPays(friendsNow(get().ctx, night));
+      // (a like pays by how often its post has been liked, a bad post as it's seen)
+      const now = friendsNow(get().ctx, night);
+      const post = night.posts[night.index];
+      const payers = next.likedCount > night.likedCount ? likePays(now, next.deck?.concat(next.added ?? []).find((c) => c.id === post.card)?.likes) : badPays(now);
       commit(next);
       // (what the hands paid flies out of their own moment)
       const byHands = (next.hands ?? []).slice(night.hands?.length ?? 0).reduce((t, h) => t + (h.clout ?? 0), 0);

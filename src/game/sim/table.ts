@@ -8,7 +8,7 @@
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
 import { Ctx, friendsNow, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
-import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, HandFacts, NO_FACTS } from '../friends';
+import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
 import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
@@ -26,6 +26,8 @@ export interface Card {
   clout: number;
   /** scrolling past it gives an object (#duet) */
   duet: boolean;
+  /** clout liking it pays (rule.thirdlike) */
+  pay?: number;
   /** how much better than a plain post it is (0: plain) */
   plus: number;
   /** what it is brought back from your saves, if a friend minds */
@@ -36,7 +38,7 @@ export interface Card {
 export type Item = Card | BadKind;
 export const DEAD: Card = { t: -1, wild: false, c: 0, mx: 1, mb: 0, clout: 0, duet: false, plus: 0 };
 
-type Raw = Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal' | 'saved'> & { seen: number };
+type Raw = Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal' | 'saved' | 'likes' | 'scrolls'> & { seen: number };
 
 /** The friends that need more than the cards themselves (worked out once per bar) */
 interface Special {
@@ -72,8 +74,9 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false, last = false): Card {
   // (a usual hand: ~40 dopamine × 6)
   const plus = (c - p.seen) / 40 + mb / 6 + (mx - 1) + (wild ? 0.25 : 0);
   const back = !p.saved && special(ctx).saved ? cardOf(ctx, { ...p, saved: true }, lucky) : undefined;
+  const pay = likePays(ctx.friends, p.likes).reduce((a, x) => a + x.clout, 0);
   const fifth = !last && (special(ctx).fifth || special(ctx).again) ? cardOf(ctx, p, lucky, true) : undefined;
-  return { ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
+  return { ...(pay ? { pay } : {}), ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
 }
 
 /** The kind of a hand: how many of each category, and how many wild posts */
@@ -178,6 +181,7 @@ const madeBy = (made: HandFacts['made'], done: HandId[] = []) => {
 };
 const put = (ctx: Ctx, t: Table, c: Card) => {
   t.hand.push(c);
+  t.clout += c.pay ?? 0;
   if (t.hand.length < ctx.b.hand.size) return;
   const sp = special(ctx);
   const facts = sp.hand.length || ctx.b.hand.perSkipped ? { ...ctx.run, skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
@@ -285,15 +289,22 @@ const seenOf = (ctx: Ctx, type: TypeId, night: Partial<Pick<NightState, 'runDelt
   return applySeen(ctx.hooks, base + buff, { type } as Post, { seenCount: 0, likedCount: 0, firstOfType: false, night: n } as HookState);
 };
 
+/** The counts it scores with if you like it now */
+const asLiked = (c: Pick<DeckCard, 'likes' | 'scrolls'> | undefined) => (c ? { likes: (c.likes ?? 0) + 1, scrolls: c.scrolls } : {});
+const COUNTS: string[] = ['likes', 'firstlike', 'liked5', 'skipped3', 'thirdlike'];
+const countsMatter = (friends: FriendDef[]) => friends.some((f) => COUNTS.includes(f.target.id));
+
 /** A deck's cards for this night: what each would score. `lucky`: the same with Sparkle's luck (the others: the same card) */
 function deckItems(ctx: Ctx, deck: DeckCard[], night: Parameters<typeof seenOf>[2]) {
+  // (a post's own counts, only if a friend minds them)
+  const counts = countsMatter(ctx.friends);
   const cache = new Map<string, { item: Item; lucky?: Card; p: number }>();
   return deck.map((c) => {
     const bad = badOf(c);
-    const key = bad ?? `${c.type}|${c.rarity}|${c.filter}|${c.seal}|${c.bonus ?? 0}`;
+    const key = bad ?? `${c.type}|${c.rarity}|${c.filter}|${c.seal}|${c.bonus ?? 0}${counts ? `|${c.likes ?? 0}|${c.scrolls ?? 0}` : ''}`;
     let x = cache.get(key);
     if (!x) {
-      const raw = { type: c.type, rarity: c.rarity, filter: c.filter, seal: c.seal, seen: bad ? 0 : seenOf(ctx, c.type, night, c.bonus) };
+      const raw = { type: c.type, rarity: c.rarity, filter: c.filter, seal: c.seal, seen: bad ? 0 : seenOf(ctx, c.type, night, c.bonus), ...asLiked(c) };
       const luck = c.filter ? FILTERS[c.filter].luck?.(ctx.b) : undefined;
       x = bad ? { item: bad, p: 0 } : { item: cardOf(ctx, raw), ...(luck ? { lucky: cardOf(ctx, raw, true) } : {}), p: luck?.multChance ?? 0 };
       cache.set(key, x);
@@ -322,7 +333,8 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   ctx = { ...ctx, friends: friendsNow(ctx, n) };
   const b = ctx.b;
   const on = n.posts[n.index];
-  const raw = (p: Post): Raw => ({ type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward });
+  const own = countsMatter(ctx.friends) ? new Map([...(n.deck ?? []), ...(n.added ?? [])].map((c) => [c.id, c])) : undefined;
+  const raw = (p: Post): Raw => ({ type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward, ...asLiked(own?.get(p.card ?? '')) });
   const now: Table = {
     feed: [cardOf(ctx, raw(on), !!on.sparkled?.mult)],
     at: 0,

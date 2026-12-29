@@ -19,7 +19,7 @@
  */
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
-import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handPays, isHandFriend, buzzEffect, NO_FACTS } from './friends';
+import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handPays, isHandFriend, postEffect, buzzEffect, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 import { tr } from '../i18n';
 
@@ -58,6 +58,9 @@ export interface ChainPost {
   wild?: boolean;
   /** you brought it back from your saves */
   saved?: boolean;
+  /** how often you've liked it this run (this time too), and skipped it */
+  likes?: number;
+  scrolls?: number;
   /** a dead card (an Ad): it takes a place, gives nothing and matches nothing */
   dead?: boolean;
 }
@@ -248,10 +251,11 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
   if (luck && p.sparkle) out.push(step('mult', 'add', luck.mult, part));
   const fx = f?.xMult?.(b);
   if (fx) out.push(step('mult', 'x', fx, part));
-  for (const fr of friendsOn(friends, { type: as, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, { edited: true, category: as, saved: p.saved, fifth })) {
-    const v = fr.x ?? fr.add ?? 0;
+  const info = { edited: true, category: as, saved: p.saved, fifth, likes: p.likes, scrolls: p.scrolls };
+  for (const fr of friendsOn(friends, { type: as, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, info)) {
+    const v = postEffect(fr, info);
     if (!v) continue;
-    out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: fr.add }) } }));
+    out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: v }) } }));
   }
   // the extra times: its hashtag's, then your friends'
   const seal = p.seal;

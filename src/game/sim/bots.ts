@@ -184,6 +184,12 @@ function further(save: SaveData, t: FriendTarget, n: number): SaveData {
   return { ...save, deck: give(save.deck ?? [], g, bestCards(save.deck ?? [], g, mainSuit(save)).slice(0, n).map((c) => c.id)) };
 }
 
+/** The save halfway through what's left, as far as its posts' likes and skips go (about 15 and 8 a night, some more than others) */
+function counted(save: SaveData, env: Env): SaveData {
+  const n = env.nightsLeft / 2 / Math.max(1, (save.deck ?? []).length);
+  return { ...save, deck: (save.deck ?? []).map((c, i) => (c.type === 'ads' ? c : { ...c, likes: (c.likes ?? 0) + Math.round(15 * n * (0.5 + (i % 3) / 2)), scrolls: ((c.scrolls ?? 0) + Math.round(8 * n * (0.5 + (i % 3) / 2))) % 5 })) };
+}
+
 /** Everything a friend adds a night: now, and further on (its layer built up) */
 function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget | undefined, out?: number): number {
   const base = { ...save, friends: out === undefined ? save.friends : save.friends.filter((_, i) => i !== out) };
@@ -200,8 +206,20 @@ function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget 
     if (f.target.id === 'used') return gain(save, { ...withF, used: (save.used ?? 0) + Math.round(half * 0.7) }, env);
     if (f.target.id === 'levels') return now + (now / Math.max(1, runBalance(save).start.hands)) * 0.2 * half;
   }
+  if (f.target.kind === 'post' && ['likes', 'liked5', 'skipped3'].includes(f.target.id)) return gain(counted(save, env), counted(withF, env), env);
+  // (new posts run out)
+  if (f.target.id === 'firstlike') return now * Math.min(1, 5 / env.nightsLeft);
   if (f.target.kind === 'rule') {
     const c = cloutValue(env);
+    if (f.target.id === 'thirdlike') return 1.5 * f.add! * c;
+    // (halfway through: about 10 skips a night, over the whole feed; a post in its 3rd skip most nights)
+    const half = env.nightsLeft / 2;
+    const good = (base.deck ?? []).filter((x) => x.type !== 'ads');
+    if (f.target.id === 'skipup') {
+      const more = Math.round((10 * half * f.add!) / Math.max(1, good.length));
+      return gain(base, { ...base, deck: (base.deck ?? []).map((x) => (x.type === 'ads' ? x : { ...x, bonus: (x.bonus ?? 0) + more })) }, env);
+    }
+    if (f.target.id === 'makeover') return gain(base, further(base, { kind: 'rarity', id: 'rare' }, Math.min(20, Math.round(half))), env);
     if (f.target.id === 'egg') return now + f.add! * c;
     if (f.target.id === 'object') return 2.5 * c;
     if (f.target.id === 'encore') return 4 * c;

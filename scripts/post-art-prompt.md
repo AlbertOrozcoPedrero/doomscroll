@@ -573,6 +573,17 @@ FRIEND CARD: rule.encore · @one.more.time · legend gold, deep purple · a stag
 FRIEND CARD: rule.clone · @lab.twin · legend gold, neon green · a scientist holding up a flask, an identical one of them behind
 ```
 
+The friends that use a post's own likes and skips (2026-12-29; not drawn yet):
+```
+FRIEND CARD: likes.seen.2 · @number.one.fan · hot pink and white · a superfan in a homemade headband waving two glow sticks, eyes shining
+FRIEND CARD: firstlike.seen.5 · @first.crush · soft blush pink · a flustered student with red cheeks peeking over a love letter
+FRIEND CARD: liked5.like.x1.5 · @inner.circle · wine red and gold · a smug socialite on a velvet sofa, five friendship bracelets on the raised wrist
+FRIEND CARD: skipped3.like.x1.5 · @second.chance · deep red and dusk blue · a hopeless romantic in the rain holding out a slightly crushed bouquet
+FRIEND CARD: rule.thirdlike.2 · @brand.deal · mustard and navy · a grinning influencer manager in a sharp blazer, a gold briefcase held open to the camera
+FRIEND CARD: rule.skipup.2 · @hard.to.get · icy violet · a cool beauty looking away over one shoulder, sunglasses lowered, one eyebrow up
+FRIEND CARD: rule.makeover · @glow.up.era · lilac and gold · a makeover artist with a huge powder brush, a cloud of glitter bursting around them
+```
+
 ### Objects: master prompt
 
 ```

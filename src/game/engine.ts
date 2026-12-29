@@ -1,4 +1,4 @@
-import { FriendDef, friendSellValue, friendsOf, HandFacts, friendHandle, friendOf, badPays, friendPays, hasRule, grownAt, handHas, runFacts, withCopies, withRules, join } from './friends';
+import { FriendDef, friendSellValue, friendsOf, HandFacts, friendHandle, friendOf, badPays, likePays, SKIPPED, friendPays, hasRule, grownAt, handHas, runFacts, withCopies, withRules, join } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
@@ -440,6 +440,26 @@ const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
 const countOn = (n: NightState, post: Post, what: 'likes' | 'scrolls'): NightState =>
   post.card ? withCards(n, cardsOf(n)?.map((c) => (c.id === post.card ? { ...c, [what]: (c[what] ?? 0) + 1 } : c))) : n;
 
+/** The post you're leaving was skipped (it's counted): your friends change its card for good: more dopamine (rule.skipup), a random
+ *  layer at its 3rd skip (rule.makeover; one that has all three keeps them) */
+function skippedCard(ctx: Ctx, n: NightState, post: Post): NightState {
+  const old = cardsOf(n)?.find((c) => c.id === post.card);
+  if (!old) return n;
+  let card = old;
+  const log: NonNullable<NightState['eventLog']> = [];
+  for (const f of friendsNow(ctx, n)) {
+    if (f.target.kind !== 'rule') continue;
+    if (f.target.id === 'skipup') card = { ...card, bonus: (card.bonus ?? 0) + (f.add ?? 0) };
+    else if (f.target.id === 'makeover' && card.scrolls === SKIPPED && !(card.rarity !== 'common' && card.filter && card.seal)) {
+      const g = resolveGives({ kind: 'layer', id: 'random' }, card, rngFor(n.seed, 'makeover', post.id, f.id));
+      card = keepPic(card, giveTo(g, card), post.pic && girlPic(post.pic));
+      log.push({ source: friendHandle(friendOf(f.id)), text: tr`gave ${givesText(g)} to ${post.emoji}`, at: n.seenCount });
+    }
+  }
+  if (card === old) return n;
+  return { ...withCards(n, cardsOf(n)!.map((c) => (c.id === old.id ? card : c))), ...(log.length ? { eventLog: [...(n.eventLog ?? []), ...log].slice(-ctx.b.events.logSize) } : {}) };
+}
+
 /** What an object gives the post on screen: itself, or what a random layer turns out to be */
 export function nightGives(night: NightState, objectId: string): ObjectGives {
   const post = night.posts[night.index];
@@ -546,10 +566,9 @@ export const handFacts = (ctx: Ctx, night: NightState): HandFacts => ({
   grown: addCounts(ctx.run.grown, night.grown ?? {}),
 });
 
-/** A bad post hits (deck.ts → BAD_POSTS): what it does to your hand, your saves or your skips */
-/** Your friends that pay for a bad post do, as it's seen (into your clout right then: paySeals) */
-function payBad(ctx: Ctx, night: NightState): NightState {
-  const pays = badPays(friendsNow(ctx, night));
+/** Your friends that pay for a bad post do, as it's seen, and for a like, as you give it (into your clout right then: paySeals) */
+const payBad = (ctx: Ctx, night: NightState): NightState => payNow(ctx, night, badPays(friendsNow(ctx, night)));
+function payNow(ctx: Ctx, night: NightState, pays: { id: string; clout: number }[]): NightState {
   if (!pays.length) return night;
   return {
     ...night,
@@ -558,6 +577,7 @@ function payBad(ctx: Ctx, night: NightState): NightState {
   };
 }
 
+/** A bad post hits (deck.ts → BAD_POSTS): what it does to your hand, your saves or your skips */
 function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
   const kind: BadKind = post.bad ?? 'ad';
   const def = BAD_POSTS[kind];
@@ -623,6 +643,7 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   // the friends that grow with this kind of hand (it has counted already)
   const grew = friends.filter((f) => f.grows && !f.of && handHas(f.grows, h.id, handCats(pot.posts), facts));
   if (grew.length) night = { ...night, grown: addCounts(night.grown ?? {}, Object.fromEntries(grew.map((f) => [f.id, 1]))) };
+  const spends = new Set(friends.filter((f) => f.target.id === 'skipped3').map((f) => f.id));
   let n: NightState = { ...night, pot: undefined, handsLeft: Math.max(0, night.handsLeft - 1), earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
   // (tonight's first hand: rule.clone copies its 5th post)
   if (!night.hands?.length) {
@@ -637,6 +658,9 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
     const payers = [...new Set((h.pays ?? []).flatMap((p) => (p.friend ? [friendHandle(friendOf(p.friend))] : [])))];
     n.eventLog = [...(n.eventLog ?? []), { source: [...tags, ...payers].join(' '), text: tr`+${h.clout} 👑 clout`, at: n.seenCount }].slice(-ctx.b.events.logSize);
   }
+  // (a post that got its skips' worth, skipped3: they go back to 0)
+  const spent = h.cards.flatMap((c, i) => (c.some((s) => s.by.kind === 'friend' && spends.has(s.by.hit.id)) ? [night.posts.find((p) => p.id === h.postIds[i])?.card] : []));
+  if (spent.length) n = withCards(n, cardsOf(n)?.map((c) => (spent.includes(c.id) ? { ...c, scrolls: 0 } : c)));
   // a filter that may wear off (Gold Hour): each card that scored rolls once; its deck card loses it after tonight
   for (const id of ctx.b.tonight?.noLayers ? [] : h.postIds.filter((_, i) => h.scored[i])) {
     const post = n.posts.find((p) => p.id === id);
@@ -730,7 +754,7 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
   const post = current(night);
   let n = night;
   if (undecided(post)) {
-    n = countOn(n, post, 'scrolls');
+    n = skippedCard(ctx, countOn(n, post, 'scrolls'), post);
     const posts = n.posts.slice();
     posts[n.index] = { ...post, skipped: true };
     // (rule.clean: tonight's first skips leave your feed, one per friend that does it)
@@ -856,15 +880,18 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   const base = on.saved ? unsave(night, on) : night;
   const { saved: _, ...was } = on;
   const post: Post = { ...was, liked: true };
-  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) && !ctx.b.tonight?.noLayers ? { wild: true } : {}), ...(post.fromSaves ? { saved: true } : {}) };
+  // (this like is in)
+  const counted = countOn(base, post, 'likes');
+  const mine = post.card ? cardsOf(counted)?.find((c) => c.id === post.card) : undefined;
+  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) && !ctx.b.tonight?.noLayers ? { wild: true } : {}), ...(post.fromSaves ? { saved: true } : {}), ...(mine?.likes ? { likes: mine.likes } : {}), ...(mine?.scrolls ? { scrolls: mine.scrolls } : {}) };
   let n: NightState = {
-    ...setPost(base, post),
+    ...setPost(counted, post),
     pot: potAdd(base.pot, card),
     likedCount: night.likedCount + 1,
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
-  n = countOn(n, post, 'likes');
+  n = payNow(ctx, n, likePays(friendsNow(ctx, n), mine?.likes));
   n = dispatch(ctx, ctx.hooks, n, { type: 'like', post, firstOfType: !night.typeLiked[post.type] });
   return checkEnd(scoreIfFull(ctx, n), ctx.b.hand.endAtTarget);
 }

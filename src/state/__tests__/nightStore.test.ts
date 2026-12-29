@@ -129,3 +129,13 @@ it('the friend that pays for bad posts: into your clout as each one comes, once'
   st.getState().swipe();
   expect(st.getState().save.clout).toBe(5 + (st.getState().night.posts[st.getState().night.index].type === 'ads' ? 1 : 0));
 });
+
+it('the friend that pays for a 3rd like flies its own clout, not the one that pays for bad posts', () => {
+  const save = makeSave({ clout: 4, friends: ['rule.badpay.1', 'rule.thirdlike.2'] });
+  const deck = save.deck.map((c) => ({ ...c, likes: 2 }));
+  const card = deck.find((c) => c.type === 'pets')!.id;
+  const st = makeNightStore({ ...save, deck }, { target: 1e6, handsLeft: 3, deck, current: postOf({ id: 'p', type: 'pets', card }) });
+  st.getState().like();
+  expect(st.getState().save.clout).toBe(6);
+  expect(st.fx.filter((e) => e.type === 'friendPay')).toEqual([{ type: 'friendPay', id: 'rule.thirdlike.2', amount: 2 }]);
+});

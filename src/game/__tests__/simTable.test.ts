@@ -14,8 +14,10 @@ const maybe = <T,>(r: () => number, xs: readonly T[]) => (r() < 0.4 ? pick(r, xs
 const LAYER_FRIENDS = FRIENDS.filter((f) => f.target.kind !== 'type').map((f) => f.id);
 const layered = (r: () => number, c: DeckCard): DeckCard => ({ ...c, rarity: pick(r, RARITIES), filter: maybe(r, FILTER_IDS), seal: maybe(r, SEAL_IDS) });
 const BUZZ = ['rare', 'trending', 'viral'] as const;
-const saveWith = (seed: number, r: () => number): SaveData => {
-  const friends = LAYER_FRIENDS.filter(() => r() < 0.3).sort(() => r() - 0.5).slice(0, 6);
+/** (the copy of a whole night doesn't count likes and skips as it goes: a post that comes back scores as the first time) */
+const COUNTING = ['likes.seen.2', 'firstlike.seen.5', 'liked5.like.x1.5', 'skipped3.like.x1.5', 'rule.skipup.2', 'rule.makeover'];
+const saveWith = (seed: number, r: () => number, all = LAYER_FRIENDS): SaveData => {
+  const friends = all.filter(() => r() < 0.3).sort(() => r() - 0.5).slice(0, 6);
   // (every other run: its first friends are Hyped, Trending and Viral)
   return { ...newSave(seed), friends, buzz: seed % 2 ? Object.fromEntries(friends.slice(0, 3).map((f, i) => [f, BUZZ[(seed + i) % 3]])) : undefined, handLevels: { none: 1, triple: seed % 3, four: seed % 2 } };
 };
@@ -28,7 +30,7 @@ test('a hand is worth what the real scoring gives', () => {
       const c = layered(r, { id: `${i}`, type: pick(r, SUITS), rarity: 'common' });
       return r() < 0.08
         ? { id: `${i}`, type: 'ads', seen: 0, dead: true }
-        : { id: `${i}`, type: c.type, seen: 5, rarity: c.rarity === 'common' ? undefined : c.rarity, filter: c.filter, seal: c.seal, ...(r() < 0.3 ? { saved: true } : {}), sparkle: c.filter === 'sparkle' && r() < 0.5, wild: c.filter === 'bw' };
+        : { id: `${i}`, type: c.type, seen: 5, rarity: c.rarity === 'common' ? undefined : c.rarity, filter: c.filter, seal: c.seal, ...(r() < 0.3 ? { saved: true } : {}), likes: 1 + Math.floor(r() * 7), scrolls: Math.floor(r() * 5), sparkle: c.filter === 'sparkle' && r() < 0.5, wild: c.filter === 'bw' };
     });
     const facts = { ...ctx.run, skips: Math.floor(r() * 6), bad: Math.floor(r() * 5), last: r() < 0.3, thin: Math.floor(r() * 9), layered: Math.floor(r() * 30), clout: Math.floor(r() * 20), grown: { 'triple.grow.2': 3, 'every.4.like.x2': k % 5, 'melt.seen.40': k % 14 }, used: k % 20, joined: k % 5, levels: k % 9, made: { triple: k % 6, full: k % 4 }, tonight: k % 2 ? ['triple', 'four'] : [] };
     const real = scorePot(ctx.b, { posts }, 0, () => '', ctx.friends, facts);
@@ -42,7 +44,7 @@ test('a night played by the same rule of thumb goes the same on both', () => {
     const r = mulberry32(seed);
     // (no Clickbait or Your ex: where it puts your saves and what she takes are their own dice; no Sparkle: its luck too)
     const deck = startingDeck(seed).filter((c) => badOf(c) !== 'clickbait' && badOf(c) !== 'ex').map((c) => (c.type === 'ads' ? c : { ...layered(r, c), filter: maybe(r, ['bw', 'goldhour'] as const) }));
-    const save = { ...saveWith(seed, r), deck };
+    const save = { ...saveWith(seed, r, LAYER_FRIENDS.filter((f) => !COUNTING.includes(f))), deck };
     const base = ctxFromSave(save);
     const ctx = { ...base, b: { ...base.b, hand: { ...base.b.hand, endAtTarget: false } } };
     const style = { cats: 1 + (seed % 2) };

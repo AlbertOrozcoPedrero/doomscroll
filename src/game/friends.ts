@@ -43,10 +43,14 @@ export type FriendTarget =
   | { kind: 'rarity'; id: Exclude<Rarity, 'common'> }
   | { kind: 'seal'; id: SealId }
   /** saved: a post brought back from your saves · any: a Hyped, Trending or Viral post · fifth: the last post that scores of a hand that's full */
-  | { kind: 'post'; id: 'saved' | 'any' | 'fifth' }
+  | { kind: 'post'; id: 'saved' | 'any' | 'fifth' | PostCount }
   | { kind: 'hand'; id: HandHas }
   | { kind: 'night'; id: NightCount }
   | { kind: 'rule'; id: FriendRule };
+
+/** By a post's own counts (DeckCard.likes / scrolls; the like it scores with is in): likes: that much for each like it has had ·
+ *  firstlike: never liked before · liked5 / skipped3: liked, skipped that often (LIKED, SKIPPED; skipped3: its skips go back to 0) */
+export type PostCount = 'likes' | 'firstlike' | 'liked5' | 'skipped3';
 
 /** What a hand can have. A Full has a Two pair and a Triple in it, Four of a kind has a Triple, and so on.
  *  rainbow: 3 or more categories (all 4 can't score: only the posts that make the kind do) · last: it's your last hand tonight · noskips: no skips left · layered: enough posts of
@@ -62,8 +66,9 @@ export type NightCount = 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' |
  *  egg: sells for more each night · object: a random object every morning · levelup: a hand that scored may gain a level ·
  *  fullpay: clout for each Full, as it scores · growpay: clout a night, more per boss beaten · noboss: bosses do nothing ·
  *  encore: another copy of the last object you used, every morning · clone: your first hand's 5th post gets a copy in your feed ·
- *  clean: the first good post you skip each night leaves your feed */
-export type FriendRule = 'egg' | 'object' | 'levelup' | 'fullpay' | 'growpay' | 'noboss' | 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy' | 'encore' | 'clone' | 'clean';
+ *  clean: the first good post you skip each night leaves your feed · thirdlike: clout when a post is liked for the 3rd time ·
+ *  skipup: a post you skip gives more dopamine for good · makeover: a post skipped for the 3rd time gets a random layer */
+export type FriendRule = 'egg' | 'object' | 'levelup' | 'fullpay' | 'growpay' | 'noboss' | 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy' | 'encore' | 'clone' | 'clean' | 'thirdlike' | 'skipup' | 'makeover';
 
 /** What the night is like as a hand scores: what `hand` and `night` friends look at */
 export interface HandFacts {
@@ -125,6 +130,10 @@ export interface FriendDef {
 
 /** `layered` friends need this many posts with a layer in the feed */
 export const LAYERED = 10;
+/** `liked5` and `skipped3` friends need a post liked, skipped this many times; a `thirdlike` pays at this like, a `makeover` comes at this skip */
+export const LIKED = 5;
+export const SKIPPED = 3;
+export const PAID_LIKE = 3;
 
 /** The words aliases use for a target (the player's words: Hyped, not the 'rare' id) */
 const ALIAS_WORD: Record<string, string> = { rare: 'hyped', any: 'rarity', twoPair: 'doubledouble', full: 'tripledouble', four: 'quad', five: 'penta', fullpay: 'tripledoublepay' };
@@ -206,6 +215,11 @@ export const FRIENDS: FriendDef[] = [
   { id: 'used.like.x0.2', emoji: '🔧', rarity: 'rare', target: { kind: 'night', id: 'used' }, side: 'like', xStep: 0.2 },
   friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
   friend('📸', 'rare', { kind: 'post', id: 'fifth' }, 'like', { x: 2 }),
+  // a post's own likes and skips
+  friend('🫶', 'uncommon', { kind: 'post', id: 'likes' }, 'seen', { add: 2 }),
+  friend('😍', 'common', { kind: 'post', id: 'firstlike' }, 'seen', { add: 5 }),
+  friend('💞', 'rare', { kind: 'post', id: 'liked5' }, 'like', { x: 1.5 }),
+  friend('💘', 'rare', { kind: 'post', id: 'skipped3' }, 'like', { x: 1.5 }),
   // rules
   rule('📌', 'common', 'saves', 2),
   rule('🏃', 'common', 'skips', 6),
@@ -219,6 +233,9 @@ export const FRIENDS: FriendDef[] = [
   rule('🛍️', 'uncommon', 'object'),
   rule('🛰️', 'uncommon', 'levelup'),
   rule('✂️', 'uncommon', 'clean'),
+  rule('💼', 'common', 'thirdlike', 2),
+  rule('😏', 'uncommon', 'skipup', 2),
+  rule('💅', 'uncommon', 'makeover'),
   rule('🎬', 'rare', 'again'),
   rule('🪞', 'rare', 'copy'),
   // legends (never in the shop's row: only from find.legend)
@@ -270,7 +287,7 @@ export function targetText(t: FriendTarget): string {
     case 'seal':
       return tr`[tag:${t.id}] posts`;
     case 'post':
-      return t.id === 'fifth' ? tr("A hit's 5th post") : t.id === 'saved' ? tr('Posts brought back from your saves') : tr('Hyped, Trending and Viral posts');
+      return t.id in COUNTED ? COUNTED[t.id as PostCount] : t.id === 'fifth' ? tr("A hit's 5th post") : t.id === 'saved' ? tr('Posts brought back from your saves') : tr('Hyped, Trending and Viral posts');
     case 'hand':
       return HAS_TEXT[t.id];
     case 'night':
@@ -279,6 +296,12 @@ export function targetText(t: FriendTarget): string {
       return '';
   }
 }
+const COUNTED: Record<PostCount, string> = {
+  likes: tr("Posts, for each time you've liked them this run"),
+  firstlike: tr('Posts you like for the first time this run'),
+  liked5: tr`Posts you've liked ${LIKED} or more times this run`,
+  skipped3: tr`Posts you've skipped ${SKIPPED} or more times`,
+};
 const HAS_TEXT: Record<HandHas, string> = {
   any: tr('Every hit'),
   first: tr('Your first hit on each target'),
@@ -339,6 +362,12 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
       return tr('Does what the friend to its right does');
     case 'clean':
       return tr('The first good post you skip on each target leaves your feed for good');
+    case 'thirdlike':
+      return tr`+${f.add} 👑 clout each time you like a post for the 3rd time this run`;
+    case 'skipup':
+      return tr`Every good post you skip gives +${f.add} Dopamine more for the rest of the run`;
+    case 'makeover':
+      return tr('A post you skip for the 3rd time gets a random rarity, filter or hashtag');
     case 'encore':
       return tr('Another copy of the last object you used for every target you beat, if you have room');
     case 'clone':
@@ -358,7 +387,7 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
       ? tr`Every hit: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after each target`
     : f.grows
       ? tr`Grows +${f.add} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')} for good each time a ${f.grows === 'full' ? tr('Triple Double') : tr('hit with a Triple')} scores${grown ? tr` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
-      : `${targetText(f.target)}: ${f.xStep ? tr`×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')}`;
+      : `${targetText(f.target)}: ${f.xStep ? tr`×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')}${f.target.id === 'skipped3' ? tr(', and their skips go back to 0') : ''}`;
 
 /** What a friend that grows (or melts) is at after `n` times */
 export const grownAt = (f: FriendDef, n: number) => (f.melts ? Math.max(0, (f.add ?? 0) - f.melts * n) : n * (f.add ?? 0));
@@ -443,6 +472,10 @@ export const handPays = (friends: FriendDef[], kind: string): { id: string; clou
 export const badPays = (friends: FriendDef[]): { id: string; clout: number }[] =>
   friends.flatMap((f) => (f.target.kind === 'rule' && f.target.id === 'badpay' ? [{ id: f.id, clout: f.add ?? 0 }] : []));
 
+/** Clout each of these friends pays as a post is liked, with this like its `likes`th, in bar order */
+export const likePays = (friends: FriendDef[], likes: number | undefined): { id: string; clout: number }[] =>
+  likes === PAID_LIKE ? friends.flatMap((f) => (f.target.kind === 'rule' && f.target.id === 'thirdlike' ? [{ id: f.id, clout: f.add ?? 0 }] : [])) : [];
+
 /** Clout each of your friends pays when a target is beaten, in bar order */
 export const friendPays = (friends: FriendDef[], grown: Record<string, number> = {}): { id: string; clout: number }[] =>
   friends.flatMap((f) => {
@@ -465,6 +498,9 @@ export interface FriendPostInfo {
   saved?: boolean;
   /** it's the last post that scores of a full hand */
   fifth?: boolean;
+  /** how often you've liked it this run (this time too), and skipped it */
+  likes?: number;
+  scrolls?: number;
 }
 
 export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): boolean {
@@ -479,12 +515,19 @@ export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter
     case 'seal':
       return post.seal === t.id;
     case 'post':
+      if (t.id === 'likes') return !!info.likes;
+      if (t.id === 'firstlike') return info.likes === 1;
+      if (t.id === 'liked5') return (info.likes ?? 0) >= LIKED;
+      if (t.id === 'skipped3') return (info.scrolls ?? 0) >= SKIPPED;
       return t.id === 'fifth' ? !!info.fifth : t.id === 'saved' ? !!info.saved : post.rarity !== 'common';
     default:
       // (it works on the hand or the night)
       return false;
   }
 }
+
+/** +that much, or ×that much, that a friend gives a post it works on */
+export const postEffect = (f: FriendDef, info: FriendPostInfo): number => f.x ?? (f.add ?? 0) * (f.target.id === 'likes' ? info.likes ?? 0 : 1);
 
 /** The friends that work on this post, in bar order */
 export const friendsOn = (friends: FriendDef[], post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): FriendDef[] =>

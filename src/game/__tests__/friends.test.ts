@@ -20,7 +20,8 @@ describe('the roster', () => {
       'doubledouble.seen.15', 'doubledouble.like.3', 'triple.seen.8', 'triple.like.2', 'tripledouble.like.4', 'quad.like.x1.5', 'penta.like.x3', 'rainbow.like.5',
       'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'tripledouble.grow.like.1',
       'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.2', 'saved.seen.30', 'fifth.like.x2',
-      'rule.saves.2', 'rule.skips.6', 'rule.likes.5', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.tripledoublepay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.clean', 'rule.again', 'rule.copy',
+      'likes.seen.2', 'firstlike.seen.5', 'liked5.like.x1.5', 'skipped3.like.x1.5',
+      'rule.saves.2', 'rule.skips.6', 'rule.likes.5', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.tripledoublepay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.clean', 'rule.thirdlike.2', 'rule.skipup.2', 'rule.makeover', 'rule.again', 'rule.copy',
       'rarity.like.x1.5', 'saved.like.x2.5', 'rule.noboss', 'rule.encore', 'rule.clone',
     ]);
   });
