@@ -1,7 +1,7 @@
 /**
  * New run: who you play as. The one picked, big on their category's colour, over the roster: all 16 pairs at once, by
  * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
- * ability (abilities.ts), said under the roster.
+ * ability (abilities.ts), said under the roster. A star on whoever you've won a run as.
  */
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -10,6 +10,7 @@ import { INK, OutlinedText } from '../components/AnimeText';
 import { RichText } from '../components/Chips';
 import { CharacterPortrait, CharacterTile } from '../components/Character';
 import { preloadCharacter, preloadPortraits } from '../components/preloads';
+import { Icon } from '../components/Icons';
 import { BackButton, S, Segment, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { abilityOf } from '../game/abilities';
@@ -20,7 +21,7 @@ const GAP = 6;
 /** on the same one for this long: how their run starts is loaded (not everyone's as you tap through them) */
 const SETTLE_MS = 300;
 
-export function NewRunScreen({ character, onStart, onBack }: { character: string; onStart: (character: string) => void; onBack: () => void }) {
+export function NewRunScreen({ character, wins, onStart, onBack }: { character: string; wins: Record<string, number>; onStart: (character: string) => void; onBack: () => void }) {
   useHardwareBack(onBack);
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
@@ -46,6 +47,7 @@ export function NewRunScreen({ character, onStart, onBack }: { character: string
         <View style={styles.roster} testID="new-run-roster">
           {PLAYABLE.filter((x) => x.who === c.who).map((x, slot) => {
             const on = x.id === id;
+            const won = !!wins[x.id];
             return (
               <Pressable
                 // (by its place: Girl / Boy changes the tile's picture, not the tile)
@@ -53,7 +55,7 @@ export function NewRunScreen({ character, onStart, onBack }: { character: string
                 onPress={() => setId(x.id)}
                 style={[styles.cell, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
                 accessibilityRole="button"
-                accessibilityLabel={x.name}
+                accessibilityLabel={won ? `${x.name}, run won` : x.name}
                 accessibilityState={{ selected: on }}
                 testID={`character-${x.id}`}
               >
@@ -63,6 +65,11 @@ export function NewRunScreen({ character, onStart, onBack }: { character: string
                     <CharacterTile id={k} width={cell - 4} height={Math.round(cell * 1.2) - 4} />
                   </View>
                 ))}
+                {won && (
+                  <View style={styles.star} testID={`star-${x.id}`}>
+                    <Icon name="star" size={18} fill={S.gold} strokeWidth={1.5} outline={INK} />
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -83,6 +90,7 @@ const styles = StyleSheet.create({
   panel: { ...sticker, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, backgroundColor: S.box, paddingHorizontal: 16, paddingTop: 18, gap: 18 },
   roster: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, justifyContent: 'center' },
   cell: { borderRadius: 11, overflow: 'hidden', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 0px 0px 1.5px ${INK}` },
+  star: { position: 'absolute', right: 0, bottom: 0 },
   // (four lines' room, so the screen doesn't jump from one to another)
   ability: { minHeight: 104, justifyContent: 'center' },
   on: { boxShadow: `0px 0px 0px 3px ${S.pink}`, transform: [{ scale: 1.14 }], zIndex: 2 },

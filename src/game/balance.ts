@@ -364,7 +364,7 @@ export const BASE: Balance = {
 
   sleep: { skips: 15, coffeePerLevel: 0.08, coffeeMinMult: 0.2 },
 
-  run: { rounds: 7 },
+  run: { rounds: 8 },
 
   skip: {
     cloutBase: 4,
@@ -401,7 +401,7 @@ export const BASE: Balance = {
   },
 
 
-  // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
+  // easy first nights, steep last ones: 110 · 541 (night 7) · 2525 (14) · 6750 (21) · 9415 (24, the last). (scripts/balance-lab.ts)
   target: { base: 110, perNight: 0, accel: 10, late: 0.33, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half

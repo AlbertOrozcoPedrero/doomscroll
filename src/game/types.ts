@@ -271,6 +271,8 @@ export interface MetaStats {
   bestDay: number;
   bestNight: number;
   lifetimeDopamine: number;
+  /** Runs won as each character, by id (a girl and her boy each have their own): their star on New run */
+  wins: Record<string, number>;
 }
 
 /** A post forced by a deck card: anything left out is rolled as usual */

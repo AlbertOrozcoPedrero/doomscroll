@@ -119,7 +119,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     runCounts: { seen: {}, liked: {} },
     firstNightDone: false,
     runOver: false,
-    meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0 },
+    meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0, wins: {} },
   };
 }
 

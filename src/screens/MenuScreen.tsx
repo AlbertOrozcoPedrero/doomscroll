@@ -117,6 +117,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
       {picking && (
         <NewRunScreen
           character={characterOf(save).id}
+          wins={save.meta.wins}
           onBack={() => setPicking(false)}
           onStart={(c) => {
             setPicking(false);

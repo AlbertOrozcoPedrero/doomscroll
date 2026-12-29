@@ -122,6 +122,7 @@ async function worker() {
   const { maxPosts } = await import('../src/game/objectPack');
   const { HAND_IDS } = await import('../src/game/hands');
   const { getBalance } = await import('../src/game/balance');
+  const { totalNights } = await import('../src/game/run');
   // each run's boards: what every friend it doesn't have, and every object (on one post, and on as many as in a pack), adds
   const boardsOf = (seed: number, j: Job) =>
     (simulateRun(seed, BOT_MAP[j.bot], { ...j.params, boards: POWER_DAYS }).boards ?? []).map((s) => ({
@@ -132,7 +133,7 @@ async function worker() {
         ...OBJECTS.filter((o) => maxPosts(o, getBalance()) > 0).flatMap((o) => [[o.id, power(s, { gives: o.gives, n: 1 })], ...(maxPosts(o, getBalance()) > 1 ? [[`${o.id} (pack)`, power(s, { gives: o.gives, n: maxPosts(o, getBalance()) })]] : [])]),
       ]),
     }));
-  const valueOf = (seed: number, j: Job) => (simulateRun(seed, BOT_MAP[j.bot], { ...j.params, boards: POWER_DAYS }).boards ?? []).map((s) => ({ day: s.day, add: Object.fromEntries(Object.entries(valueFor(s, 22 - s.day)).map(([k, v]) => [k, v / 100])) }));
+  const valueOf = (seed: number, j: Job) => (simulateRun(seed, BOT_MAP[j.bot], { ...j.params, boards: POWER_DAYS }).boards ?? []).map((s) => ({ day: s.day, add: Object.fromEntries(Object.entries(valueFor(s, totalNights({}) + 1 - s.day)).map(([k, v]) => [k, v / 100])) }));
   process.on('message', (j: Job) => process.send!({ row: j.row, runs: j.seeds.flatMap((s): unknown[] => (j.value ? valueOf(s, j) : j.power ? boardsOf(s, j) : [mini(simulateRun(s, BOT_MAP[j.bot], j.params))])) }));
   process.send!('ready');
 }

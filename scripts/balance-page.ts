@@ -33,7 +33,6 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 const plain = (t: string) => t.replace(/\[type:(\w+)\]/g, '$1').replace(/\[tag:(\w+)\]/g, '#$1').replace(/\[icon:\w+\]\s?/g, '').replace(/\s+/g, ' ');
 const wr = (rs: Mini[]) => r3(mean(rs.map((r) => +r.won)));
 const nights = (rs: Mini[]) => r1(mean(rs.map((r) => r.survived)));
-const LAST = 21;
 const FIVE = ['p.casual', 'careful', 'p.regular', 'p.sharp', 'planner'];
 const NAMES: Record<string, string> = { 'p.casual': 'Casual', careful: 'Careful', 'p.regular': 'Regular', 'p.sharp': 'Good', planner: 'Planner', random: 'Random', 'p.new': 'New player' };
 
@@ -74,6 +73,8 @@ const pairs = ['none', ...Object.keys(ABILITIES)].map((c) => ({
 // ——— the runs everything about items reads: the five players, with and without characters ———
 const week = (d: number) => (d <= 7 ? 0 : d <= 14 ? 1 : 2);
 interface Row { bot: string; rs: Mini[]; exp: number[]; exp3: number }
+/** A run's targets when these results were saved */
+const LAST = Math.max(...FIVE.flatMap((b) => all[b].map((r) => r.survived)));
 const rows: Row[] = [...FIVE.map((b) => ({ bot: b, rs: all[b] })), ...Object.entries(chars).map(([k, rs]) => ({ bot: k.split('/')[0], rs }))].map(({ bot, rs }) => ({
   bot, rs,
   // win rate of the ones still alive on each day

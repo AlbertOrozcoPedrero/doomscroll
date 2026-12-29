@@ -9,20 +9,20 @@ import { BossId, SaveData, TypeId } from '../types';
 
 describe('when they come', () => {
   const save = newSave(3);
-  const BOSS_DAYS = [3, 6, 9, 12, 15, 18, 21];
+  const BOSS_DAYS = [3, 6, 9, 12, 15, 18, 21, 24];
   it('every third night: a minor one, then a major one, the last one major', () => {
-    expect(totalNights(save)).toBe(21);
-    expect(Array.from({ length: 21 }, (_, i) => i + 1).filter((d) => bossFor(save, d))).toEqual(BOSS_DAYS);
-    expect(BOSS_DAYS.map((d) => bossTier(d))).toEqual(['minor', 'major', 'minor', 'major', 'minor', 'major', 'major']);
+    expect(totalNights(save)).toBe(24);
+    expect(Array.from({ length: 24 }, (_, i) => i + 1).filter((d) => bossFor(save, d))).toEqual(BOSS_DAYS);
+    expect(BOSS_DAYS.map((d) => bossTier(d))).toEqual(['minor', 'major', 'minor', 'major', 'minor', 'major', 'minor', 'major']);
     for (const d of BOSS_DAYS) expect(BOSS_MAP[bossFor(save, d)!].tier).toBe(bossTier(d));
   });
 
   it('no repeats in a run, a run from before (3 major ones drawn) included', () => {
     for (let seed = 1; seed < 40; seed++) {
       const s = newSave(seed);
-      expect(new Set(BOSS_DAYS.map((d) => bossFor(s, d))).size).toBe(7);
+      expect(new Set(BOSS_DAYS.map((d) => bossFor(s, d))).size).toBe(8);
       const old = { ...s, bossOrder: s.bossOrder.slice(0, 3) };
-      expect(new Set(BOSS_DAYS.map((d) => bossFor(old, d))).size).toBe(7);
+      expect(new Set(BOSS_DAYS.map((d) => bossFor(old, d))).size).toBe(8);
     }
   });
 

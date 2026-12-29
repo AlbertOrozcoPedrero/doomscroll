@@ -13,7 +13,7 @@ import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch
 import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, SEALS, isTonightBad, tonightBad } from './deck';
 import { ChainPost, handCats, handFull, HandId, HandScore, potAdd, scorePot, withHandLevels } from './hands';
 import { retriggerOps, runStages, ScoreOp } from './scoring';
-import { feedPic, girlPic } from './characters';
+import { characterOf, feedPic, girlPic } from './characters';
 import { artSlot, badPic, boyCaption, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
@@ -951,12 +951,14 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
   const s = save.stats;
   const gained = Math.max(0, r.total);
   const found = bossFind(save, r, b);
+  const won = r.passed && r.day >= totalNights(save);
+  const who = characterOf(save).id;
   return friendsMorning(r, {
     ...save,
     day: save.day + 1,
     firstNightDone: true,
     runOver: !r.passed,
-    runWon: r.passed && r.day >= totalNights(save),
+    runWon: won,
     history: [...save.history, 'played'],
     ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
     runCounts: addRunCounts(save.runCounts, r),
@@ -977,6 +979,8 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
       bestDay: Math.max(save.meta.bestDay, r.passed ? r.day : r.day - 1),
       bestNight: Math.max(save.meta.bestNight, r.total),
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
+      // (Test mode earns no star)
+      wins: won && !save.test ? { ...save.meta.wins, [who]: (save.meta.wins[who] ?? 0) + 1 } : save.meta.wins,
     },
     // you slept: the next night starts rested
     sleepPct: 0,
