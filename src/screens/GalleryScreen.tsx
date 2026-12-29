@@ -1,7 +1,7 @@
 /**
  * Gallery (main menu): an album. One cover per character on their category's colour (their selection portrait), filtered
  * by category; tap one for their profile: their banner (chibi, name, account) and every picture they have. Tap a picture
- * to see it big (tap the sides for the previous / next one).
+ * to see it big (tap the sides for the previous / next one), and like or dislike it (state/votes.ts).
  * It reads the registry (components/postArt.generated.ts), so a new girl's pictures show up here on their own. Each girl's
  * boy (characters.ts) comes right after her; the bad posts' characters (deck.ts BAD_POSTS) are under Ads.
  */
@@ -17,13 +17,17 @@ import { BAD_PIC_IDS } from '../game/artIds.generated';
 import { BAD_KINDS, BAD_POSTS } from '../game/deck';
 import { FONT, INK, OutlinedText } from '../components/AnimeText';
 import { CharacterPortrait, Chibi, typeColors } from '../components/Character';
-import { TypeIcon } from '../components/Icons';
+import { Icon, TypeIcon } from '../components/Icons';
 import { BackButton, Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { CHARACTER_MAP } from '../game/characters';
 import { TYPE_MAP, TYPES } from '../game/content';
 import { TypeId } from '../game/types';
 import { useHardwareBack } from '../components/useHardwareBack';
+import { useVotes, Vote } from '../state/votes';
 import { tr } from '../i18n';
+
+/** A picture's id (<girl>-<n>) */
+const ID_OF = new Map(Object.entries(PICS).map(([id, pic]) => [pic, id]));
 
 export interface GalleryGirl {
   id: string;
@@ -202,10 +206,24 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
             )}
             <Pressable style={[styles.side, { left: 0 }]} onPress={() => setOpen((open - 1 + n) % n)} accessibilityLabel={tr('Previous picture')} testID="gallery-prev" />
             <Pressable style={[styles.side, { right: 0 }]} onPress={() => setOpen((open + 1) % n)} accessibilityLabel={tr('Next picture')} testID="gallery-next" />
+            <Animated.View style={[styles.votes, { bottom: insets.bottom + 28, opacity: grow }]} pointerEvents="box-none">
+              <VoteButton pic={ID_OF.get(girl.pics[open])!} vote={1} />
+              <VoteButton pic={ID_OF.get(girl.pics[open])!} vote={-1} />
+            </Animated.View>
           </View>
         )}
       </View>
     </View>
+  );
+}
+
+function VoteButton({ pic, vote }: { pic: string; vote: Vote }) {
+  const on = useVotes((s) => s.mine[pic] === vote);
+  const like = vote === 1;
+  return (
+    <Pressable onPress={() => useVotes.getState().vote(pic, vote)} hitSlop={6} style={[sticker, styles.vote, on && { backgroundColor: like ? S.pink : S.red }]} accessibilityRole="button" accessibilityLabel={like ? tr('Like') : tr('Dislike')} accessibilityState={{ selected: on }} testID={like ? 'gallery-like' : 'gallery-dislike'}>
+      <Icon name={like ? 'heart' : 'heartBroken'} size={28} color="#fff" fill={on && like ? '#fff' : undefined} shadow={false} />
+    </Pressable>
   );
 }
 
@@ -240,4 +258,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, paddingHorizontal: 16, paddingTop: OVERHANG + 14 },
   flying: { position: 'absolute', overflow: 'hidden', borderColor: '#fff', backgroundColor: S.dark },
   side: { position: 'absolute', top: 0, bottom: 0, width: '35%' },
+  votes: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 22 },
+  vote: { width: 58, height: 58, borderRadius: 29, backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
 });

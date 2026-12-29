@@ -68,7 +68,8 @@ describe('whose post', () => {
     for (const [girl, caps] of Object.entries(GIRL_CAPTIONS)) {
       expect(GIFT_GIRLS.some((g) => g.id === girl)).toBe(true);
       const mine = Object.values(ART_IDS).flatMap((l) => l!).filter((p) => picOwner(p)!.girl === girl);
-      if (mine.length) expect(caps.length).toBe(mine.length);
+      // (a retired picture leaves its number, and its caption, unused)
+      if (mine.length) expect(caps.length).toBeGreaterThanOrEqual(Math.max(...mine.map((p) => picOwner(p)!.n)));
     }
   });
 

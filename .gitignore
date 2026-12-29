@@ -66,3 +66,10 @@ references/
 
 # Sound tryouts: voice picker pages, the interface sounds page, sample clips (local only, never committed)
 sound-samples/
+
+# The server (server/): its local data and key
+.wrangler/
+.dev.vars
+
+# What players wrote to us (scripts/feedback.ts): local only, never committed (the repo is public)
+feedback/

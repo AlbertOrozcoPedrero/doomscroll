@@ -6,6 +6,7 @@ import { GIFT_GIRLS } from '../../game/girls';
 import { BAD_PIC_IDS, BOY_PIC_IDS } from '../../game/artIds.generated';
 import { CHARACTER_MAP } from '../../game/characters';
 import { BAD_KINDS, BAD_POSTS } from '../../game/deck';
+import { useVotes } from '../../state/votes';
 import { galleryGroups, GalleryScreen } from '../GalleryScreen';
 
 describe('galleryGroups', () => {
@@ -64,5 +65,23 @@ describe('GalleryScreen', () => {
     expect(screen.getByTestId('gallery-profile-hana')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('gallery-profile-back'));
     expect(screen.queryByTestId('gallery-profile-hana')).toBeNull();
+  });
+
+  it('like or dislike the big picture; the same one again takes it back', async () => {
+    global.fetch = jest.fn(async () => ({ ok: true, status: 204 })) as never;
+    const on = (id: string) => screen.getByTestId(id).props.accessibilityState.selected;
+    await render(<GalleryScreen onBack={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('gallery-cover-hana'));
+    await fireEvent.press(screen.getByTestId('gallery-pic-hana-1'));
+    await fireEvent.press(screen.getByTestId('gallery-like'));
+    expect([on('gallery-like'), on('gallery-dislike')]).toEqual([true, false]);
+    await fireEvent.press(screen.getByTestId('gallery-dislike'));
+    expect([on('gallery-like'), on('gallery-dislike')]).toEqual([false, true]);
+    expect(useVotes.getState().mine).toEqual({ 'hana-2': -1 });
+    await fireEvent.press(screen.getByTestId('gallery-next'));
+    expect(on('gallery-dislike')).toBe(false);
+    await fireEvent.press(screen.getByTestId('gallery-prev'));
+    await fireEvent.press(screen.getByTestId('gallery-dislike'));
+    expect(useVotes.getState().mine).toEqual({});
   });
 });

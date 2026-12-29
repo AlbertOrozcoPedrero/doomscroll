@@ -11,6 +11,7 @@ import { FeedScreen, scrollsOn } from './src/screens/FeedScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
+import { loadVotes } from './src/state/votes';
 import { colors } from './src/theme';
 
 // only the characters the game uses (scripts/subset-fonts.ts): whole, they're 3.6 MB each, and the game opens once they're in
@@ -36,6 +37,7 @@ export default function App() {
   useEffect(() => {
     const stop = persistRun(writeSave);
     loadSave().then((s) => run().hydrate(s));
+    void loadVotes();
     return () => {
       stop();
     };

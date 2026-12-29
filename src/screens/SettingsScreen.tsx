@@ -1,9 +1,10 @@
-/** Settings (main menu): whose posts your feed shows, your stats, Test mode (free shop, for trying things), and Abandon run */
+/** Settings (main menu): whose posts your feed shows, your stats, Test mode (free shop, for trying things), feedback, and Abandon run */
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT, OutlinedText } from '../components/AnimeText';
 import { CharacterFace } from '../components/Character';
+import { FeedbackBox } from '../components/FeedbackBox';
 import { Backdrop, S, ScreenHeader, Segment, StatRow, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { Feed, FEEDS } from '../game/characters';
@@ -30,7 +31,7 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
     <View style={StyleSheet.absoluteFill} testID="settings">
       <Backdrop />
       <ScreenHeader title={tr('Settings')} onBack={onBack} backTestID="settings-close" />
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <OutlinedText style={styles.section}>{tr('In my feed')}</OutlinedText>
         <View style={styles.feeds}>
           {FEEDS.map((f) => (
@@ -65,6 +66,9 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
           <OutlinedText style={styles.section}>{tr('Language')}</OutlinedText>
           <Segment options={[{ id: 'en', label: 'English' }, { id: 'es', label: 'Español' }]} value={getLang()} onChange={(l) => l !== getLang() && void changeLang(l)} testID="language" />
         </View>
+
+        <OutlinedText style={styles.section}>{tr('Feedback')}</OutlinedText>
+        <FeedbackBox />
 
         <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} hitSlop={8}>
           <Text style={styles.link}>{tr('Privacy policy')}</Text>
