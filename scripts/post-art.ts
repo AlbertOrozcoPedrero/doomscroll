@@ -328,14 +328,14 @@ export function sheetFor(id: string, type: string) {
   return `Anime character reference sheet, modern TV-anime style, clean line art, cel shading, plain light background. An original character named ${g.name}: ${g.look}. Personality: ${g.personality}. Show a full-body front view, a back view, and three face close-ups (${g.expressions ?? 'smirk, laugh, wink'}). ${g.tone ?? WHOLESOME} No text. ${palette(type)}`;
 }
 
-/** a picture is made when it's there in any format (shrink-art.ts turns them into .webp) */
-const made = (file: string) => ['.jpg', '.png', '.webp'].some((ext) => fs.existsSync(file.replace(/\.jpg$/, ext)));
+/** a picture is made when it's there in any format (shrink-art.ts turns them into .avif) */
+const made = (file: string) => ['.jpg', '.png', '.webp', '.avif'].some((ext) => fs.existsSync(file.replace(/\.jpg$/, ext)));
 const fileFor = (id: string, set: ArtSet, i: number) => path.join(OUT, set.type, set.girl ? `${set.girl}-${i + 1}.jpg` : `${i + 1}.jpg`);
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
 const flag = (name: string) => process.argv.includes(`--${name}`);
 
-const IMG = /\.(jpe?g|png|webp)$/i;
+const IMG = /\.(jpe?g|png|webp|avif)$/i;
 
 function writeRegistry() {
   const lines: string[] = [];

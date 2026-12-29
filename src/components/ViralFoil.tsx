@@ -5,15 +5,17 @@
  * With a picture, the shader draws the picture itself and lays the foil into it: rainbow colours that shift
  * with the picture's brightness and the angle across the card (so it reads as foil, not a tint), fine
  * diagonal foil lines, and a bright glare band that sweeps across every few seconds. Without a picture, only
- * the foil, see-through, over the post's colours.
+ * the foil, see-through, over what's under it.
  *
  * It sits right over the post's picture (under its filter and caption). While Skia or the picture is still
  * loading, nothing draws and the plain picture under it shows. No animation in tests.
  * On the web, Skia needs CanvasKit loaded first (index.ts → src/skiaWeb.web.ts).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { RefObject, useEffect, useMemo, useState } from 'react';
 import { ImageSourcePropType, StyleSheet, View } from 'react-native';
-import { Canvas, ColorShader, Fill, ImageShader, Shader, Skia, useImage } from '@shopify/react-native-skia';
+import { AlphaType, Canvas, ColorShader, ColorType, Fill, ImageShader, Shader, Skia, SkImage } from '@shopify/react-native-skia';
+import type { ViewRef } from './Popover';
+import { snapshot } from './RevealLayer';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -84,18 +86,43 @@ function useTime() {
   return t;
 }
 
-/** the picture as Skia takes it: an asset module (iOS / Android), or its URL (the web gives { uri }) */
-function skiaSource(art?: ImageSourcePropType): number | string | null {
-  if (typeof art === 'number' || typeof art === 'string') return art;
-  const one = Array.isArray(art) ? art[0] : art;
-  return one && typeof one === 'object' && 'uri' in one && one.uri ? one.uri : null;
+/** no picture by then: the foil goes on see-through, without it */
+const WAIT_MS = 1200;
+
+/**
+ * The post's picture as Skia takes it: a snapshot of the one on screen (`view`), once it's `there`. Skia can't read the
+ * picture's own file (an AVIF: scripts/shrink-art.ts). `failed`: it can't be had (the web), or it didn't come in time.
+ */
+function usePicture(art: ImageSourcePropType | undefined, view: RefObject<ViewRef | null>, there: boolean): { img: SkImage | null; failed: boolean } {
+  const [got, setGot] = useState<{ art: unknown; img: SkImage | null } | null>(null);
+  const mine = got?.art === art ? got : null;
+  useEffect(() => {
+    if (art === undefined || mine) return;
+    let here = true;
+    const late = setTimeout(() => here && setGot({ art, img: null }), WAIT_MS);
+    if (there) {
+      void snapshot(view).then((img) => {
+        // (nothing in it yet: as good as none, or it'd cover the picture in black)
+        const px = img?.readPixels(Math.floor(img.width() / 2), Math.floor(img.height() / 2), { width: 1, height: 1, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul });
+        const ok = !!px && px[3] > 0;
+        if (!ok || !here) img?.dispose();
+        if (here) setGot({ art, img: ok ? img : null });
+      });
+    }
+    return () => {
+      here = false;
+      clearTimeout(late);
+    };
+  }, [art, there, mine, view]);
+  return { img: mine?.img ?? null, failed: !!mine && !mine.img };
 }
 
-export function ViralFoil({ art, width, height, light = false }: { art?: ImageSourcePropType; width: number; height: number; light?: boolean }) {
+/** `picture`: the view with the post's picture in it (`art`), `there`: it's on the screen */
+export function ViralFoil({ art, picture, there = false, width, height, light = false }: { art?: ImageSourcePropType; picture: RefObject<ViewRef | null>; there?: boolean; width: number; height: number; light?: boolean }) {
   const t = useTime();
-  const img = useImage(skiaSource(art));
+  const { img, failed } = usePicture(art, picture, there);
   const source = useMemo(() => foilEffect(), []);
-  const waiting = !source || (art !== undefined && !img);
+  const waiting = !source || (art !== undefined && !img && !failed);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="look-foil">
       {!waiting && (

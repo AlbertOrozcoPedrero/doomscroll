@@ -54,5 +54,8 @@
     "sim:merge": "npx tsx scripts/sim-lab.ts --merge",
     "test:slow": "jest -c jest.slow.config.js"
   },
-  "private": true
+  "private": true,
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.3.0"
+  }
 }

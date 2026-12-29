@@ -55,7 +55,7 @@ type Slot = { kind: 'post'; girl: Girl; pic: string } | { kind: 'friend' | 'obje
 // ---- the cards ----
 /** a girl's pictures, in a random order */
 const pics = Object.fromEntries(
-  GIFT_GIRLS.map((g) => [g.id, shuffle(fs.readdirSync(path.join(ROOT, 'assets/posts', g.category)).filter((f) => new RegExp(`^${g.id}-\\d+\\.webp$`).test(f)))]),
+  GIFT_GIRLS.map((g) => [g.id, shuffle(fs.readdirSync(path.join(ROOT, 'originals/posts', g.category)).filter((f) => new RegExp(`^${g.id}-\\d+\\.webp$`).test(f)))]),
 );
 const panels = (dir: string) => shuffle(fs.readdirSync(path.join(ROOT, 'assets', dir)).filter((f) => f.endsWith('.webp') && !f.endsWith('.off.webp')).map((f) => `assets/${dir}/${f}`));
 const friends = panels('friend-panels');
@@ -78,7 +78,7 @@ const columns: Slot[][] = deal.map((girls, c) => {
     const at = PLACES[c].indexOf(k);
     if (at >= 0) return (at + c) % 2 ? { kind: 'object', pic: objects.pop()! } : { kind: 'friend', pic: friends.pop()! };
     const girl = left.shift()!;
-    return { kind: 'post', girl, pic: `assets/posts/${girl.category}/${pics[girl.id].pop()}` };
+    return { kind: 'post', girl, pic: `originals/posts/${girl.category}/${pics[girl.id].pop()}` };
   });
 });
 

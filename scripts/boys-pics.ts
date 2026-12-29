@@ -20,7 +20,7 @@ for (const [, name, body] of feed.matchAll(/^### (\w+).*\n((?:\d+\. .*\n?)+)/gm)
   const caps = [...body.matchAll(/^(\d+)\. .+? \| (.+)$/gm)].map(([, n, cap], i) => {
     if (Number(n) !== i + 1) throw new Error(`${boy}: line ${i + 1} is numbered ${n}`);
     const jpg = path.join(FROM, `${boy}-${n}.jpg`);
-    if (fs.existsSync(jpg) && !fs.existsSync(path.join(TO, `${boy}-${n}.webp`))) {
+    if (fs.existsSync(jpg) && !fs.existsSync(path.join(TO, `${boy}-${n}.avif`))) {
       fs.copyFileSync(jpg, path.join(TO, `${boy}-${n}.jpg`));
       added += 1;
     }

@@ -204,6 +204,10 @@ function PostCardBase(p: Props) {
   /** where the heart pops: the double tap's spot on the card (null: the middle, e.g. the rail's like button) */
   const [heartAt, setHeartAt] = useState<{ x: number; y: number; tilt: number } | null>(null);
   const cardRef = useRef<ViewRef>(null);
+  // Viral's and Trending's foil is laid into the picture on the screen (ViralFoil), once it's there
+  const foiled = post.rarity === 'viral' || post.rarity === 'trending';
+  const picture = useRef<ViewRef>(null);
+  const [picShown, setPicShown] = useState<number>();
 
   // a hashtag that just went on this post (an object): it pops in
   const sealWas = useRef({ id: post.id, seal: post.seal });
@@ -295,12 +299,14 @@ function PostCardBase(p: Props) {
           {/* anime art in the category's colours, tinted a little more so the category still reads at a glance */}
           {art !== undefined && (
             <>
-              <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} testID="post-art" />
+              <View ref={picture} collapsable={false} style={StyleSheet.absoluteFill}>
+                <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} onDisplay={() => setPicShown(art)} testID="post-art" />
+              </View>
               <LinearGradient colors={[`${post.colors[0]}26`, `${post.colors[1]}40`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             </>
           )}
           {/* Viral: a holo foil in the picture (Skia); Trending: a lighter, icy one */}
-          {(post.rarity === 'viral' || post.rarity === 'trending') && <ViralFoil art={art} width={width} height={height} light={post.rarity === 'trending'} />}
+          {foiled && <ViralFoil art={art} picture={picture} there={picShown === art} width={width} height={height} light={post.rarity === 'trending'} />}
           {/* its filter: on a picture it changes the picture itself (a grey manga panel, golden light, sparkles);
               on a plain post, its motif over the colours. Its name is the chip next to the category. */}
           {art !== undefined ? <FilterLayer filter={post.filter} art={art} width={width} height={height} badge={false} /> : <FilterLook filter={post.filter} width={width} height={height} />}

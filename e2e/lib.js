@@ -43,7 +43,7 @@ async function phone(browser, url, { save, easy, slow } = {}) {
   const page = await ctx.newPage();
   // every picture takes this long to come (`asked`: the ones asked for so far)
   const asked = [];
-  if (slow) await page.route(/\.webp(\?|$)/, async (route) => {
+  if (slow) await page.route(/\.(webp|avif)(\?|$)/, async (route) => {
     asked.push(route.request().url());
     await new Promise((r) => setTimeout(r, slow));
     await route.continue().catch(() => {});

@@ -193,7 +193,7 @@ Play it with reports/animations/squat.html (point it at the new sheet). Suggeste
 User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the other girls have, not only her pictures in the feed. Every post that shows her picture is HER post (her account, her face as the avatar, the caption she wrote for that picture), so she isn't finished until all of this is done:
 - her card in `scripts/post-art.ts` GIRLS (and her full card here), with her numbered scenes;
 - her own ChatGPT project (see "ChatGPT projects" below);
-- her pictures: `npx tsx scripts/post-art.ts --index` (the feed's POST_ART, GIRL_ART, PICS and the game's picture ids in `src/game/artIds.generated.ts`), then `npx tsx scripts/shrink-art.ts` (864 px WebP for the app; the originals stay in assets-originals/, local only);
+- her pictures: `npx tsx scripts/post-art.ts --index` (the feed's POST_ART, GIRL_ART, PICS and the game's picture ids in `src/game/artIds.generated.ts`), then `npx tsx scripts/shrink-art.ts` (864 px AVIF for the app, its WebP kept in `originals/posts/`: commit both; the full-size files stay in assets-originals/, local only);
 - **her captions**: `src/game/girlCaptions.ts` GIRL_CAPTIONS, one per picture in picture order (index i = `<girl>-<i+1>`), each matching what that picture shows, in her voice (short, casual, mostly lowercase, flirty only as far as her tone allows). A picture redone with a new scene gets a new caption;
 - her account: `src/game/girls.ts` GIFT_GIRLS (id, name, handle, category); the feed shows `@<handle>` on her posts;
 - her face: the cut-out and GIRL_CUT (gift chat steps 1 and 3 below): it's her avatar on her posts and in the gift chat;

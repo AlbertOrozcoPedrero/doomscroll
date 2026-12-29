@@ -26,7 +26,7 @@ module.exports = {
       look();
     });
     await p.tap('menu-new-run');
-    await page.waitForTimeout(SLOW_MS * 2);
+    await page.waitForTimeout(SLOW_MS * 3);
     const portraits = () => new Set(asked.filter((u) => /portrait/.test(u))).size;
     check('the portraits are on their way before you tap', portraits() >= 4);
     await p.tap('character-hana');

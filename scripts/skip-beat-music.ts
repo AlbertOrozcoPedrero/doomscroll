@@ -4,7 +4,7 @@
  *
  *   npx tsx scripts/skip-beat-music.ts
  *
- * Writes assets/music/skip-beat.wav (WAV, not MP3: an MP3 starts some tens of ms late, and not equally on every phone) and
+ * Writes originals/music/skip-beat.wav, from it the one the app plays (assets/music/skip-beat.m4a: compress-music.ts) and
  * src/components/minigames/beatMusic.generated.ts (what song it was made from; skipBeat.test.ts fails if the song changed).
  *
  * What's in it: drums, bass and chords all along, each scene with its own instruments, the cue of each scene (Finn's
@@ -16,6 +16,7 @@ import path from 'path';
 import { BeatScene, newSong, songKey } from '../src/components/minigames/beatLogic';
 import { BASE } from '../src/game/balance';
 import { mulberry32 } from '../src/game/rng';
+import { compress } from './compress-music';
 
 const SR = 22050;
 const TAIL = 2.2;
@@ -160,11 +161,12 @@ pcm.write('RIFF', 0); pcm.writeUInt32LE(36 + out.length * 2, 4); pcm.write('WAVE
 pcm.writeUInt32LE(SR, 24); pcm.writeUInt32LE(SR * 2, 28); pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34); pcm.write('data', 36); pcm.writeUInt32LE(out.length * 2, 40);
 for (let i = 0; i < out.length; i++) pcm.writeInt16LE(Math.round((out[i] / peak) * 0.89 * 32767), 44 + i * 2);
 const root = path.join(__dirname, '..');
-mkdirSync(path.join(root, 'assets/music'), { recursive: true });
-writeFileSync(path.join(root, 'assets/music/skip-beat.wav'), pcm);
+mkdirSync(path.join(root, 'originals/music'), { recursive: true });
+writeFileSync(path.join(root, 'originals/music/skip-beat.wav'), pcm);
+compress('skip-beat');
 writeFileSync(path.join(root, 'src/components/minigames/beatMusic.generated.ts'), `// Made by scripts/skip-beat-music.ts. Don't edit by hand.
 /** the song it was made from (beatLogic.ts songKey) */
 export const MUSIC_KEY = '${songKey(song)}';
-export const SKIP_BEAT_MUSIC: number = require('../../../assets/music/skip-beat.wav');
+export const SKIP_BEAT_MUSIC: number = require('../../../assets/music/skip-beat.m4a');
 `);
 console.log(`${(out.length / SR).toFixed(1)} s, ${(pcm.length / 1e6).toFixed(1)} MB, peak before ${peak.toFixed(2)}`);

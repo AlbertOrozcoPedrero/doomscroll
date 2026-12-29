@@ -22,7 +22,6 @@ jest.mock('@shopify/react-native-skia', () => {
     vec: (x, y) => ({ x, y }),
     drawAsImage: async () => null,
     Skia: { RuntimeEffect: { Make: () => ({}) }, Path: { MakeFromSVGString: () => null } },
-    useImage: () => null,
     makeImageFromView: async () => null,
   };
 });
