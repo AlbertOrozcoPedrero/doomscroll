@@ -35,14 +35,13 @@ export const SAVE_VERSION = 8;
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   const base = newSave();
   if ((raw as { version?: number }).version === SAVE_VERSION) {
-    // (the other places and their events are gone: an old save's are left out)
-    const { location: _place, practiceEvent: _practice, ...kept } = raw as Partial<SaveData> & { location?: unknown; practiceEvent?: unknown };
-    const s: SaveData = { ...base, ...kept, character: isPlayable(raw.character) ? raw.character : undefined, feed: isFeed(raw.feed) ? raw.feed : undefined, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
+    // (the other places, their events and the difficulties are gone: an old save's are left out; Test was a difficulty)
+    const { location: _place, practiceEvent: _practice, difficulty, ...kept } = raw as Partial<SaveData> & { location?: unknown; practiceEvent?: unknown; difficulty?: unknown };
+    const s: SaveData = { ...base, ...kept, ...(difficulty === 'test' ? { test: true } : {}), character: isPlayable(raw.character) ? raw.character : undefined, feed: isFeed(raw.feed) ? raw.feed : undefined, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
     return withoutUnknownCards(s);
   }
   return newRun({
     ...base,
-    difficulty: raw.difficulty ?? base.difficulty,
     meta: { ...base.meta, ...raw.meta },
   });
 }

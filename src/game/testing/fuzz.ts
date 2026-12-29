@@ -7,7 +7,6 @@
  */
 import { Hooks } from '../hooks';
 import { runBalance } from '../runBalance';
-import { Difficulty } from '../balance';
 import { TYPES } from '../content';
 import { buyUpgrade, newSave, startAs } from '../economy';
 import {
@@ -20,7 +19,6 @@ import {
   putBack,
   toggleSave,
   startNight,
-  tick,
 } from '../engine';
 import { Action, ACTION_KINDS, catLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
 import { pick, rngFor, Rng } from '../rng';
@@ -41,7 +39,8 @@ import { UPGRADES, upgradeMaxLevel } from '../economy';
 
 export interface FuzzOpts {
   seed: number;
-  difficulty?: Difficulty;
+  /** Test mode (free shop) */
+  test?: boolean;
   /** who plays: their pair's ability (abilities.ts) */
   character?: string;
   /** Add synthetic listeners that fire random actions on every event */
@@ -212,8 +211,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     else if (roll < 0.62) n = likeCurrent(n, ctx);
     else if (roll < 0.72) n = toggleSave(ctx, n);
     else if (roll < 0.78) n = putBack(ctx, n, Math.floor(r() * 2));
-    else if (roll < 0.97) n = tick(ctx, n, r() * 5);
-    else if (roll < 0.975) n = { ...n, ended: 'asleep' };
+    else if (roll < 0.785) n = { ...n, ended: 'asleep' };
     else n = nextPost(ctx, n);
     n = deepFreeze(n);
     stats.steps++;
@@ -246,7 +244,7 @@ function morning(save: SaveData, r: Rng): SaveData {
 
 export function fuzzRun(o: FuzzOpts): FuzzResult {
   const r = rngFor('fuzz', o.seed);
-  let save: SaveData = { ...startAs(newSave(o.seed), o.character), difficulty: o.difficulty ?? 'normal', firstNightDone: true };
+  let save: SaveData = { ...startAs(newSave(o.seed), o.character), test: o.test, firstNightDone: true };
   if (o.loaded) save = loadUp(save, r);
   const stats = { steps: 0, events: 0, actions: 0 };
   const maxNights = o.maxNights ?? totalNights(save);

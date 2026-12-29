@@ -16,7 +16,6 @@
  *   … --bots=planner,careful       only these
  *   … --set='{"balance":{"editions":{"hypedChips":15}},"friends":{"pets.seen.4":{"add":3}},"objects":{"make.bw":{"tier":"uncommon"}}}'
  *   … --name=try1                  saved as reports/sim/lab/<name>.json, to compare: --vs=<name>
- *   … --difficulty=hard
  *   … --off=friends,objects       never buys these (sim/core.ts COMPONENTS)
  *
  * The same seeds every time, so two sets of numbers are compared on the same runs.
@@ -130,7 +129,7 @@ async function worker() {
       add: Object.fromEntries([
         ...FRIENDS.filter((f) => !s.friends.includes(f.id)).map((f) => [f.id, power(s, { friend: f.id })]),
         ...HAND_IDS.map((h) => [`level.${h}`, power(s, { level: h })]),
-        ...OBJECTS.filter((o) => maxPosts(o, getBalance('normal')) > 0).flatMap((o) => [[o.id, power(s, { gives: o.gives, n: 1 })], ...(maxPosts(o, getBalance('normal')) > 1 ? [[`${o.id} (pack)`, power(s, { gives: o.gives, n: maxPosts(o, getBalance('normal')) })]] : [])]),
+        ...OBJECTS.filter((o) => maxPosts(o, getBalance()) > 0).flatMap((o) => [[o.id, power(s, { gives: o.gives, n: 1 })], ...(maxPosts(o, getBalance()) > 1 ? [[`${o.id} (pack)`, power(s, { gives: o.gives, n: maxPosts(o, getBalance()) })]] : [])]),
       ]),
     }));
   const valueOf = (seed: number, j: Job) => (simulateRun(seed, BOT_MAP[j.bot], { ...j.params, boards: POWER_DAYS }).boards ?? []).map((s) => ({ day: s.day, add: Object.fromEntries(Object.entries(valueFor(s, 22 - s.day)).map(([k, v]) => [k, v / 100])) }));
@@ -175,7 +174,7 @@ async function main() {
   const { OBJECTS } = await import('../src/game/objects');
   const isPost = (o: (typeof OBJECTS)[number]) => ['type', 'filter', 'rarity', 'seal', 'bonus', 'copy', 'delete'].includes(o.gives.kind);
   const only = arg('bots') ? arg('bots').split(',') : null;
-  const base = { difficulty: arg('difficulty', 'normal') as SimParams['difficulty'], off: [...OLD_SHOP, ...(arg('off') ? arg('off').split(',') : [])] as SimParams['off'] };
+  const base = { off: [...OLD_SHOP, ...(arg('off') ? arg('off').split(',') : [])] as SimParams['off'] };
   const rows: { row: string; bot: string; params: Partial<SimParams> }[] =
     exp === 'skills' ? SKILL_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'people' || exp === 'habits' || exp === 'plans' || exp === 'break' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS, break: BREAK_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))

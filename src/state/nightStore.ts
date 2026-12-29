@@ -23,7 +23,6 @@ import {
   putBack,
   toggleSave as saveToggled,
   startNight,
-  tick,
   applyObject,
   applyObjectWhy,
 } from '../game/engine';
@@ -77,7 +76,6 @@ export interface NightStoreState {
   introDone(): void;
   /** The first post is in front of you */
   begin(): void;
-  tick(seconds: number): void;
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
@@ -176,11 +174,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           editSave((sv) => paySeals(sv, night));
           for (const p of badPays(friendsNow(ctx, night))) fx({ type: 'friendPay', id: p.id, amount: p.clout });
         }
-      },
-
-      tick: (seconds) => {
-        if (get().isPaused()) return;
-        act((n, ctx) => tick(ctx, n, seconds));
       },
 
       swipe: () => {

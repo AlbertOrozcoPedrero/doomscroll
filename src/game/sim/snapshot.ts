@@ -2,7 +2,7 @@
  * Snapshots for the lab's run history: the balance (flat, for "what changed" diffs) and a catalog of
  * every card / boss with its effect in plain text (for the dashboard's info buttons, and text diffs).
  */
-import { Difficulty, getBalance } from '../balance';
+import { getBalance } from '../balance';
 import { TYPE_MAP, TYPES } from '../content';
 import { newSave, UPGRADES } from '../economy';
 import { BOSSES } from '../bosses';
@@ -53,14 +53,14 @@ export function catalog(): CatalogEntry[] {
   for (const t of good) entry('category', t);
   entry('category', GOING_VIRAL);
   for (const u of UPGRADES) {
-    const b = getBalance('normal');
+    const b = getBalance();
     out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: plain(`Level 1: ${u.describe(1, b)} · Level 2: ${u.describe(2, b)}`) });
   }
   for (const b of BOSSES) out.push({ id: `boss:${b.id}`, kind: 'boss', name: b.name, icon: b.icon, rarity: b.tier === 'major' ? 'Major' : 'Minor', text: plain(b.description) });
   return out;
 }
 
-/** Every number / text / flag of each difficulty's balance, flat: "normal.bosses.overexposedPerLike" → 0.05 */
+/** Every number / text / flag of the balance, flat: "bosses.overexposedPerLike" → 0.05 */
 export function balanceSnapshot(): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   const walk = (v: unknown, path: string) => {
@@ -69,9 +69,12 @@ export function balanceSnapshot(): Record<string, string | number | boolean> {
     else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
     else if (typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k);
   };
-  for (const d of ['easy', 'normal', 'hard'] as Difficulty[]) walk(getBalance(d), d);
+  walk(getBalance(), '');
   return out;
 }
+
+/** (runs recorded before 29 Dec 2026 have three difficulties: only their Normal is compared) */
+const numbersOf = (b: Record<string, unknown>) => ('normal.run.rounds' in b ? Object.fromEntries(Object.entries(b).filter(([k]) => k.startsWith('normal.')).map(([k, v]) => [k.slice(7), v])) : b);
 
 export interface Change {
   kind: 'balance' | 'text';
@@ -83,19 +86,9 @@ export interface Change {
 /** What changed between two snapshots: balance values, and card / boss texts. */
 export function diffSnapshots(a: { balance: Record<string, unknown>; catalog: CatalogEntry[] }, b: { balance: Record<string, unknown>; catalog: CatalogEntry[] }): Change[] {
   const out: Change[] = [];
-  const keys = new Set([...Object.keys(a.balance), ...Object.keys(b.balance)]);
-  // a value changed in every difficulty is listed once (as "all.x")
-  const byTail = new Map<string, { d: string; from: unknown; to: unknown }[]>();
-  for (const k of keys) {
-    if (JSON.stringify(a.balance[k]) === JSON.stringify(b.balance[k])) continue;
-    const [d, ...rest] = k.split('.');
-    const tail = rest.join('.');
-    byTail.set(tail, [...(byTail.get(tail) ?? []), { d, from: a.balance[k], to: b.balance[k] }]);
-  }
-  for (const [tail, xs] of byTail) {
-    const same = xs.length === 3 && xs.every((x) => JSON.stringify(x.from) === JSON.stringify(xs[0].from) && JSON.stringify(x.to) === JSON.stringify(xs[0].to));
-    for (const x of same ? [{ ...xs[0], d: 'all' }] : xs) out.push({ kind: 'balance', what: `${x.d === 'all' ? '' : x.d + ' · '}${tail}`, from: x.from === undefined ? '—' : String(x.from), to: x.to === undefined ? '—' : String(x.to) });
-  }
+  const from = numbersOf(a.balance), to = numbersOf(b.balance);
+  for (const k of new Set([...Object.keys(from), ...Object.keys(to)]))
+    if (JSON.stringify(from[k]) !== JSON.stringify(to[k])) out.push({ kind: 'balance', what: k, from: from[k] === undefined ? '—' : String(from[k]), to: to[k] === undefined ? '—' : String(to[k]) });
   const ca = new Map(a.catalog.map((c) => [c.id, c]));
   for (const c of b.catalog) {
     const o = ca.get(c.id);

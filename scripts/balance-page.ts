@@ -5,7 +5,7 @@
  *   npx tsx scripts/balance-page.ts [folder with the tests, default reports/sim/lab]
  *
  * Every folder run-… in it is one test: about.json ({ name, changes: string[], notes: [title, text][] }) and
- * B-all (every player), B-chars (every pair × 5 players), B-power, B-gift (each friend from the start), B-easy, B-hard;
+ * B-all (every player), B-chars (every pair × 5 players), B-power, B-gift (each friend from the start);
  * B-break and B-combos if it has them. What it works out is kept as data.json in the folder (delete it to do it again).
  *
  * "Expected": how often the same player with the same character wins once it's alive on that day. Without it anything
@@ -56,7 +56,6 @@ const chars = rowsOf('B-chars');
 // ——— players ———
 const GROUPS = { People: PEOPLE_BOTS, 'Ways to play': SKILL_BOTS, 'Shopping habits': HABIT_BOTS, 'Plans': PLAN_BOTS, 'One kind of post': THEME_BOTS, 'Trying to break it': BREAK_BOTS };
 const players = Object.entries(GROUPS).flatMap(([group, bots]) => bots.filter((b) => all[b.id]).map((b) => ({ id: b.id, label: NAMES[b.id] ?? b.label, about: b.about ?? '', group, wr: wr(all[b.id]), n: all[b.id].length, nights: nights(all[b.id]) })));
-const diff = ['random', 'p.new', ...FIVE].map((id) => ({ label: NAMES[id], easy: wr(rowsOf('B-easy')[id]), normal: wr(all[id]), hard: wr(rowsOf('B-hard')[id]) }));
 
 // ——— characters ———
 const paired = (a: Mini[], b: Mini[]) => {
@@ -162,9 +161,9 @@ const power = Object.fromEntries(Object.entries(by).map(([k, v]) => [k, v.map((x
 const giftRows = rowsOf('B-gift');
 const gift = Object.fromEntries(Object.entries(giftRows).filter(([k]) => k !== 'nothing').map(([k, rs]) => { const z = new Map(giftRows.nothing.map((r) => [r.seed, r])); const dn = rs.map((r) => r.survived - z.get(r.seed)!.survived); return [k, { ...paired(rs, giftRows.nothing), wr: wr(rs), nights: r1(mean(dn)) }]; }));
 
-const total = [all, chars, rowsOf('B-easy'), rowsOf('B-hard'), giftRows].flatMap((x) => Object.values(x)).reduce((a, x) => a + x.length, 0);
+const total = [all, chars, giftRows].flatMap((x) => Object.values(x)).reduce((a, x) => a + x.length, 0);
 return {
-  when: load('B-all').when.slice(0, 10), total, five: FIVE.map((b) => NAMES[b]), fiveIds: FIVE, players, diff, pairs, alive, lose, margin, bank, hands, handNames: HAND_IDS.map((h) => HAND_NAMES[h]), bosses, items, duos, power, gift,
+  when: load('B-all').when.slice(0, 10), total, five: FIVE.map((b) => NAMES[b]), fiveIds: FIVE, players, pairs, alive, lose, margin, bank, hands, handNames: HAND_IDS.map((h) => HAND_NAMES[h]), bosses, items, duos, power, gift,
   giftBase: { wr: wr(giftRows.nothing), n: giftRows.nothing.length }, itemRuns: items.all.runs,
   meta: {
     friends: Object.fromEntries(FRIENDS.map((f) => [f.id, { e: f.emoji, r: f.rarity, p: friendPrice(f, BASE), t: plain(friendText(f)) }])),

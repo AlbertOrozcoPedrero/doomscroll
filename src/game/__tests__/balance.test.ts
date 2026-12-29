@@ -1,4 +1,4 @@
-/** Central balance: prices are multiples of 5, and the Test difficulty is free with +1 of every charge. */
+/** Central balance: prices are multiples of 5, and Test mode is free with +1 of every charge. */
 import { makeSave } from '../../../test/fixtures';
 import { BASE, getBalance } from '../balance';
 import { startNight, targetFor } from '../engine';
@@ -9,7 +9,7 @@ const step = BASE.shop.priceStep;
 
 describe('prices', () => {
   it('every price is a multiple of the price step', () => {
-    const b = getBalance('normal');
+    const b = getBalance();
     for (let day = 1; day <= 21; day++) {
       const s = ensureShop(makeSave({ day, clout: 99999 }));
       for (const p of PACKS) expect(packCost(s, p.id) % step).toBe(0);
@@ -26,8 +26,8 @@ describe('prices', () => {
   });
 });
 
-describe('Test difficulty', () => {
-  const s = ensureShop(makeSave({ day: 3, clout: 0, difficulty: 'test' }));
+describe('Test mode', () => {
+  const s = ensureShop(makeSave({ day: 3, clout: 0, test: true }));
   it('the shop is free, refresh included, and never runs out of refreshes', () => {
     for (const p of PACKS) expect(packCost(s, p.id)).toBe(0);
     for (const o of s.shop!.offers) expect(offerCost(s, o) ?? 0).toBe(0);
@@ -41,7 +41,7 @@ describe('Test difficulty', () => {
   });
   it('starts every night with +1 of every charge', () => {
     const n = startNight(s);
-    const normal = startNight({ ...s, difficulty: 'normal' });
+    const normal = startNight({ ...s, test: false });
     expect(n.handsLeft).toBe(normal.handsLeft + 1);
   });
 });

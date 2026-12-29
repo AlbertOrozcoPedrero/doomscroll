@@ -4,7 +4,7 @@
  * (phone on the right → swipe left) brings the phone back up; "Main menu" leaves the night (with the usual confirm).
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, PanResponder, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { Icon } from './Icons';
@@ -44,11 +44,6 @@ export function LookAround({ side, width: W, height: H, onBack, onMainMenu }: Pr
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} {...pan.panHandlers} testID="look-around">
-      <View style={[styles.card, { marginTop: insets.top + 18 }]}>
-        <Text style={styles.kicker}>YOU ARE IN</Text>
-        <Text style={styles.name}>Bed</Text>
-        <Text style={styles.blurb}>Lying in bed, phone in hand. The classic.</Text>
-      </View>
       {/* tap the phone to pick it back up */}
       <Pressable onPress={onBack} style={{ position: 'absolute', left: phoneCx - phoneW / 2, top: phoneCy - phoneH / 2, width: phoneW, height: phoneH }} testID="look-phone" />
       <Pressable
@@ -64,10 +59,6 @@ export function LookAround({ side, width: W, height: H, onBack, onMainMenu }: Pr
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 20, backgroundColor: 'rgba(14,12,24,0.72)', borderRadius: 20, padding: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', gap: 4 },
-  kicker: { color: colors.textDim, fontWeight: '900', fontSize: 11, letterSpacing: 2 },
-  name: { color: colors.text, fontWeight: '900', fontSize: 24 },
-  blurb: { color: '#d8d4ee', fontSize: 14 },
   menu: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(14,12,24,0.8)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12 },
   menuText: { color: colors.danger, fontWeight: '900', fontSize: 15 },
 });

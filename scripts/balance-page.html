@@ -52,7 +52,7 @@ const show=(id,vs)=>{D=ALL.runs.find(r=>r.id===id);C=ALL.runs.find(r=>r.id===vs&
 const render=()=>{
 const nm=(k,id)=>`${D.meta[k][id].e} ${id}`;
 const about=(k,id)=>{const m=D.meta[k][id];return `${id}: ${m.t}\n${m.r}, ${m.p} clout`};
-main.append($('h1',{},'Doom Scroll balance'),$('p',{class:'sub'},`${n0(D.total)} simulated runs, ${D.when}. Normal difficulty unless it says otherwise. No person played these: they are bots that play and shop like different kinds of people.`));
+main.append($('h1',{},'Doom Scroll balance'),$('p',{class:'sub'},`${n0(D.total)} simulated runs, ${D.when}. No person played these: they are bots that play and shop like different kinds of people.`));
 if(ALL.runs.length>1)main.append($('div',{class:'filter'},pickRun('Test',D.id,ALL.runs.map(r=>[r.id,r.name]),v=>show(v,C?.id===v?D.id:C?.id)),pickRun('Compare with',C?.id??'',[['','nothing'],...ALL.runs.filter(r=>r!==D).map(r=>[r.id,r.name])],v=>show(D.id,v))));
 if(D.changes?.length)main.append(card('What changed before this test','',$('ul',{css:'margin:0;padding-left:20px'},D.changes.map(x=>$('li',{},x)))));
 if(D.notes.length)main.append($('ul',{class:'notes'},D.notes.map(([a,b])=>$('li',{},$('b',{},a),$('span',{},b)))));
@@ -85,7 +85,7 @@ if(D.breaking.combos.length)main.append(card('Starting with the combo','The plan
 h2('players','Players','How often each kind of player finishes the 21 nights.');
 const G=g=>D.players.filter(p=>p.group===g).sort((a,b)=>b.wr-a.wr).map(p=>({l:p.label,v:p.wr,tip:`${pc(p.wr)} wins\n${p.nights} nights on average\n${p.n} runs\n\n${p.about}`}));
 const PB=(g,s)=>card(g,s,bars(G(g),{max:1,lab:200}));
-main.append($('div',{class:'two'},$('div',{},PB('People','They read cards rather than do sums, and slip now and then.'),$('div',{css:'height:14px'}),PB('Shopping habits','All played by the good player, with one rule about buying.')),$('div',{},PB('Ways to play','The same sensible shopping, except where it says otherwise.'),$('div',{css:'height:14px'}),card('Difficulty','Win rate on each difficulty.',table(D.diff,[{h:'Player',get:r=>r.label},{h:'Chill',get:r=>r.easy,fmt:pc},{h:'Normal',get:r=>r.normal,fmt:pc},{h:'Doomscroller',get:r=>r.hard,fmt:pc}],{sort:2,free:true})))));
+main.append($('div',{class:'two'},$('div',{},PB('People','They read cards rather than do sums, and slip now and then.'),$('div',{css:'height:14px'}),PB('Shopping habits','All played by the good player, with one rule about buying.')),$('div',{},PB('Ways to play','The same sensible shopping, except where it says otherwise.'))));
 main.append($('div',{class:'two',css:'margin-top:14px'},PB('Plans','The good player chasing one idea.'),PB('One kind of post','The planner filling the feed with one kind.')));
 
 // ——— characters ———

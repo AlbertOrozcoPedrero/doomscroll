@@ -2,7 +2,7 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS } from '../deck';
-import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight, tick } from '../engine';
+import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight } from '../engine';
 import { ART_IDS } from '../artIds.generated';
 import { FRIEND_MAP, FRIENDS } from '../friends';
 import { buyObject, buyObjectWhy, objectCost, rollSuggestions, sellObjectAt } from '../friendShop';
@@ -102,11 +102,10 @@ describe('using an object on the post on screen', () => {
     expect(applyObjectWhy(ctx, liked, 'make.goldhour')).toBe('You liked it already');
   });
 
-  it('keeps the time and drowsiness that passed since the post was seen', () => {
+  it('keeps the drowsiness built up since the post was seen', () => {
     const { ctx, n } = playTo(makeSave(), 2, usable('make.hyped'));
-    const later = tick(ctx, n, 5);
+    const later = { ...n, sleepiness: 30 };
     const used = applyObject(ctx, later, 'make.hyped');
-    expect(used.elapsed).toBe(later.elapsed);
     expect(used.sleepiness).toBeCloseTo(later.sleepiness);
   });
 

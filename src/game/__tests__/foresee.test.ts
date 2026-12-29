@@ -4,7 +4,7 @@ import { getBalance } from '../balance';
 import { ctxFromSave, foreseeCount, upcomingPosts } from '../engine';
 import { UPGRADES } from '../economy';
 
-const B = getBalance('normal');
+const B = getBalance();
 const withUp = (foresee: number) => makeSave({ upgrades: { ...makeSave().upgrades, foresee } });
 
 describe('reveal', () => {

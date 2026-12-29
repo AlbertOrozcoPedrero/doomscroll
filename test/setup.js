@@ -28,4 +28,4 @@ jest.mock('@shopify/react-native-skia', () => {
 
 // Tests always use real prices, even if shop.free is flipped on for playtesting.
 const { getBalance } = require('../src/game/balance');
-for (const d of ['easy', 'normal', 'hard']) getBalance(d).shop.free = false;
+getBalance().shop.free = false;

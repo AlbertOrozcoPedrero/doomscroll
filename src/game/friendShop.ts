@@ -69,7 +69,7 @@ export function setShopStage(save: SaveData, stage: ShopStage): SaveData {
   return { ...save, shop: { ...save.shop, stage } };
 }
 
-/** What a friend costs in the shop (0 on the Test difficulty) */
+/** What a friend costs in the shop (0 in Test mode) */
 export function friendCost(save: SaveData, friendId: string, buzz?: Buzz): number {
   const b = runBalance(save);
   const f = FRIEND_MAP[friendId];
@@ -117,7 +117,7 @@ export function newFriendSet(save: SaveData): SaveData {
 
 // ——— objects ———
 
-/** What an object costs in the shop (0 on the Test difficulty) */
+/** What an object costs in the shop (0 in Test mode) */
 export function objectCost(save: SaveData, objectId: string): number {
   const b = runBalance(save);
   const o = OBJECT_MAP[objectId];

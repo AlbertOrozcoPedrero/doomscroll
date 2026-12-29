@@ -28,7 +28,6 @@ import {
   FriendNews,
   Rarity,
   SaveData,
-  Step,
   TagId,
   TypeId,
   Upgrades,
@@ -85,7 +84,7 @@ export function targetFor(b: Balance, day: number): number {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Tonight's target for a save */
-export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'character'>, day: number) => targetFor(runBalance(save), day);
+export const nightTarget = (save: Pick<SaveData, 'test' | 'character'>, day: number) => targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -163,21 +162,6 @@ export function generatePost(
   const rolledLike = randInt(rng, def.like[0], def.like[1]);
   const baseView = spec?.view ?? rolledView;
   const baseLike = spec?.like ?? rolledLike;
-  // Difficulty is the first step of the breakdown.
-  const scaleTraced = (v: number) => {
-    const steps: Step[] = [];
-    let cur = v;
-    const dm = v > 0 ? b.rewards.positiveMult : b.rewards.negativeMult;
-    if (v !== 0 && dm !== 1) {
-      const next = Math.round(cur * dm);
-      if (next !== cur) steps.push({ source: 'Difficulty', delta: next - cur, mult: dm });
-      cur = next;
-    }
-    return { value: cur, steps };
-  };
-  const sv = scaleTraced(baseView);
-  const sl = scaleTraced(baseLike);
-  const viewReward = sv.value;
 
   if (def.positive) rng(); // (a spare roll, kept so existing feeds don't shift)
 
@@ -194,12 +178,12 @@ export function generatePost(
     emoji: pick(rng, def.emojis),
     colors: pick(rng, def.colors),
     rarity,
-    viewReward,
-    likeReward: sl.value,
+    viewReward: baseView,
+    likeReward: baseLike,
     baseView,
     baseLike,
-    viewSteps: sv.steps,
-    likeSteps: sl.steps,
+    viewSteps: [],
+    likeSteps: [],
     sleepDelta: def.sleep,
     ...(spec?.card ? { card: spec.card } : {}),
     ...(spec?.seal ? { seal: spec.seal } : {}),
@@ -702,7 +686,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     ended: null,
     target: nightTarget(save, save.day),
     playableSlots: [],
-    elapsed: 0,
     buffs: [...save.nextNightBuffs],
     boss: ctx.boss,
     ...(ctx.b.tonight?.banned ? { banned: ctx.b.tonight.banned } : {}),
@@ -883,15 +866,6 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   n = countOn(n, post, 'likes');
   n = dispatch(ctx, ctx.hooks, n, { type: 'like', post, firstOfType: !night.typeLiked[post.type] });
   return checkEnd(scoreIfFull(ctx, n), ctx.b.hand.endAtTarget);
-}
-
-/** Idle drowsiness while the app is open. */
-export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
-  if (night.ended) return night;
-  const { idlePerSec, timeRampPerMinute } = ctx.b.sleep;
-  const rate = idlePerSec + timeRampPerMinute * (night.elapsed / 60);
-  const gain = rate * seconds * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
-  return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) }, ctx.b.hand.endAtTarget);
 }
 
 /** 🧠 hooks add when the night ends (from the night as it is now), by source */

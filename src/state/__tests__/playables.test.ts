@@ -25,7 +25,7 @@ describe('engine', () => {
   });
 
   it('nights roll playable slots and those posts are playable ads', () => {
-    getBalance('normal').playables.on = true;
+    getBalance().playables.on = true;
     let found = 0;
     for (let d = 1; d <= 40; d++) {
       const n = startNight({ ...makeSave(), day: d });
@@ -35,7 +35,7 @@ describe('engine', () => {
         found++;
       }
     }
-    getBalance('normal').playables.on = BASE.playables.on;
+    getBalance().playables.on = BASE.playables.on;
     expect(found).toBeGreaterThan(5);
   });
 

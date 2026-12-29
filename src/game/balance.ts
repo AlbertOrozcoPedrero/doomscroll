@@ -1,6 +1,6 @@
 /**
  * Every tunable number in the game lives here.
- * Difficulty presets are partial overrides that get deep-merged onto BASE.
+ * One difficulty for everybody (29 Dec 2026); Test mode (Settings) is the same with a free shop.
  */
 import type { TypeId } from './types';
 import type { HandId } from './hands';
@@ -77,10 +77,6 @@ export interface Balance {
   };
 
   rewards: {
-    /** Multiplier on positive rewards */
-    positiveMult: number;
-    /** Multiplier on negative rewards (ads) */
-    negativeMult: number;
     /** A positive reward can't be multiplied below this */
     minPositive: number;
   };
@@ -89,14 +85,8 @@ export interface Balance {
    *  skip any more, only like or save. */
   sleep: {
     skips: number;
-    idlePerSec: number;
     /** Late Coffee upgrade: −x sleep gain per level */
     coffeePerLevel: number;
-    /**
-     * Real-time pressure: idle drift grows by this much per second for every minute
-     * the night has lasted (0 = off). Used by the hardest difficulty.
-     */
-    timeRampPerMinute: number;
     /** Late Coffee can't cut sleep gain below this multiplier */
     coffeeMinMult: number;
   };
@@ -240,7 +230,7 @@ export interface Balance {
 
 
   shop: {
-    /** TESTING: everything in the shop costs 0 (the Test difficulty turns it on) */
+    /** TESTING: everything in the shop costs 0 (Test mode turns it on) */
     free: boolean;
     /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
     priceStep: number;
@@ -337,8 +327,6 @@ export interface Balance {
 /** A slot count at or above this means "no limit" (the UI hides it) */
 export const UNLIMITED_SLOTS = 99;
 
-export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
-
 export const BASE: Balance = {
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per hand left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedHand: 1, interestPer: 5, interestMax: 5 },
@@ -372,9 +360,9 @@ export const BASE: Balance = {
 
   tags: { min: 0, max: 3, weights: { own: 3, shared: 2, universal: 1 }, signatureBonus: 2 },
 
-  rewards: { positiveMult: 1, negativeMult: 1, minPositive: 1 },
+  rewards: { minPositive: 1 },
 
-  sleep: { skips: 15, idlePerSec: 0, coffeePerLevel: 0.08, coffeeMinMult: 0.2, timeRampPerMinute: 0 },
+  sleep: { skips: 15, coffeePerLevel: 0.08, coffeeMinMult: 0.2 },
 
   run: { rounds: 7 },
 
@@ -519,58 +507,13 @@ export const BASE: Balance = {
   },
 };
 
-type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
-
-export const DIFFICULTIES: Record<Difficulty, { label: string; description: string; overrides: DeepPartial<Balance> }> = {
-  easy: {
-    label: 'Chill',
-    description: 'Softer bad posts, slower sleepiness, cheaper upgrades.',
-    overrides: {
-      rewards: { negativeMult: 0.5 },
-      sleep: { skips: 18, idlePerSec: 0 },
-      costs: { growth: 1.4 },
-      target: { mult: 0.8 },
-    },
-  },
-  normal: { label: 'Normal', description: 'The intended experience.', overrides: {} },
-  hard: {
-    label: 'Doomscroller',
-    description: 'Harsher bad posts, pricier upgrades, and sleepiness that speeds up the longer you stay awake.',
-    overrides: {
-      rewards: { positiveMult: 0.85, negativeMult: 1.5 },
-      // Sleep also builds with real time, faster the longer the night goes on.
-      sleep: { skips: 13, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
-      target: { mult: 1 },
-      costs: { growth: 1.6 },
-    },
-  },
-  // TESTING ONLY (remove before release): Normal, but the shop is free (refresh too, no limit)
-  // and you start every night with +1 of every charge.
-  test: {
-    label: 'Test',
-    description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
-    overrides: {
-      shop: { free: true, maxRefreshes: 99 },
-      start: { hands: BASE.start.hands + 1 },
-    },
-  },
-};
-
 /** Rounds a price to the shop's step (multiples of 5), never below one step unless it's free. */
 export const roundPrice = (v: number, b: Balance) => (v <= 0 ? 0 : Math.max(b.shop.priceStep, Math.round(v / b.shop.priceStep) * b.shop.priceStep));
 
-function deepMerge<T>(base: T, over: DeepPartial<T> | undefined): T {
-  if (!over) return base;
-  const out: any = Array.isArray(base) ? [...(base as any)] : { ...(base as any) };
-  for (const k of Object.keys(over) as (keyof T)[]) {
-    const v = (over as any)[k];
-    if (v && typeof v === 'object' && !Array.isArray(v)) out[k] = deepMerge((base as any)[k], v);
-    else if (v !== undefined) out[k] = v;
-  }
-  return out;
-}
-
-const cache: Partial<Record<Difficulty, Balance>> = {};
-export function getBalance(difficulty: Difficulty = 'normal'): Balance {
-  return (cache[difficulty] ??= deepMerge(BASE, DIFFICULTIES[difficulty].overrides));
+let testBalance: Balance | undefined;
+/** The game's numbers. Test mode (Settings, remove before release): everything in the shop is free, refresh too and with
+ *  no limit, and you start with one more hit. */
+export function getBalance(test = false): Balance {
+  if (!test) return BASE;
+  return (testBalance ??= { ...BASE, shop: { ...BASE.shop, free: true, maxRefreshes: 99 }, start: { ...BASE.start, hands: BASE.start.hands + 1 } });
 }

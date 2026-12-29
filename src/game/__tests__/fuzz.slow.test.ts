@@ -1,18 +1,17 @@
 import { fuzzRun } from '../testing/fuzz';
 import { ABILITIES } from '../abilities';
-import { Difficulty } from '../balance';
 
 // Whole runs with random choices and chaos event listeners: no exceptions, every invariant holds.
 describe('fuzz: full runs keep every invariant', () => {
-  const cases: [number, Difficulty, boolean][] = [
-    [1, 'normal', false],
-    [2, 'hard', true],
-    [3, 'easy', true],
-    [4, 'test', true],
-    [5, 'normal', true],
+  const cases: [number, boolean, boolean][] = [
+    [1, false, false],
+    [2, false, true],
+    [3, false, true],
+    [4, true, true],
+    [5, false, true],
   ];
-  it.each(cases)('seed %i (%s, loaded %s)', (seed, difficulty, loaded) => {
-    const r = fuzzRun({ seed, difficulty, chaos: true, loaded, maxSteps: 150 });
+  it.each(cases)('seed %i (Test mode %s, loaded %s)', (seed, test, loaded) => {
+    const r = fuzzRun({ seed, test, chaos: true, loaded, maxSteps: 150 });
     expect(r.nights).toBeGreaterThan(0);
     expect(r.events).toBeGreaterThan(0);
     expect(r.actions).toBeGreaterThan(0);

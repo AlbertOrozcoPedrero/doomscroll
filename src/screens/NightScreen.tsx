@@ -4,7 +4,7 @@ import { NightOptions } from '../components/NightOptions';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
@@ -41,7 +41,7 @@ import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP, objectSellValue } from '../game/objects';
 import { runUseWhy } from '../game/objectUse';
 import { GradientButton } from '../components/FriendShop';
-import { cashOutCue } from '../game/voiceCues';
+import { hitGirl } from '../game/hitGirl';
 
 /** using an object plays its change over the post (no animation in tests) */
 const REVEAL = process.env.NODE_ENV !== 'test';
@@ -420,20 +420,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     };
   }, [goNext]);
 
-  // ---- idle drowsiness (+ time ramp): only the hardest difficulty has it, so only it runs a clock ----
-  const idleClock = ctx.b.sleep.idlePerSec > 0 || ctx.b.sleep.timeRampPerMinute > 0;
-  useEffect(() => {
-    if (!idleClock || !here) return;
-    let active = AppState.currentState === 'active' || Platform.OS === 'web';
-    const sub = AppState.addEventListener('change', (st) => (active = st === 'active'));
-    const id = setInterval(() => {
-      if (active) A().tick(1);
-    }, 1000);
-    return () => {
-      clearInterval(id);
-      sub.remove();
-    };
-  }, [A, idleClock, here]);
   // scrolled in after the shop: the first post is in front of you
   useEffect(() => {
     if (intro || !here) return;
@@ -881,9 +867,9 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         artOf={artOf}
         onHaptic={(k) => haptic(HAPTIC[k])}
         // its girl is there while it counts, and cheers from half tonight's target on (all of it: her jackpot look)
-        speech={(h, total) => {
+        girlFor={(h, total) => {
           const n = A().night;
-          return cashOutCue(h.postIds, total, n.target, n.posts);
+          return hitGirl(h.postIds, total, n.target, n.posts);
         }}
         onPay={(n, at) => {
           paidOfHead.current.n += n;

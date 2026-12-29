@@ -54,7 +54,7 @@ export interface Choice {
   rarity?: string;
 }
 
-/** How often a pack shows up (difficulty-aware; 0 = hidden) */
+/** How often a pack shows up (0 = hidden) */
 const packWeight = (p: PackDef, b: ReturnType<typeof getBalance>) => {
   const tierId = p.id === p.kind ? 'basic' : (p.id.slice(p.kind.length + 1) as PackTier);
   return (b.packs.kinds[p.kind as PackKindId]?.weight ?? 0) * b.packs.tiers[tierId].weightMult;
@@ -249,8 +249,8 @@ export function reroll(save: SaveData): SaveData {
   if (!save.shop || save.clout < c || refreshesLeft(save) <= 0) return save;
   const paid = { ...save, clout: save.clout - c };
   // Like Balatro: a refresh re-rolls only the offers; the packs (and the voucher) stay as they are.
-  // Test difficulty: the packs too (to try them all quickly).
-  const keepPacks = save.difficulty === 'test' ? undefined : save.shop.packs;
+  // Test mode: the packs too (to try them all quickly).
+  const keepPacks = save.test ? undefined : save.shop.packs;
   // (the Friends stage and which stage is on screen stay)
   return { ...paid, shop: { ...save.shop, ...generateShop(paid, save.shop.rerolls + 1, keepPacks) } };
 }
@@ -336,14 +336,12 @@ export function pickFromPack(save: SaveData, key: string): SaveData {
 }
 
 /**
- * What a post of your feed gives (the deck view's long-press info): its base Seen / Like range (its category,
- * the difficulty, category upgrades) and what its edition, filter and seal add, in words.
+ * What a post of your feed gives (the deck view's long-press info): its base Seen / Like range (its category
+ * and category upgrades) and what its edition, filter and seal add, in words.
  */
 export function postValues(save: SaveData, card: { type: TypeId; rarity: string; seal?: string; filter?: string; bonus?: number }): { seen: [number, number]; like: [number, number]; extras: string[] } {
   const b = runBalance(save);
   const def = TYPE_MAP[card.type];
-  const m = b.rewards.positiveMult;
-  const scale = (v: number) => (v > 0 ? Math.round(v * m) : Math.round(v * b.rewards.negativeMult));
   const upS = categoryLevel(save, card.type, 'see') * b.categoryPerk.seenPerLevel + (card.bonus ?? 0);
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
   // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
@@ -354,7 +352,7 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
     extras.push(`${f.glyph} ${f.name}: ${f.text(b)}`);
   }
   if (card.seal && SEALS[card.seal as keyof typeof SEALS]) extras.push(`[tag:${card.seal}] ${SEALS[card.seal as keyof typeof SEALS].text(b)}`);
-  return { seen: [scale(def.view[0]) + upS, scale(def.view[1]) + upS], like: [scale(def.like[0]) + upL, scale(def.like[1]) + upL], extras };
+  return { seen: [def.view[0] + upS, def.view[1] + upS], like: [def.like[0] + upL, def.like[1] + upL], extras };
 }
 
 /** Skip / done: close the open pack (unpicked cards are lost). */

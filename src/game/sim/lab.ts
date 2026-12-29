@@ -3,12 +3,9 @@
  * The CLI is scripts/sim-lab.ts; the guard rails are src/game/__tests__/balanceGuard.test.ts.
  */
 import { HAND_IDS, HandId } from '../hands';
-import { Difficulty } from '../balance';
 import { BOSS_MAP } from '../bosses';
 import { BOT_MAP, BOTS } from './bots';
 import { Component, COMPONENT_LABEL, COMPONENTS, RunRecord, simulateRun, SimParams } from './core';
-
-export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
 
 const q = (xs: number[], p: number) => {
   if (!xs.length) return 0;
@@ -196,33 +193,6 @@ export function expBots(seeds: number[], p: Partial<SimParams> = {}, onRuns?: (i
     .map(([key, e]) => ({ key, kind: e.kind, shown: e.shown, picked: e.picked, rate: r3(e.picked / e.shown) }))
     .sort((a, z) => z.rate - a.rate);
   return { bots, picks };
-}
-
-export interface MatrixCell {
-  difficulty: Difficulty;
-  bot: string;
-  winRate: number;
-  winCI: [number, number];
-  survivedMean: number;
-  deadliestDay: number | null;
-}
-export interface MatrixResult {
-  cells: MatrixCell[];
-  /** per difficulty per bot */
-  curves: { difficulty: Difficulty; bot: string; curve: NightPoint[]; bosses: Summary['bosses'] }[];
-}
-
-export function expMatrix(seeds: number[], bots: string[], base: Partial<SimParams> = {}): MatrixResult {
-  const cells: MatrixCell[] = [];
-  const curves: MatrixResult['curves'] = [];
-  for (const difficulty of DIFFICULTIES)
-    for (const bot of bots) {
-      const s = summarize(runMany(bot, seeds, { ...base, difficulty }));
-      const dd = Object.entries(s.deathsByDay).sort((a, z) => z[1] - a[1])[0];
-      cells.push({ difficulty, bot, winRate: s.winRate, winCI: s.winCI, survivedMean: s.survivedMean, deadliestDay: dd ? Number(dd[0]) : null });
-      curves.push({ difficulty, bot, curve: s.curve, bosses: s.bosses });
-    }
-  return { cells, curves };
 }
 
 export interface LiftRow {

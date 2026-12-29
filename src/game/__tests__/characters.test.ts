@@ -5,7 +5,7 @@ import { makeSave } from '../../../test/fixtures';
 import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../artIds.generated';
 import { BOY_CAPTIONS } from '../boyCaptions';
 import { picPost, shownPic } from '../postArt';
-import { BAD_CHARACTERS, BOY_LINES, CHARACTER_MAP, CHARACTERS, characterOf, feedPic, girlPic, PLAYABLE } from '../characters';
+import { BAD_CHARACTERS, CHARACTER_MAP, CHARACTERS, characterOf, feedPic, girlPic, PLAYABLE } from '../characters';
 import { newRun } from '../economy';
 import { startNight } from '../engine';
 import { migrateSave } from '../storage';
@@ -25,10 +25,9 @@ describe('characters', () => {
     expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(40);
   });
 
-  it('every boy to play as has an account, a face and his lines', () => {
+  it('every boy to play as has an account and a face', () => {
     for (const c of PLAYABLE.filter((x) => x.who === 'boy')) {
       expect(c.handle).toBeTruthy();
-      expect(BOY_LINES[c.id].win && BOY_LINES[c.id].jackpot).toBeTruthy();
       expect(existsSync(path.join(__dirname, `../../../assets/characters/face/${c.id}.webp`))).toBe(true);
     }
   });

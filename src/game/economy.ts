@@ -94,7 +94,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     deck: pinDeckArt(startingDeck(seed), seed),
     seed,
     day: 1,
-    difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
     upgrades: { likes: 0, coffee: 0, foresee: 0, vip: 0, scout: 0 },
@@ -137,10 +136,10 @@ export function startAs(save: SaveData, character: string | undefined): SaveData
 }
 
 /**
- * Start a fresh run after a game over. Keeps the meta stats, who you play as and who's in your feed. Every run is on
- * the normal difficulty and in bed for now (the other difficulties and places aren't offered); Test stays on (Settings).
+ * Start a fresh run after a game over. Keeps the meta stats, who you play as and who's in your feed. Test mode
+ * stays on (Settings).
  */
 export function newRun(save: SaveData): SaveData {
-  const s = { ...newSave(), difficulty: save.difficulty === 'test' ? 'test' : 'normal' } as SaveData;
+  const s: SaveData = { ...newSave(), ...(save.test ? { test: true } : {}) };
   return { ...startAs(s, save.character), ...(save.feed ? { feed: save.feed } : {}), meta: save.meta, firstNightDone: true };
 }

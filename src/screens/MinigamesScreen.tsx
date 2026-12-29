@@ -26,7 +26,7 @@ const SCRIM_AT = [0, 0.35, 0.62, 0.9] as const;
 const GAP = 13;
 
 interface Props {
-  /** the run's balance (difficulty + location): practice plays exactly like the feed */
+  /** the run's balance: practice plays exactly like the feed */
   b: Balance;
   /** who you play as and whose posts you see: who's in the games */
   player?: Player;

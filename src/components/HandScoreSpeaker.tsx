@@ -1,19 +1,19 @@
 /**
- * The scoring hand's girl (HandScoreLayer speakerOf): her sticker peeks out from behind the posts while the hand counts. It
+ * The scoring hand's girl (hitGirl.ts): her sticker peeks out from behind the posts while the hand counts. It
  * pops as it changes (half the target, all of it).
  */
 import { useEffect, useMemo } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { ChibiShadow } from './Character';
 import { CHIBI } from './characterArt.generated';
-import type { Speaker } from './HandScoreLayer';
+import type { HitGirl } from '../game/hitGirl';
 import { Pic } from './Pic';
 
 /** how much of her is behind the posts */
 const HIDDEN = 0.22;
 
 /** `floor`: the top edge of the posts, from the bottom of the screen · `room`: how tall she can be over it */
-export function SpeakerSticker({ sp, floor, room }: { sp: Speaker; floor: number; room: number }) {
+export function SpeakerSticker({ sp, floor, room }: { sp: HitGirl; floor: number; room: number }) {
   const v = useMemo(() => new Animated.Value(0), [sp.girl, sp.mood]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     Animated.spring(v, { toValue: 1, friction: 5, tension: 140, useNativeDriver: false }).start();

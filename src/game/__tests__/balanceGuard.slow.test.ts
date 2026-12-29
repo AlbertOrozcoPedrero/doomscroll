@@ -6,7 +6,6 @@
 import { simulateRun } from '../sim/core';
 import { BOT_MAP } from '../sim/bots';
 import { seedsFrom, summarize, runMany } from '../sim/lab';
-import { Difficulty } from '../balance';
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -17,22 +16,15 @@ describe('balance guard rails (bots)', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  test.each(['easy', 'normal', 'hard'] as Difficulty[])('night 1 is always passable by a sensible player (%s)', (difficulty) => {
-    const runs = runMany('planner', seedsFrom(1, 8), { difficulty, maxNights: 1 });
+  test('night 1 is always passable by a sensible player', () => {
+    const runs = runMany('planner', seedsFrom(1, 8), { maxNights: 1 });
     expect(runs.every((r) => r.nights[0].passed)).toBe(true);
   });
 
-  test('tapping at random never wins a Normal run, and dies in week 1', () => {
+  test('tapping at random never wins a run, and dies in week 1', () => {
     const s = summarize(runMany('random', seedsFrom(100, 8)));
     expect(s.winRate).toBe(0);
     expect(s.survivedMean).toBeLessThan(8);
-  });
-
-  test('difficulties are ordered: Chill > Normal > Doomscroller (nights survived, careful)', () => {
-    const surv = (difficulty: Difficulty) => mean(runMany('careful', seedsFrom(200, 48), { difficulty }).map((r) => r.survived));
-    const [easy, normal, hard] = [surv('easy'), surv('normal'), surv('hard')];
-    expect(easy).toBeGreaterThan(normal);
-    expect(normal).toBeGreaterThan(hard);
   });
 
   test('playing well matters: planning beats tapping at random by several nights', () => {

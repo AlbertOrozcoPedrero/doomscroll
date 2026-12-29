@@ -113,8 +113,8 @@ describe('New set', () => {
     expect(newFriendSet(s)).toBe(s);
   });
 
-  it('Test difficulty: friends and new sets are free', () => {
-    const s = friendly({ difficulty: 'test', clout: 0 });
+  it('Test mode: friends and new sets are free', () => {
+    const s = friendly({ test: true, clout: 0 });
     expect(newSetCost(s)).toBe(0);
     expect(friendCost(s, s.shop!.friends![0].friend)).toBe(0);
     expect(buyFriend(s, s.shop!.friends![0].id).friends).toHaveLength(1);

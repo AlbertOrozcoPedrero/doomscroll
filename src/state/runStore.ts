@@ -37,7 +37,7 @@ export interface RunState {
 
   /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
   hydrate(loaded: SaveData): void;
-  /** Escape hatch for small edits: `apply(s => ({ ...s, difficulty }))` — always gets the latest save. */
+  /** Escape hatch for small edits: `apply(s => ({ ...s, feed }))` — always gets the latest save. */
   apply(fn: (s: SaveData) => SaveData): void;
 
   // navigation

@@ -64,7 +64,7 @@ export const maxPosts = (o: Pick<ObjectDef, 'gives'>, b: Balance) => {
 /** The most posts any object can change at once (how many you can pick before picking an object) */
 export const mostPosts = (b: Balance) => Math.max(...Object.values(b.objects.maxPosts));
 
-/** What a pack costs (0 on the Test difficulty) */
+/** What a pack costs (0 in Test mode) */
 export function objectPackCost(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind = 'objects'): number {
   const b = runBalance(save);
   return b.shop.free ? 0 : packSize(size, b).price + (b.objects.packs.more[kind] ?? 0);

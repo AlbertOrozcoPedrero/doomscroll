@@ -30,7 +30,7 @@ export interface Stakes {
 interface Props {
   visible: boolean;
   gameId: string;
-  /** the run's balance (difficulty + location) */
+  /** the run's balance */
   b: Balance;
   /** Leave out for practice (nothing at stake) */
   stakes?: Stakes;

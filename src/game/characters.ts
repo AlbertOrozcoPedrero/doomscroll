@@ -95,23 +95,3 @@ export function feedPic(pic: string, feed: Feed | undefined): string {
   if (!c) return g;
   return feed === 'boys' || hash('feed', g) % 2 ? `${c.pair}-${m[2]}` : g;
 }
-
-/** What a boy says when a hand of his posts scores (the girls': girlVoices.ts) */
-export const BOY_LINES: Record<string, { win: string; jackpot: string }> = {
-  finn: { win: 'new record! film that', jackpot: 'JACKPOT! did everyone see that?' },
-  ren: { win: 'clean cut', jackpot: 'jackpot. as expected' },
-  kenji: { win: 'THAT\'S MY TEAM!', jackpot: 'JACKPOT! i\'m not crying, you\'re crying!' },
-  niko: { win: 'told you it was fine', jackpot: 'jackpot! ok, that one surprised me too' },
-  haru: { win: 'it compiled…', jackpot: 'jackpot?! sorry, cats, i yelled' },
-  silas: { win: 'good boy! …you, i mean', jackpot: 'jackpot! even Tyson looks impressed' },
-  yusuf: { win: 'exactly as designed', jackpot: 'jackpot! write that down, Professor' },
-  percy: { win: 'a rare sighting!', jackpot: 'JACKPOT! *perfect eagle screech*' },
-  ming: { win: '7 out of 10', jackpot: 'jackpot. fine. 10 out of 10' },
-  bruno: { win: 'bellissimo! a hug!', jackpot: 'JACKPOT! dough to the ceiling!' },
-  louis: { win: 'acceptable. crisp, even', jackpot: 'jackpot… no, there\'s something in my eye' },
-  ato: { win: 'and that\'s how it\'s poured', jackpot: 'jackpot! this round is on fire' },
-  lars: { win: 'hm. good', jackpot: 'jackpot. i\'ll tell the goats' },
-  mateo: { win: 'high five!', jackpot: 'jackpot! biggest wave of the year!' },
-  jude: { win: 'nice view from up here', jackpot: 'jackpot. don\'t ask how i got in' },
-  pranav: { win: 'a remarkable find!', jackpot: 'jackpot! this belongs in a museum!' },
-};

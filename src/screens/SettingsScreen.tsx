@@ -55,7 +55,7 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
 
         <View style={styles.line}>
           <OutlinedText style={styles.section}>Test mode</OutlinedText>
-          <Segment options={[{ id: 'off', label: 'Off' }, { id: 'on', label: 'On' }]} value={save.difficulty === 'test' ? 'on' : 'off'} onChange={(v) => apply((s) => ({ ...s, difficulty: v === 'on' ? 'test' : 'normal' }))} testID="test-mode" />
+          <Segment options={[{ id: 'off', label: 'Off' }, { id: 'on', label: 'On' }]} value={save.test ? 'on' : 'off'} onChange={(v) => apply((s) => ({ ...s, test: v === 'on' }))} testID="test-mode" />
         </View>
 
         <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} hitSlop={8}>

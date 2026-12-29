@@ -115,9 +115,9 @@ describe('persistence', () => {
     const writes: SaveData[] = [];
     const stop = persistRun((s) => writes.push(s));
     reset(makeSave());
-    run().apply((s) => ({ ...s, difficulty: 'hard' }));
+    run().apply((s) => ({ ...s, clout: 77 }));
     run().apply((s) => s); // no change, no write
     stop();
-    expect(writes.map((w) => w.difficulty)).toEqual(['normal', 'hard']);
+    expect(writes.map((w) => w.clout)).toEqual([makeSave().clout, 77]);
   });
 });

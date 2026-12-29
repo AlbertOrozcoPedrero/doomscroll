@@ -10,8 +10,8 @@ it('picks whose posts you see, and turns Test mode on and off', async () => {
   await fireEvent.press(screen.getByTestId('feed-boys'));
   expect(useRunStore.getState().save!.feed).toBe('boys');
   await fireEvent.press(screen.getByTestId('test-mode-on'));
-  expect(useRunStore.getState().save!.difficulty).toBe('test');
+  expect(useRunStore.getState().save!.test).toBe(true);
   await fireEvent.press(screen.getByTestId('test-mode-off'));
-  expect(useRunStore.getState().save!.difficulty).toBe('normal');
+  expect(useRunStore.getState().save!.test).toBe(false);
   expect(screen.queryByTestId('abandon-run')).toBeNull();
 });

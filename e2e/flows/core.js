@@ -33,7 +33,7 @@ module.exports = {
     };
     await drag(0.8, 0.24);
     await p.waitFor('look-around');
-    check('swipe left → look around the bedroom', (await p.text('look-around')).includes('Bed') && (await p.has('look-menu')));
+    check('swipe left → look around the bedroom', await p.has('look-menu'));
     await drag(0.5, 0.15);
     await page.waitForTimeout(300);
     check('swiping the same way keeps you looking around', await p.has('look-around'));

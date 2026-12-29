@@ -278,7 +278,7 @@ export function playOut(ctx: Ctx, t: Table, s: Thumb, rng: Rng, need = Infinity)
 
 const seenOf = (ctx: Ctx, type: TypeId, night: Partial<Pick<NightState, 'runDelta' | 'typeSeen' | 'typeLiked' | 'buffs'>>, bonus = 0): number => {
   const b = ctx.b;
-  const base = Math.round(b.categories[type].view[0] * b.rewards.positiveMult) + catLevel(ctx, night.runDelta, 'see', type) * b.categoryPerk.seenPerLevel + bonus;
+  const base = b.categories[type].view[0] + catLevel(ctx, night.runDelta, 'see', type) * b.categoryPerk.seenPerLevel + bonus;
   const buff = (night.buffs ?? []).reduce((a, x) => a + (x.seenAdd && x.type === type ? x.seenAdd : 0), 0);
   if (!ctx.hooks.length) return base + buff;
   const n = { typeSeen: {}, typeLiked: {}, ...night } as NightState;

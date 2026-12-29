@@ -27,7 +27,8 @@ import { Brain, TypeIcon } from './Icons';
 import { Pic } from './Pic';
 import { FilterLayer, FRAME, LayerIcons, RarityIcon } from './PostLook';
 import { LinearGradient } from 'expo-linear-gradient';
-import { holdFactor, MomentProps, Point, RANK_COLOR, Speaker, speakerOf, useScoringSpeed, useSlowHold } from './HandScoreLayer';
+import { holdFactor, MomentProps, Point, RANK_COLOR, withSticker, useScoringSpeed, useSlowHold } from './HandScoreLayer';
+import type { HitGirl } from '../game/hitGirl';
 import { SpeakerSticker } from './HandScoreSpeaker';
 
 const T = { enter: 1100, stagger: 200, stamp: 900, settle: 850, look: 500, open: 800, pop: 760, read: 340, fly: 680, landed: 260, gap: 1000, crash: 850, total: 1300, hold: 2000, leave: 1500 };
@@ -92,7 +93,7 @@ export function StripMoment(p: Props) {
   return ready ? <Strips {...p} /> : null;
 }
 
-function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W, screenH: H, under = 0, rush, pace, artOf, skip, onTotal, onHaptic, onPay, onLand, onDone }: Props) {
+function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W, screenH: H, under = 0, rush, pace, artOf, skip, onTotal, onHaptic, onPay, onLand, onDone }: Props) {
   const speed = useScoringSpeed((rush ? 1.7 : 1) * pace);
   const hold = useSlowHold();
   const at = useFriendPulse((s) => s.at);
@@ -154,7 +155,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
   const [shaking, setShaking] = useState<{ k: number; layer: 'rarity' | 'filter' | 'seal' } | null>(null);
   const [firing, setFiring] = useState<number | null>(null);
   const [done, setDone] = useState(false);
-  const [speaker, setSpeaker] = useState<Speaker | null>(null);
+  const [speaker, setSpeaker] = useState<HitGirl | null>(null);
   const cue = useRef({ mood: '' }).current;
 
   useEffect(() => {
@@ -220,7 +221,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
     };
     // who's there, by what the count has got to
     const react = (total: number) => {
-      const sp = speakerOf(speech?.(hand, total));
+      const sp = withSticker(girlFor?.(hand, total));
       if (!sp || sp.mood === cue.mood) return;
       cue.mood = sp.mood;
       setSpeaker(sp);

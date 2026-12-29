@@ -8,16 +8,14 @@
  *        as run-<n>-<date>_<time>.json (the note can come from SIM_NOTE too: SIM_NOTE="…" npm run sim:lab)
  *        (--snapshot=file.json: use that snapshot instead of the current code's, e.g. for an old baseline)
  *
- * Experiments: bots (every bot, Normal) · matrix (every difficulty, random + careful + planner)
- *              lift (planner with each component switched off) · sens (minigame win rates)
+ * Experiments: bots (every bot) · lift (planner with each component switched off) · sens (minigame win rates)
  */
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { DIFFICULTIES as DIFF_DEFS } from '../src/game/balance';
 import { BOTS, SMART_RULES } from '../src/game/sim/bots';
 import { COMPONENT_LABEL, DEFAULT_PARAMS } from '../src/game/sim/core';
-import { DIFFICULTIES, expBots, expLift, expMatrix, expSensitivity, seedsFrom } from '../src/game/sim/lab';
+import { expBots, expLift, expSensitivity, seedsFrom } from '../src/game/sim/lab';
 import { totalNights } from '../src/game/run';
 import { balanceSnapshot, catalog } from '../src/game/sim/snapshot';
 import { describeChoice } from '../src/game/shop';
@@ -37,17 +35,16 @@ const save = (name: string, data: unknown) => {
 const run = (name: string) => {
   const seeds = seedsFrom(1000, N);
   if (name === 'bots') save('bots', expBots(seeds));
-  if (name === 'matrix') save('matrix', expMatrix(seedsFrom(5000, N), ['random', 'careful', 'planner']));
   if (name === 'lift') save('lift', expLift(seedsFrom(9000, N), 'planner'));
   if (name === 'sens') save('sens', expSensitivity(seedsFrom(13000, N), 'planner'));
 };
-if (exp) (exp === 'all' ? ['bots', 'matrix', 'lift', 'sens'] : exp.split(',')).forEach(run);
+if (exp) (exp === 'all' ? ['bots', 'lift', 'sens'] : exp.split(',')).forEach(run);
 
 // ---------- merge ----------
 if (arg('merge')) {
   // a part left over from an older lab run (more than an hour before the newest part) is left out
   const partPath = (n: string) => path.join(OUT, `${n}.json`);
-  const newest = Math.max(0, ...['bots', 'matrix', 'lift', 'sens'].filter((n) => fs.existsSync(partPath(n))).map((n) => fs.statSync(partPath(n)).mtimeMs));
+  const newest = Math.max(0, ...['bots', 'lift', 'sens'].filter((n) => fs.existsSync(partPath(n))).map((n) => fs.statSync(partPath(n)).mtimeMs));
   const read = (n: string) => {
     const p = partPath(n);
     if (!fs.existsSync(p)) return null;
@@ -57,7 +54,7 @@ if (arg('merge')) {
     }
     return JSON.parse(fs.readFileSync(p, 'utf8'));
   };
-  const parts = { bots: read('bots'), matrix: read('matrix'), lift: read('lift'), sens: read('sens') };
+  const parts = { bots: read('bots'), lift: read('lift'), sens: read('sens') };
   // a readable name for a card key (kind:key), without levels / tokens
   const cardTitle = (k: string) => {
     const [kind, ...rest] = k.split(':');
@@ -75,18 +72,16 @@ if (arg('merge')) {
   const report = {
     generated: new Date().toISOString(),
     commit,
-    nights: totalNights({ difficulty: 'normal' }),
+    nights: totalNights({}),
     params: DEFAULT_PARAMS,
     seeds: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v?.seeds ?? 0])),
     labels: {
-      difficulties: Object.fromEntries(DIFFICULTIES.map((d) => [d, DIFF_DEFS[d].label])),
       bots: Object.fromEntries(BOTS.map((b) => [b.id, b.label])),
       botAbout: Object.fromEntries(BOTS.map((b) => [b.id, b.about ?? ''])),
       botRules: SMART_RULES,
       components: COMPONENT_LABEL,
     },
     bots: parts.bots?.data ? { ...parts.bots.data, picks: parts.bots.data.picks.map((p: any) => ({ ...p, title: cardTitle(p.key) })) } : null,
-    matrix: parts.matrix?.data ?? null,
     lift: parts.lift?.data ?? null,
     sens: parts.sens?.data ?? null,
   };
@@ -102,10 +97,6 @@ if (arg('merge')) {
     csv('bots', report.bots.bots.map((b: any) => ({ bot: b.id, runs: b.summary.n, winRate: b.summary.winRate, winCI: b.summary.winCI, survivedMean: b.summary.survivedMean, skipRate: b.summary.skipRate, levels: b.summary.final.levels })));
     csv('picks', report.bots.picks);
     csv('curves_bots', report.bots.bots.flatMap((b: any) => b.summary.curve.map((c: any) => ({ bot: b.id, ...c }))));
-  }
-  if (report.matrix) {
-    csv('matrix', report.matrix.cells);
-    csv('curves_difficulty', report.matrix.curves.flatMap((c: any) => c.curve.map((p: any) => ({ difficulty: c.difficulty, bot: c.bot, ...p }))));
   }
   if (report.lift) csv('lift', report.lift);
   if (report.sens) csv('sensitivity', report.sens);

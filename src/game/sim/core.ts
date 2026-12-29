@@ -11,7 +11,6 @@
  * Pure and deterministic: same seed + policy + params → same result.
  */
 import { runBalance } from '../runBalance';
-import { Difficulty } from '../balance';
 import { upgradeCost } from '../economy';
 import { friendsNow,
   canPlay,
@@ -23,7 +22,6 @@ import { friendsNow,
   applyResult,
   nextPost,
   startNight,
-  tick,
 } from '../engine';
 import { newSave, startAs } from '../economy';
 import { SUITS } from '../deck';
@@ -82,11 +80,8 @@ export const COMPONENT_LABEL: Record<Component, string> = {
 };
 
 export interface SimParams {
-  difficulty: Difficulty;
   /** Who plays (abilities.ts); missing: nobody, no ability */
   character?: string;
-  /** Seconds a player spends per post (matters where sleepiness grows with time) */
-  secondsPerPost: number;
   /** Chance to win a playable ad */
   minigameWin: number;
   /** Components the bot never uses */
@@ -101,7 +96,7 @@ export interface SimParams {
 
 /** The old shop grid (boosts, their packs, its refresh): its code is there, but players can't open it */
 export const OLD_SHOP: Component[] = ['boosts', 'packs', 'refresh'];
-export const DEFAULT_PARAMS: SimParams = { difficulty: 'normal', secondsPerPost: 3, minigameWin: 0.6, off: OLD_SHOP };
+export const DEFAULT_PARAMS: SimParams = { minigameWin: 0.6, off: OLD_SHOP };
 
 // ---------- decisions (same shape as future telemetry) ----------
 export type DecisionType =
@@ -373,7 +368,6 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     }
     if (n.ended) break;
     n = policy.onPost(ctx, n, env, save);
-    n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
     // no skips left: it has to like it
     if (mustStay(n)) n = likeCurrent(n, ctx);
@@ -475,7 +469,7 @@ function giveStart(save: SaveData, g: NonNullable<SimParams['give']>): SaveData 
 export function simulateRun(seed: number, policy: Policy, params: Partial<SimParams> = {}): RunRecord {
   const p: SimParams = { ...DEFAULT_PARAMS, ...params };
   const env: Env = { p, rng: rngFor('sim', seed, policy.id), off: new Set(p.off), nightsLeft: 0, memo: new Map() };
-  let save: SaveData = startAs({ ...newSave(seed), difficulty: p.difficulty, firstNightDone: true }, p.character);
+  let save: SaveData = startAs({ ...newSave(seed), firstNightDone: true }, p.character);
   if (p.give) save = giveStart(save, p.give);
   const total = Math.min(p.maxNights ?? Infinity, totalNights(save));
   const nights: NightRecord[] = [];

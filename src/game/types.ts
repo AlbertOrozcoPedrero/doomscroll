@@ -1,6 +1,5 @@
 import type { HandScore, Pot } from './hands';
 import type { BadKind } from './deck';
-import type { Difficulty } from './balance';
 
 export type TypeId = 'pets' | 'fitness' | 'food' | 'travel' | 'ads';
 
@@ -303,7 +302,8 @@ export interface SaveData {
   deck: DeckCard[];
   seed: number;
   day: number;
-  difficulty: Difficulty;
+  /** Test mode (Settings): the shop is free */
+  test?: boolean;
   /** Who you play as (characters.ts ids); missing on old saves = Freya */
   character?: string;
   /** Whose posts your feed shows (Settings); missing = the girls' */
@@ -387,8 +387,6 @@ export interface NightState {
   target: number;
   /** Feed indices of tonight's playable ads (older saved nights have none) */
   playableSlots?: number[];
-  /** Seconds the night has been running (for the time ramp) */
-  elapsed: number;
   buffs: NightBuff[];
   boss: BossId | null;
   /** The category tonight's boss has banned (it scores nothing) */

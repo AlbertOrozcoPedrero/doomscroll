@@ -34,12 +34,10 @@ describe('like', () => {
 });
 
 describe('pausing', () => {
-  it('an open sheet or tab freezes swiping and drowsiness', () => {
-    const st = makeNightStore(makeSave(), { sleepiness: 10 });
+  it('an open sheet or tab freezes swiping', () => {
+    const st = makeNightStore(makeSave());
     st.getState().open('options');
     expect(st.getState().swipe()).toBe(false);
-    st.getState().tick(5);
-    expect(st.getState().night.sleepiness).toBe(10);
     st.getState().close();
     expect(st.getState().swipe()).toBe(true);
   });
