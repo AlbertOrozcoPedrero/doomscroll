@@ -75,7 +75,7 @@ export const ES: Record<string, string> = {
   'free': 'gratis',
   'Suggested for you': 'Sugerencias para ti',
   'Sold out.': 'Agotado.',
-  'Amazin\' offer': 'Ofertón',
+  'Amazin\' offer': 'Ofertón Prime',
   'Refresh': 'Actualizar',
   '↻ Refresh': '↻ Actualizar',
   'Continue': 'Continuar',
