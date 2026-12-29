@@ -140,4 +140,18 @@ describe('the voucher', () => {
     const s = morning({ day: 2 });
     expect(currentVoucher(ensureShop({ ...s, day: 3 }))).toEqual(currentVoucher(s));
   });
+
+  it('left unbought, it changes for a different one after the boss', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = ensureShop({ ...morning({ day: 2 }), seed, vouchers: undefined });
+      expect(currentVoucher(ensureShop({ ...s, day: 4 }))!.key).not.toBe(currentVoucher(s)!.key);
+    }
+  });
+
+  it('the only one left comes back', () => {
+    const s = morning({ day: 2 });
+    const left = currentVoucher(s)!.key;
+    const upgrades = Object.fromEntries(Object.keys(s.upgrades).map((k) => [k, k === left ? 0 : 99])) as unknown as typeof s.upgrades;
+    expect(currentVoucher(ensureShop({ ...s, upgrades, day: 4 }))!.key).toBe(left);
+  });
 });

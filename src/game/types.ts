@@ -337,7 +337,7 @@ export interface SaveData {
   /** Totals per category since the last boss — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
-  /** The voucher (account upgrade) on offer: rolled once a round, kept until bought. `week`: its round */
+  /** The voucher (account upgrade) on offer: rolled once a round, kept until its boss; then another one. `week`: its round */
   vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;

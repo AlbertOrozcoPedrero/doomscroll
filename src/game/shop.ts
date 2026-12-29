@@ -126,12 +126,14 @@ export function ensureShop(save: SaveData): SaveData {
   return { ...s, shop: withFriendStage(s, { day: s.day }) };
 }
 
-/** This round's account upgrade (rolled when a new round starts, after a boss; refreshing the shop doesn't change them) */
+/** This round's account upgrade (rolled when a new round starts, after a boss; refreshing the shop doesn't change it). The one you left unbought doesn't come right back, unless it's the only one there is */
 export function ensureVouchers(save: SaveData): SaveData {
   const round = roundOf(save.day);
   if (save.vouchers?.week === round) return save;
   const rng = rngFor(save.seed, 'vouchers', round);
-  const keys = sample(rng, phoneKeys(save), VOUCHERS_PER_ROUND);
+  const all = phoneKeys(save);
+  const others = all.filter((k) => !save.vouchers?.offers.some((o) => !o.sold && o.key === k));
+  const keys = sample(rng, others.length ? others : all, VOUCHERS_PER_ROUND);
   return { ...save, vouchers: { week: round, offers: keys.map((key, i) => ({ id: `v${round}-${i}`, kind: 'phone' as const, key, sold: false })) } };
 }
 
