@@ -154,6 +154,46 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'lost the trail. found fireflies',
     // 24 rope bridge over a jungle gorge
     'trust me, it\'s totally safe. mostly',
+    // 25 surfing a curling wave, tongue out, focused
+    'trust me, this wave was smaller from the beach',
+    // 26 trail running down a ridge, out of breath
+    'shortcut down the mountain. it\'s fine. probably',
+    // 27 muddy mountain bike jump, gritting her teeth
+    'mud in my teeth, zero regrets #sendit',
+    // 28 kayak through rapids, uh-oh face
+    'the rapids said class 2. the rapids lied',
+    // 29 skate bowl almost wipeout, oops face
+    'my friend screamed before i did. that\'s love',
+    // 30 floating in a mountain lake, eyes closed, at peace
+    'freezing lake, best decision of the week',
+    // 31 huge backpack, fork in the trail, trust-me smirk
+    'left or right? trust me, i know the way',
+    // 32 marathon in dinosaur costume, exhausted, begging for water
+    'running a marathon as a dino. thanks for the water 🦖',
+    // 33 campfire, marshmallow on fire, dreamy
+    'marshmallow is now charcoal. still eating it',
+    // 34 snowboard spraying powder, cocky smirk
+    'powder day! sorry about your face, camera',
+    // 35 collapsed after race, medal, asleep with a happy tear
+    'finished. can\'t feel my legs. worth it',
+    // 36 paraglider launch at golden hour, holding her breath
+    'trust me, the wind knows what it\'s doing 🪂',
+    // 37 rock waterslide into a canyon pool, screaming
+    'nature built a waterslide. i HAD to',
+    // 38 paddleboard on a clear lake from above, slow wink
+    'water so clear i can see all my bad decisions',
+    // 39 map upside down, friend facepalms, totally lost
+    'we\'re not lost. we\'re exploring. (we\'re lost)',
+    // 40 ridge run in silhouette, headlamp, tired but blissful
+    'ultra run, km 60. legs gone, vibes immaculate',
+    // 41 sandboarding on a dune, proud, eyes closed
+    'trust me, it\'s like snowboarding but hotter',
+    // 42 splashing you from her kayak, wink, tongue out
+    'you\'re wet anyway. relax',
+    // 43 night trail run with fireflies, amazed by the fireflies
+    'lost the trail. found fireflies',
+    // 44 rope bridge over a jungle gorge, pretending to be brave
+    'trust me, it\'s totally safe. mostly',
   ],
   rin: [
     // 1 rooftop yoga at sunrise
