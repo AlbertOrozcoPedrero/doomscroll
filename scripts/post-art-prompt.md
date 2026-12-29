@@ -574,7 +574,7 @@ FRIEND CARD: rule.encore · @one.more.time · legend gold, deep purple · a stag
 FRIEND CARD: rule.clone · @lab.twin · legend gold, neon green · a scientist holding up a flask, an identical one of them behind
 ```
 
-The friends that use a post's own likes and skips (2026-12-29; not drawn yet):
+The friends that use a post's own likes and skips (2026-12-29; all drawn):
 ```
 FRIEND CARD: likes.seen.2 · @number.one.fan · hot pink and white · a superfan in a homemade headband waving two glow sticks, eyes shining
 FRIEND CARD: firstlike.seen.5 · @first.crush · soft blush pink · a flustered student with red cheeks peeking over a love letter
