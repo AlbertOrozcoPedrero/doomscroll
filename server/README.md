@@ -1,13 +1,22 @@
 # The game's server
 
-A small Cloudflare Worker (free plan). It counts the gallery's likes and dislikes, and keeps the feedback players write in Settings. Neither says who sent it.
+A small Cloudflare Worker (free plan). It counts the gallery's likes and dislikes, and keeps the feedback players write in Settings. It never knows who sent them.
 
 - **To see the votes:** `npx tsx scripts/votes.ts` from the repo's folder.
 - **To get the feedback:** `npx tsx scripts/feedback.ts`.
-- Both need the key in `secrets/server-key` (local only).
+- The totals are public (the gallery shows them); the feedback needs the key in `secrets/server-key` (local only).
 - **To publish a change** of this folder: `npm run deploy` here (`npm install` once, and `npx wrangler login` once per computer). Pushing to GitHub does not publish it.
 - **To change the key:** put a new one in `secrets/server-key`, then here `npx wrangler secret put READ_KEY < ../secrets/server-key`.
 - **To try it on this computer:** `READ_KEY=test` in `server/.dev.vars`, `npm run dev` here, start the game with `EXPO_PUBLIC_SERVER_URL=http://localhost:8788`, and run the scripts with that and `SERVER_KEY=test`.
+
+- **A new character** (girl, boy or bad post): publish the Worker again before the update goes out. It refuses votes for characters it doesn't know, so made-up ones can't fill it.
+
+## Against cheating
+- **One vote per phone and picture**, kept by the Worker (`src/state/phone.ts` says what identifies a phone). Voting again replaces the vote, also after installing the game again.
+- **Per internet address:** 30 requests a minute (`wrangler.jsonc`), and a day 40 phones that had never voted, 5,000 changed votes and 20 messages (`DAILY` in `src/index.ts`).
+- **Feedback:** also 5 messages a day per phone. The phone's id isn't kept with the message.
+- Over a limit, votes wait on the phone and go another day.
+- **What's left:** a script using many addresses, or up to 40 made-up phones a day from one. Only Apple's App Attest and Google's Play Integrity stop that (they need the developer accounts and a real build). A picture with a sudden pile of dislikes: be suspicious.
 
 ## Replacing a disliked picture
 1. Draw the new one and save it with the character's **next number**, never the old one (the report says which), with its captions in every language: the steps are the same as for any new picture (`CLAUDE.md`, `scripts/post-art-prompt.md`).

@@ -1,10 +1,11 @@
-/** Settings: write to us (a bug, a weak character, anything). It goes to our Worker (server/) with the game's version, nothing else */
+/** Settings: write to us (a bug, a weak character, anything). It goes to our Worker (server/) with the game's version, and the phone's scrambled id for the limit of messages a day (it isn't kept with the message) */
 import { useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import app from '../../app.json';
 import { haptic } from '../haptics';
 import { tr } from '../i18n';
 import { post, randomId } from '../server';
+import { phoneId } from '../state/phone';
 import { S, sticker, StickerButton } from './Sticker';
 
 /** the most the Worker takes */
@@ -17,7 +18,9 @@ export function FeedbackBox() {
   const id = useRef(randomId());
   const send = async () => {
     setAt('sending');
-    const ok = await post('/feedback', { id: id.current, text: text.trim(), version: app.expo.version }).then((r) => r.ok, () => false);
+    const ok = await phoneId()
+      .then((phone) => post('/feedback', { id: id.current, phone, text: text.trim(), version: app.expo.version }))
+      .then((r) => r.ok, () => false);
     haptic(ok ? 'success' : 'error');
     setAt(ok ? 'sent' : 'failed');
     if (!ok) return;

@@ -37,7 +37,7 @@ FEATURES
 • Rare and viral posts worth 2× and 5× rewards
 • Tolerance system: binge one thing and it stops hitting
 • Short sessions, perfect for… well, bedtime
-• No ads, no accounts, no data collected
+• No ads, no accounts, no tracking
 
 All posts are fictional. No real social network was harmed.
 
@@ -51,7 +51,12 @@ CHANGEME, a simple page or GitHub repo with a contact email
 CHANGEME, host `store/privacy-policy.md` publicly (GitHub Pages, Notion public page, Google Sites…) and also set the URL in `src/screens/HomeScreen.tsx` → `PRIVACY_URL`
 
 ## App Privacy ("nutrition label")
-Answer **"No, we do not collect data from this app"** → shows as **Data Not Collected**.
+Answer **"Yes, we collect data from this app"**, none of it used for tracking (no longer "Data Not Collected": the gallery's votes carry a scrambled phone id):
+- **Identifiers → Device ID:** app functionality (one vote per phone).
+- **Usage Data → Product Interaction:** the likes and dislikes; app functionality and product improvement.
+- **User Content → Other User Content:** the feedback from Settings; product improvement.
+
+Google Play's Data safety form: the same three (Device or other IDs, App interactions, Other user-generated content), encrypted in transit, not shared. Read each form's definitions when filling it in, above all "linked to the user".
 
 ## Age rating questionnaire (suggested answers)
 Answer the questionnaire honestly. These suggestions match the current build:
@@ -78,4 +83,4 @@ Expected result: a low age rating (4+ or 9+). Apple decides the final value.
 `supportsTablet` is `false`, so you **don't** need iPad screenshots.
 
 ## App Review notes
-> Single-player offline game. No login required. All posts in the feed are fictional and procedurally generated on the device. No data is collected.
+> Single-player offline game. No login required. All posts in the feed are fictional and procedurally generated on the device. The only data sent is optional: likes and dislikes of the gallery's pictures, with a scrambled device id, and feedback written in Settings.

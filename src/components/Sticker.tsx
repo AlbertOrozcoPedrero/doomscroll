@@ -25,6 +25,7 @@ export const S = {
   /** the main button */
   main: ['#ff3d7f', '#a855f7'] as const,
   red: '#e5394f',
+  green: '#17a55b',
   gold: '#ffd23f',
   /** quiet text on the dark background */
   soft: '#cfc6ef',

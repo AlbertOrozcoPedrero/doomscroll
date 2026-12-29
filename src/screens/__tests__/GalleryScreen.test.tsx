@@ -68,7 +68,7 @@ describe('GalleryScreen', () => {
   });
 
   it('like or dislike the big picture; the same one again takes it back', async () => {
-    global.fetch = jest.fn(async () => ({ ok: true, status: 204 })) as never;
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ 'hana-2': { likes: 1200, dislikes: 3 } }) })) as never;
     const on = (id: string) => screen.getByTestId(id).props.accessibilityState.selected;
     await render(<GalleryScreen onBack={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('gallery-cover-hana'));
@@ -78,6 +78,10 @@ describe('GalleryScreen', () => {
     await fireEvent.press(screen.getByTestId('gallery-dislike'));
     expect([on('gallery-like'), on('gallery-dislike')]).toEqual([false, true]);
     expect(useVotes.getState().mine).toEqual({ 'hana-2': -1 });
+    // everyone's, with yours in, big and in the list
+    expect(screen.getByTestId('gallery-dislike')).toHaveTextContent('4');
+    expect(screen.getByTestId('gallery-dislike-hana-2-mine', { includeHiddenElements: true })).toHaveTextContent('4');
+    expect(screen.getByTestId('gallery-like-hana-2', { includeHiddenElements: true })).toHaveTextContent('1k');
     await fireEvent.press(screen.getByTestId('gallery-next'));
     expect(on('gallery-dislike')).toBe(false);
     await fireEvent.press(screen.getByTestId('gallery-prev'));

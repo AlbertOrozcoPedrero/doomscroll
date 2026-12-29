@@ -23,7 +23,8 @@ import { CHARACTER_MAP } from '../game/characters';
 import { TYPE_MAP, TYPES } from '../game/content';
 import { TypeId } from '../game/types';
 import { useHardwareBack } from '../components/useHardwareBack';
-import { useVotes, Vote } from '../state/votes';
+import { loadTotals, tallyOf, useVotes, Vote } from '../state/votes';
+import { short } from '../theme';
 import { tr } from '../i18n';
 
 /** A picture's id (<girl>-<n>) */
@@ -88,6 +89,7 @@ export function GalleryScreen({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const all = useMemo(galleryGroups, []);
+  useEffect(() => void loadTotals(), []);
   const [type, setType] = useState<TypeId | null>(null);
   const [open, setOpen] = useState<{ girl: GalleryGirl; type: TypeId } | null>(null);
   useHardwareBack(() => (open ? setOpen(null) : onBack()));
@@ -192,6 +194,10 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
           {girl.pics.map((pic, i) => (
             <Pressable key={i} onPress={() => show(i)} onLayout={(e) => (cells.current[i] = e.nativeEvent.layout)} style={i === open && { opacity: 0 }} accessibilityRole="imagebutton" accessibilityLabel={tr`${girl.name}, picture ${i + 1}`} testID={`gallery-pic-${girl.id}-${i}`}>
               <Pic source={pic} style={{ width: cell, height: Math.round(cell * 1.4), borderRadius: 12, borderWidth: 2.5, borderColor: '#fff', backgroundColor: S.dark }} />
+              <View style={styles.marks}>
+                <VoteMark pic={ID_OF.get(pic)!} vote={1} cell={cell} />
+                <VoteMark pic={ID_OF.get(pic)!} vote={-1} cell={cell} />
+              </View>
             </Pressable>
           ))}
         </Animated.ScrollView>
@@ -217,13 +223,40 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
   );
 }
 
-function VoteButton({ pic, vote }: { pic: string; vote: Vote }) {
+/** One side of a picture's votes: how many (once known), and whether it's yours */
+function useSide(pic: string, vote: Vote, say = short): { on: boolean; n: string } {
   const on = useVotes((s) => s.mine[pic] === vote);
+  const n = useVotes((s) => tallyOf(s, pic)?.[vote === 1 ? 'likes' : 'dislikes']);
+  return { on, n: n === undefined ? '' : say(n) };
+}
+
+/** Under a big picture: like it or dislike it */
+function VoteButton({ pic, vote }: { pic: string; vote: Vote }) {
+  const { on, n } = useSide(pic, vote);
   const like = vote === 1;
   return (
-    <Pressable onPress={() => useVotes.getState().vote(pic, vote)} hitSlop={6} style={[sticker, styles.vote, on && { backgroundColor: like ? S.pink : S.red }]} accessibilityRole="button" accessibilityLabel={like ? tr('Like') : tr('Dislike')} accessibilityState={{ selected: on }} testID={like ? 'gallery-like' : 'gallery-dislike'}>
+    <Pressable onPress={() => useVotes.getState().vote(pic, vote)} hitSlop={6} style={[sticker, styles.vote, on && { backgroundColor: like ? S.green : S.red }]} accessibilityRole="button" accessibilityLabel={like ? tr('Like') : tr('Dislike')} accessibilityValue={{ text: n }} accessibilityState={{ selected: on }} testID={like ? 'gallery-like' : 'gallery-dislike'}>
       <Icon name={like ? 'heart' : 'heartBroken'} size={28} color="#fff" fill={on && like ? '#fff' : undefined} shadow={false} />
+      {!!n && <Text style={styles.voteN}>{n}</Text>}
     </Pressable>
+  );
+}
+
+/** At most four characters, so it fits on a small picture: 999, 12k, 999k, 1M (the big picture says 12.3k) */
+const brief = (n: number) => (n < 1000 ? `${n}` : n < 1e6 ? `${Math.floor(n / 1000)}k` : `${Math.floor(n / 1e6)}M`);
+
+/** On a picture in the list (`cell` wide): the same two, small; yours in its colour */
+function VoteMark({ pic, vote, cell }: { pic: string; vote: Vote; cell: number }) {
+  // (smaller on a narrow phone, so 999k still fits)
+  const k = Math.min(1, cell / 112);
+  const { on, n } = useSide(pic, vote, brief);
+  const like = vote === 1;
+  if (!on && !n) return null;
+  return (
+    <View style={[styles.mark, !!n && { flex: 1 }, on && { backgroundColor: like ? S.green : S.red }]} testID={`gallery-${like ? 'like' : 'dislike'}-${pic}${on ? '-mine' : ''}`}>
+      <Icon name={like ? 'heart' : 'heartBroken'} size={12 * k} color="#fff" fill={on && like ? '#fff' : undefined} strokeWidth={2.4} shadow={false} />
+      {!!n && <Text style={[styles.markN, { fontSize: (n.length > 3 ? 10.5 : 12) * k }]} numberOfLines={1}>{n}</Text>}
+    </View>
   );
 }
 
@@ -259,5 +292,10 @@ const styles = StyleSheet.create({
   flying: { position: 'absolute', overflow: 'hidden', borderColor: '#fff', backgroundColor: S.dark },
   side: { position: 'absolute', top: 0, bottom: 0, width: '35%' },
   votes: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 22 },
-  vote: { width: 58, height: 58, borderRadius: 29, backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
+  vote: { minWidth: 58, height: 58, borderRadius: 29, paddingHorizontal: 13, gap: 7, flexDirection: 'row', backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
+  voteN: { color: '#fff', fontFamily: FONT.black, fontSize: 18, lineHeight: 24 },
+  // (each half the picture's width, over its bottom edge)
+  marks: { position: 'absolute', left: 1, right: 1, bottom: -4, flexDirection: 'row', gap: 4 },
+  mark: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, height: 24, minWidth: 24, borderRadius: 12, borderWidth: 1.5, borderColor: '#fff', boxShadow: `0px 0px 0px 1.5px ${INK}`, backgroundColor: S.dark },
+  markN: { color: '#fff', fontFamily: FONT.black, lineHeight: 16 },
 });
