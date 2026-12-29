@@ -13,9 +13,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { preloadNextNight, preloadPics } from '../components/Pic';
+import { preloadPics } from '../components/Pic';
+import { preloadBetweenNights, preloadDuringNight } from '../components/preloads';
 import { postArt } from '../components/PostCard';
-import { randomPic } from '../components/randomPic';
 import { CloutStill, StillClout } from '../components/CloutSpot';
 import { applyResult, startNight } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
@@ -114,11 +114,10 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
 
   // the next pictures are decided by now: load them while you play or shop
   useEffect(() => {
-    if (page.at.name === 'night') return void preloadPics([randomPic({ ...save, day: save.day + 1 }, 'payout')]);
-    preloadPics([randomPic(save, 'round')]);
-    preloadNextNight(save);
+    if (page.at.name === 'night') return preloadDuringNight(save);
     // (its first posts are the next thing you see)
-    if (page.at.name === 'round') void preloadPics(startNight(save).posts.map(postArt).filter((x) => x !== undefined));
+    if (page.at.name === 'round') void preloadPics(startNight(save).posts.map(postArt));
+    preloadBetweenNights(save);
   }, [page.at.name, save.seed, save.day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

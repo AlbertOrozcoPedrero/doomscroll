@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { Feed, PLAYABLE } from '../game/characters';
 import { Chibi, ChibiShadow } from './Character';
 import { CHIBI, ChibiMood } from './characterArt.generated';
+import { preloadPics } from './Pic';
 
 const COUNT = 4;
 /** Who's on the menu: a few at random of the ones you can play as, girls, boys or (both) half and half. One whose chibis aren't made yet isn't drawn. */
@@ -59,18 +60,20 @@ function useStruggle(on: boolean) {
   return pull;
 }
 
-/** `onHold`: one is in your hand or flying back (draw this over the buttons) */
-export function MenuStickers({ feed, onHold }: { feed: Feed; onHold: (held: boolean) => void }) {
-  return <Row key={feed} feed={feed} onHold={onHold} />;
-}
-
-function Row({ feed, onHold }: { feed: Feed; onHold: (held: boolean) => void }) {
+/** `ids`: who's on it (drawStickers) · `onHold`: one is in your hand or flying back (draw this over the buttons) */
+export function MenuStickers({ ids, onHold }: { ids: string[]; onHold: (held: boolean) => void }) {
   const { width: W } = useWindowDimensions();
   const height = Math.min(180, W * 0.4);
   const width = height * 0.72;
   // (they overlap a little)
   const step = width - 2 * Math.min(13, W * 0.03);
-  const [ids] = useState(() => drawStickers(feed));
+  // their other stickers come once the ones you see are there
+  const [all, setAll] = useState(process.env.NODE_ENV === 'test');
+  useEffect(() => {
+    let here = true;
+    void preloadPics(ids.map((id) => CHIBI[id]?.hello)).then(() => here && setAll(true));
+    return () => void (here = false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [order, setOrder] = useState(ids);
   // the last one picked up is drawn on top
   const [last, setLast] = useState<string | null>(null);
@@ -82,6 +85,7 @@ function Row({ feed, onHold }: { feed: Feed; onHold: (held: boolean) => void }) 
           key={id}
           id={id}
           height={height}
+          all={all}
           to={place(order.indexOf(id))}
           onTop={last === id}
           onHold={(held) => {
@@ -103,7 +107,7 @@ function Row({ feed, onHold }: { feed: Feed; onHold: (held: boolean) => void }) 
   );
 }
 
-function Sticker({ id, height, to, onTop, onHold, onOver }: { id: string; height: number; to: { x: number; y: number }; onTop: boolean; onHold: (held: boolean) => void; onOver: (x: number) => void }) {
+function Sticker({ id, height, all, to, onTop, onHold, onOver }: { id: string; height: number; /** its other stickers are drawn too */ all: boolean; to: { x: number; y: number }; onTop: boolean; onHold: (held: boolean) => void; onOver: (x: number) => void }) {
   const [mood, setMood] = useState<ChibiMood>('hello');
   const [held, setHeld] = useState(false);
   const at = useRef(new Animated.ValueXY(to)).current;
@@ -156,8 +160,8 @@ function Sticker({ id, height, to, onTop, onHold, onOver }: { id: string; height
       <Animated.View style={{ transform: [{ translateX: Animated.multiply(pull, TUG.x) }, { translateY: pull.interpolate({ inputRange: [-1, 0, 1], outputRange: [TUG.y, 0, TUG.y] }) }, { rotate: pull.interpolate({ inputRange: [-1, 1], outputRange: [`${-TUG.turn}deg`, `${TUG.turn}deg`] }) }] }} testID={`sticker-pull-${id}`}>
       {/* (in your hand it's higher up: its shadow falls further) */}
       <ChibiShadow id={id} mood={shown} width={height * 0.72} height={height} up={held ? 2.6 : 1} />
-      {/* (all of them are drawn from the start, so a change never flickers) */}
-      {ALL.map((m) => (
+      {/* (all of them are drawn ahead, so a change never flickers) */}
+      {ALL.filter((m) => all || m === shown).map((m) => (
         <Chibi key={m} id={id} mood={m} height={height} shadow={false} style={[m !== 'hello' && StyleSheet.absoluteFill, { opacity: m === shown ? 1 : 0 }]} />
       ))}
       </Animated.View>

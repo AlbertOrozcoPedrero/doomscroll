@@ -1,7 +1,7 @@
 /**
  * A post picture (assets/posts, a girl's selfie…), drawn with expo-image: decoded once and kept in memory
  * and on disk, so a screen that opens again (the gallery, the next night) shows it at once instead of
- * loading it again. `preloadPics` warms the cache before a screen needs them (a night's pictures at its start).
+ * loading it again. `preloadPics` warms the cache before a screen needs them (preloads.ts: which ones, and when).
  */
 import { Asset } from 'expo-asset';
 import { Image, ImageContentFit } from 'expo-image';
@@ -11,7 +11,7 @@ import { Feed, feedPic } from '../game/characters';
 import { nightPics, planNightArt, shownPic } from '../game/postArt';
 import { nightSeed } from '../game/rng';
 import { DeckCard, NightArt, SaveData } from '../game/types';
-import { FACES, PORTRAITS, TILES } from './characterArt.generated';
+import { Level, loadQueue } from './loadQueue';
 import { PICS } from './postArt.generated';
 
 interface PicProps {
@@ -82,19 +82,24 @@ function warm(uri: string): Promise<void> {
   return done;
 }
 
-/** Load these pictures into the memory cache now (the ones already there cost nothing). `disk`: a lot of them, on a phone only onto its disk (all decoded, they'd push each other, and the next post's, out of its memory). Never throws. */
-export async function preloadPics(sources: number[], disk = false): Promise<void> {
-  const uris = [...new Set(sources)].map((s) => Asset.fromModule(s).uri).filter(Boolean);
-  if (!uris.length) return;
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Image' in window) await Promise.all(uris.map(warm));
-  else await Image.prefetch(uris, disk ? 'disk' : 'memory-disk').catch(() => false);
+const onWeb = Platform.OS === 'web' && typeof window !== 'undefined' && 'Image' in window;
+type Where = 'disk' | 'memory-disk';
+// (one queue for both, so they share its room: a picture is asked for as `where uri`)
+const queue = loadQueue((key) => {
+  const at = key.indexOf(' ');
+  const uri = key.slice(at + 1);
+  return onWeb ? warm(uri) : Image.prefetch([uri], key.slice(0, at) as Where);
+});
+
+/** Load these pictures ahead of time (the ones already there cost nothing), as soon as `level` says (loadQueue.ts). `disk`: a lot of them, on a phone only onto its disk (all decoded, they'd push each other, and the next post's, out of its memory). Never throws. */
+export async function preloadPics(sources: (number | undefined)[], { level = 'now', disk = false }: { level?: Level; disk?: boolean } = {}): Promise<void> {
+  const uris = [...new Set(sources)].filter((s) => s !== undefined).map((s) => Asset.fromModule(s).uri).filter(Boolean);
+  const where: Where = disk && !onWeb ? 'disk' : 'memory-disk';
+  await queue(uris.map((uri) => `${where} ${uri}`), level);
 }
 
-/** Preload the character select: its tiles; on the web its big portraits too (a phone has them in the app, and all of them decoded would fill its memory) */
-export const preloadRoster = () => preloadPics([...Object.values(TILES), ...Object.values(FACES), ...(Platform.OS === 'web' ? Object.values(PORTRAITS) : [])]);
-
 /** Preload what a night will show (its first two passes through the deck: postArt.ts nightPics) */
-export const preloadNight = (art: NightArt, deck: DeckCard[], feed?: Feed) => preloadPics(nightPics(art, deck).map((id) => PICS[shownPic(feedPic(id, feed))]).filter((x) => x !== undefined), true);
+export const preloadNight = (art: NightArt, deck: DeckCard[], feed?: Feed) => preloadPics(nightPics(art, deck).map((id) => PICS[shownPic(feedPic(id, feed))]), { level: 'next', disk: true });
 
 /** Preload the coming night's pictures before it starts (its pictures are known from the save: the night's seed) */
 export const preloadNextNight = (save: Pick<SaveData, 'seed' | 'day' | 'deck' | 'feed'>) => preloadNight(planNightArt(nightSeed(save.seed, save.day)), save.deck ?? [], save.feed);

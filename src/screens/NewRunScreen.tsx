@@ -3,12 +3,13 @@
  * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
  * ability (abilities.ts), said under the roster.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INK, OutlinedText } from '../components/AnimeText';
 import { RichText } from '../components/Chips';
 import { CharacterPortrait, CharacterTile } from '../components/Character';
+import { preloadCharacter, preloadPortraits } from '../components/preloads';
 import { BackButton, S, Segment, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { abilityOf } from '../game/abilities';
@@ -16,6 +17,8 @@ import { CHARACTER_MAP, PLAYABLE } from '../game/characters';
 
 const COLS = 8;
 const GAP = 6;
+/** on the same one for this long: how their run starts is loaded (not everyone's as you tap through them) */
+const SETTLE_MS = 300;
 
 export function NewRunScreen({ character, onStart, onBack }: { character: string; onStart: (character: string) => void; onBack: () => void }) {
   useHardwareBack(onBack);
@@ -23,6 +26,11 @@ export function NewRunScreen({ character, onStart, onBack }: { character: string
   const { width: W } = useWindowDimensions();
   const [id, setId] = useState(character);
   const c = CHARACTER_MAP[id];
+  useEffect(() => void preloadPortraits(), []);
+  useEffect(() => {
+    const t = setTimeout(() => preloadCharacter(id), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [id]);
   const cell = Math.floor((Math.min(W, 520) - 32 - GAP * (COLS - 1)) / COLS);
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: S.box }]} testID="new-run-screen">

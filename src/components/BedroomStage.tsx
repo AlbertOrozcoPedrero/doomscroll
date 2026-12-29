@@ -13,6 +13,8 @@ import { roomPhoneRest } from './scenes/RoomScene';
 import { forever, NATIVE } from './scenes/forever';
 import type { LocationId } from '../game/locations';
 import { StickerButton } from './Sticker';
+import { preloadPics } from './Pic';
+import { stagePics } from './preloads';
 import { Eyelids } from './SleepEffects';
 import { ASLEEP_EYES, ASLEEP_MS, ASLEEP_PACE, AsleepPanels, asleepPhone, Bonk } from './AsleepPanels';
 import { Hand, HoldingHand, PHONE_AT, pickupPhone, PICKUP_MS, PickupPanels } from './PickupPanels';
@@ -56,6 +58,8 @@ const CLIP = Platform.OS === 'web' ? ('clip' as 'hidden') : 'hidden';
 
 /** Extra time the boss reveal gets (it stays up after the phone fills the screen, so it can be read) */
 const BOSS_HOLD = 2500;
+/** The pick-up waits in the dark until its pictures are there, this long at most (tests: it doesn't) */
+const WAIT_MS = process.env.NODE_ENV === 'test' ? 0 : 3000;
 
 /**
  * The phone IS the game screen. In the intro it lies on the nightstand: a hand picks it up in manga panels
@@ -121,6 +125,8 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     setOver(false);
     running.current?.stop();
     let anim: Animated.CompositeAnimation | null = null;
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
     const ease = Easing.inOut(Easing.cubic);
     if (phase === 'intro') {
       pickup.setValue(0); sleep.setValue(0); lock.setValue(1); eyes.setValue(morning ? 0 : 1); fadeIn.setValue(morning ? 0 : 1); loading.setValue(0);
@@ -145,7 +151,19 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         ]),
         ...(boss ? [Animated.timing(lock, { toValue: 0, duration: 250, useNativeDriver: true })] : []),
       ]);
-      anim.start(({ finished }) => finished && finish(onIntroDone));
+      const go = () => {
+        clearTimeout(waiting);
+        // (skipped or left while it waited, or started already)
+        if (gone || doneRef.current || running.current !== anim) return;
+        gone = true;
+        anim!.start(({ finished }) => finished && finish(onIntroDone));
+      };
+      running.current = anim;
+      if (!WAIT_MS) go();
+      else {
+        waiting = setTimeout(go, WAIT_MS);
+        void preloadPics(stagePics({ room: location === 'bed' ? room : null, who, time, boss: boss?.id })).then(go);
+      }
     } else if (phase === 'outro-asleep') {
       pickup.setValue(PICKUP_MS); sleep.setValue(0);
       anim = Animated.parallel([
@@ -157,7 +175,11 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       pickup.setValue(PICKUP_MS); sleep.setValue(0); lock.setValue(0); fadeIn.setValue(0);
     }
     running.current = anim;
-    return () => anim?.stop();
+    return () => {
+      gone = true;
+      clearTimeout(waiting);
+      anim?.stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -232,7 +254,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       {asleep && <Bonk t={sleep} W={W} H={H} />}
 
       {/* Room fade */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: fadeIn }]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: fadeIn }]} testID="stage-dark" />
 
       {asleep && <View style={StyleSheet.absoluteFill} testID="outro-block" />}
       {/* (the same Skip as while a hand scores: HandScoreLayer) */}

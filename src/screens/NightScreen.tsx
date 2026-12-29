@@ -29,6 +29,7 @@ import type { ChainPost, HandScore } from '../game/hands';
 import { FORESEE_AT, PostRail, PostCard, postArt } from '../components/PostCard';
 import { UpcomingStrip } from '../components/UpcomingStrip';
 import { preloadNight, preloadPics } from '../components/Pic';
+import { preloadSpeakers } from '../components/preloads';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
 import { barSpot, FxEvent, PAID_MS, playFx, useFx, rectOf, useStagePlace } from '../state/fx';
@@ -586,9 +587,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   );
   const upcoming = night.posts[night.index + 1];
   // the few posts after it: their pictures are ready before it's their turn, however fast you scroll
-  const soon = useMemo(() => (night.ended ? [] : upcomingPosts(ctx, night, SOON).map(postArt).filter((x) => x !== undefined)), [ctx, night.index, night.posts, night.ended]); // eslint-disable-line react-hooks/exhaustive-deps
-  const soonKey = soon.join();
-  useEffect(() => void preloadPics(soon), [soonKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const soon = useMemo(() => (night.ended ? [] : upcomingPosts(ctx, night, SOON)), [ctx, night.index, night.posts, night.ended]); // eslint-disable-line react-hooks/exhaustive-deps
+  const soonKey = soon.map(postArt).join();
+  useEffect(() => {
+    void preloadPics(soon.map(postArt));
+    void preloadSpeakers([current, ...soon].map((p) => p?.girl));
+  }, [soonKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Rage bait's lock on the like button: was it on the post before this one too
   const rageAt = useRef({ index: night.index, now: false, before: false });
   if (rageAt.current.index !== night.index) rageAt.current = { index: night.index, now: false, before: rageAt.current.now };
@@ -709,10 +713,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     void rectOf(earnedRef).then((r) => r && setHandTo({ x: r.x - rootAt.x + 4, y: r.y - rootAt.y + r.h / 2 }));
     void rectOf(loadoutRef).then((r) => r && setHandLit({ top: r.y - rootAt.y - 4, bottom: r.y - rootAt.y + r.h + 4 }));
   }, [headHand, rootAt]);
-  // under the feed button: posts left this time through your feed / all of them
+  // under the feed button: posts left this time through your feed
   const feedCount = useMemo(() => {
     const total = night.deck?.length ?? 0;
-    return total ? { left: total - dealtThisPass(night).size, total } : undefined;
+    return total ? total - dealtThisPass(night).size : undefined;
   }, [night]);
   // (what each hand adds: its whole total)
   const flying = handQ.reduce((a, h) => a + h.extra, 0);

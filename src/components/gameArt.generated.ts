@@ -65,4 +65,5 @@ export const PACK_ART: Record<string, number> = {
   hands: require('../../assets/packs/hands.webp'),
   dark: require('../../assets/packs/dark.webp'),
   friends: require('../../assets/packs/friends.webp'),
+  posts: require('../../assets/packs/posts.webp'),
 };

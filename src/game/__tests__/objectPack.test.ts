@@ -7,6 +7,7 @@ import { applyObject, applyObjectWhy, Ctx, ctxFromSave, finishNight, likeCurrent
 import { newFriendSet } from '../friendShop';
 import { applyOwned, applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, objectTexts, packPosts, picksLeft, rollObjectPack } from '../objectPack';
 import { OBJECT_MAP, OBJECTS } from '../objects';
+import { pinDeckArt } from '../postArt';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
 import { DeckCard, NightState, ObjectPackKind, ObjectPackSize, SaveData } from '../types';
@@ -329,6 +330,50 @@ describe('a copy at night: the very next post, and in your feed for good', () =>
     const gone = applyObject(ctx, c, 'make.delete');
     expect(gone.index).toBe(c.index + 1);
     expect(finishNight(ctx, { ...gone, ended: 'asleep' }).deck).toHaveLength(deck.length);
+  });
+});
+
+describe('a feed pack', () => {
+  const many = Array.from({ length: 400 }, (_, i) => rollObjectPack(morning({ seed: i + 1 }), 'x', '2of5', 'posts').cards!).flat();
+  const gives = (c: DeckCard) => BASE.categories[c.type as 'pets'].view[0] + (c.bonus ?? 0);
+
+  it('new posts of every category, 5 to 50 dopamine, the more the rarer; some with layers, some plain', () => {
+    const count = (v: number) => many.filter((c) => gives(c) === v).length;
+    expect([...new Set(many.map(gives))].sort((a, z) => a - z)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
+    expect(count(5)).toBeGreaterThan(count(20));
+    expect(count(20)).toBeGreaterThan(count(35));
+    expect(count(35)).toBeGreaterThan(count(50));
+    expect(new Set(many.map((c) => c.type)).size).toBe(4);
+    for (const has of [(c: DeckCard) => c.rarity !== 'common', (c: DeckCard) => !!c.filter, (c: DeckCard) => !!c.seal]) {
+      expect(many.filter(has).length / many.length).toBeGreaterThan(0.2);
+      expect(many.filter(has).length / many.length).toBeLessThan(0.3);
+    }
+  });
+
+  it('the ones you add join your feed as they are, each with a picture of its own; the rest are lost', () => {
+    const s = morning({ deck: pinDeckArt(deck, 7) });
+    const open = { ...s, objectPack: rollObjectPack(s, 'x', '2of5', 'posts') };
+    expect(open.objectPack.cards).toHaveLength(5);
+    const one = applyPack(open, 3, []);
+    expect(one.deck).toHaveLength(deck.length + 1);
+    expect(one.deck![deck.length]).toEqual(open.objectPack.cards![3]);
+    expect(applyPackWhy(one, 3, [])).toBe('Used');
+    const two = applyPack(one, 0, []);
+    expect(picksLeft(two)).toBe(0);
+    expect(applyPack(two, 1, [])).toBe(two);
+    const pics = two.deck!.filter((c) => c.type !== 'ads').map((c) => c.pic);
+    expect(pics.every(Boolean)).toBe(true);
+    expect(new Set(pics).size).toBe(pics.length);
+    expect(new Set(two.deck!.map((c) => c.id)).size).toBe(two.deck!.length);
+    expect(closeObjectPack(two).deck).toBe(two.deck);
+    // (the app closed with it open: it's still there)
+    expect(migrateSave(JSON.parse(JSON.stringify(one))).objectPack).toEqual(one.objectPack);
+  });
+
+  it('its dopamine counts at night', () => {
+    const c: DeckCard = { id: 'pets-x1', type: 'pets', rarity: 'common', bonus: 45 };
+    const { night } = (() => { const s = makeSave({ day: 3, deck: [c] }); return { night: startNight(s) }; })();
+    expect(night.posts[0].viewReward).toBe(50);
   });
 });
 

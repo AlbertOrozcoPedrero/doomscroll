@@ -3,6 +3,7 @@
 //   npm run e2e                 build (if the source changed) + all flows
 //   npm run e2e -- events       only flows whose file name matches
 //   E2E_REBUILD=1 npm run e2e   force a fresh web build
+//   E2E_PORT=8791 npm run e2e -- shop   another port, to run flows side by side (build first)
 // What lives here: things only a real browser shows (gestures, screen wiring, persistence across a reload,
 // page errors, raw emoji). Game rules live in jest (npm test / npm run test:slow).
 const { execSync } = require('child_process');
@@ -38,7 +39,7 @@ if (process.env.E2E_REBUILD || stale) {
 fs.writeFileSync(savePath, sh('npx tsx e2e/make-save.ts'));
 // more saves, by name (a flow reads them as saves[name])
 const saves = {};
-for (const v of ['shop', 'boost-pack', 'hands']) saves[v] = sh(`npx tsx e2e/make-save.ts ${v}`).trim();
+for (const v of ['shop', 'boost-pack', 'object-pack', 'feed-pack', 'hands']) saves[v] = sh(`npx tsx e2e/make-save.ts ${v}`).trim();
 
 const only = process.argv[2];
 const flows = fs

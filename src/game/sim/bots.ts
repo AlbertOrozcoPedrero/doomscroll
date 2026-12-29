@@ -316,7 +316,23 @@ function followPack(save: SaveData, env: Env, theme?: Theme): { save: SaveData; 
   return { save: s, gain: sum };
 }
 
+/** An open feed pack: add the posts worth the most (none, if they'd only thin out your feed) */
+function addPosts(save: SaveData, env: Env): { save: SaveData; gain: number } {
+  let s = save;
+  let sum = 0;
+  while (s.objectPack && picksLeft(s) > 0) {
+    const best = s.objectPack.cards!
+      .map((c, i) => ({ i, v: applyPackWhy(s, i, []) || s.objectPack!.used.includes(i) ? 0 : gain(s, { ...s, deck: [...(s.deck ?? []), c] }, env) * horizon(env) }))
+      .sort((a, z) => z.v - a.v)[0];
+    if (!best || best.v <= 0) break;
+    s = applyPack(s, best.i, []);
+    sum += best.v;
+  }
+  return { save: s, gain: sum };
+}
+
 function usePack(save: SaveData, env: Env, theme?: Theme): { save: SaveData; gain: number } {
+  if (save.objectPack?.kind === 'posts') return addPosts(save, env);
   if (save.objectPack?.kind === 'friends') return followPack(save, env, theme);
   let s = save;
   let sum = 0;
@@ -351,8 +367,8 @@ function packGain(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind, en
   const N = 3;
   for (let k = 0; k < N; k++) {
     const rng = rngFor('pack', save.seed, save.day, size, k);
-    if (kind === 'friends') {
-      sum += followPack({ ...save, objectPack: rollObjectPack({ ...save, seed: save.seed + 7919 * (k + 1) }, 'guess', size, kind) }, env, theme).gain;
+    if (kind === 'friends' || kind === 'posts') {
+      sum += usePack({ ...save, objectPack: rollObjectPack({ ...save, seed: save.seed + 7919 * (k + 1) }, 'guess', size, kind) }, env, theme).gain;
       continue;
     }
     const pool = packPool(kind, b);
@@ -485,6 +501,13 @@ function readerPack(save: SaveData, env: Env): SaveData {
       const f = s.objectPack.objects.map((id, i) => ({ i, v: applyPackWhy(s, i, []) ? -1 : ({ common: 0, uncommon: 0.5, rare: 1.2, legend: 3 }[FRIEND_MAP[id].rarity] + (s.objectPack!.buzz?.[id] ? 0.8 : 0) + env.rng() * 0.6) })).sort((a, z) => z.v - a.v)[0];
       if (!f || f.v < 0) break;
       s = applyPack(s, f.i, []);
+      continue;
+    }
+    if (s.objectPack.kind === 'posts') {
+      // (the most dopamine and layers, of the category they have the most of)
+      const c = s.objectPack.cards!.map((x, i) => ({ i, v: applyPackWhy(s, i, []) ? -1 : (x.bonus ?? 0) / 15 + layers(x) + (x.type === mainSuit(s) ? 1 : 0) + env.rng() })).sort((a, z) => z.v - a.v)[0];
+      if (!c || c.v < 0) return s;
+      s = applyPack(s, c.i, []);
       continue;
     }
     const can = s.objectPack.objects.flatMap((id, i) => {
@@ -645,7 +668,7 @@ const randomCards = (choices: Choice[], picks: number, env: Env) => {
 const randomPack = (save: SaveData, env: Env): SaveData => {
   const op = save.objectPack!;
   const i = Math.floor(env.rng() * op.objects.length);
-  if (op.kind === 'friends') return applyPack(save, i, []);
+  if (op.kind === 'friends' || op.kind === 'posts') return applyPack(save, i, []);
   if (maxPosts(OBJECT_MAP[op.objects[i]], runBalance(save)) === 0) return applyPack(save, i, []);
   const p = pick(env.rng, packPosts(save));
   return p ? applyPack(save, i, [p.id]) : save;

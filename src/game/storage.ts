@@ -100,7 +100,7 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     ...(raw.grown ? { grown: grownNow(raw.grown) } : {}),
     ...(raw.buzz ? { buzz: Object.fromEntries(Object.entries(raw.buzz).map(([id, x]) => [renamed(id), x])) } : {}),
     ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.map((x) => (x.friend ? { ...x, friend: renamed(x.friend) } : x)) } : {}),
-    objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.objects.map(renamed), ...(raw.objectPack.buzz ? { buzz: Object.fromEntries(Object.entries(raw.objectPack.buzz).map(([id, x]) => [renamed(id), x])) } : {}) },
+    objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.kind === 'posts' ? raw.objectPack.objects : raw.objectPack.objects.map(renamed), ...(raw.objectPack.buzz ? { buzz: Object.fromEntries(Object.entries(raw.objectPack.buzz).map(([id, x]) => [renamed(id), x])) } : {}) },
     shop,
   };
   return {
@@ -115,7 +115,7 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     ),
     friends: ownIds((s.friends ?? []).filter(friendOf)),
     objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
-    objectPack: s.objectPack && s.objectPack.objects.every((id) => (s.objectPack!.kind === 'friends' ? FRIEND_MAP[id] : OBJECT_MAP[id])) ? s.objectPack : null,
+    objectPack: s.objectPack && (s.objectPack.kind === 'posts' ? !!s.objectPack.cards?.length : s.objectPack.objects.every((id) => (s.objectPack!.kind === 'friends' ? FRIEND_MAP[id] : OBJECT_MAP[id]))) ? s.objectPack : null,
     openPack: s.openPack && PACK_MAP[s.openPack.pack.id] ? s.openPack : s.openPack?.pack.id === 'prize' ? s.openPack : null,
     shop: s.shop ? { ...s.shop, packs: s.shop.packs.filter((p) => PACK_MAP[p.packId]) } : s.shop,
   };

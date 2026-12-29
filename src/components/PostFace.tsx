@@ -10,7 +10,7 @@ import { feedPic } from '../game/characters';
 import { shownPic } from '../game/postArt';
 import { useRunStore } from '../state/runStore';
 import type { BadKind } from '../game/deck';
-import { DeckCard } from '../game/types';
+import { DeckCard, SaveData } from '../game/types';
 import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TypeIcon } from './Icons';
 import { Pic } from './Pic';
@@ -19,6 +19,9 @@ import { FilterLayer, LayerIcons, RarityFrame } from './PostLook';
 
 /** `bad`: a bad post's kind (its own icon) */
 export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'pic'> & { bad?: BadKind };
+
+/** Its picture (none: its category's colours and icon). `feed`: whose posts your feed shows (Settings): the girl's picture or her pair's boy's */
+export const faceArt = (card: Pick<FaceCard, 'pic'>, feed: SaveData['feed']): number | undefined => (card.pic ? PICS[shownPic(feedPic(card.pic, feed))] : undefined);
 
 export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize = 17, popSeal, testID }: {
   card: FaceCard;
@@ -33,9 +36,8 @@ export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize
   popSeal?: number;
   testID?: string;
 }) {
-  // whose posts your feed shows (Settings): the girl's picture or her pair's boy's
   const feed = useRunStore((s) => s.save?.feed);
-  const art = card.pic ? PICS[shownPic(feedPic(card.pic, feed))] : undefined;
+  const art = faceArt(card, feed);
   return (
     <>
       {art !== undefined ? (

@@ -244,6 +244,8 @@ export interface Balance {
       kinds: Record<import('./types').ObjectPackKind, number>;
       /** what a kind costs on top of its size's price */
       more: Partial<Record<import('./types').ObjectPackKind, number>>;
+      /** A feed pack's posts: the dopamine each gives (how likely each is), and the chance of each kind of layer (it can have all three, or none) */
+      feed: { dopamine: [value: number, weight: number][]; rarity: number; filter: number; seal: number };
       /** a kind that's always one of the offers */
       always?: import('./types').ObjectPackKind;
       sizes: Record<import('./types').ObjectPackSize, { picks: number; objects: number; price: number; weight: number }>;
@@ -520,7 +522,9 @@ export const BASE: Balance = {
     packs: {
       offers: 2,
       posts: 6,
-      kinds: { objects: 4, hands: 3, dark: 0.7, friends: 1.2 },
+      kinds: { objects: 4, hands: 3, dark: 0.7, friends: 1.2, posts: 2 },
+      // (a usual post gives 5; 15 on average here, 50 about 1 in 140)
+      feed: { dopamine: [[5, 30], [10, 22], [15, 16], [20, 11], [25, 8], [30, 5], [35, 3.5], [40, 2.2], [45, 1.3], [50, 0.7]], rarity: 0.25, filter: 0.25, seal: 0.25 },
       more: { friends: 2 },
       sizes: {
         '1of3': { picks: 1, objects: 3, price: 4, weight: 3 },

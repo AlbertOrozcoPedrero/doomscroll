@@ -17,15 +17,17 @@
  * no other post keeps) and keeps it, like at night (postArt.ts keepPic); a post that changes category gets one of
  * its new category (restickDeck). Ads have no pictures.
  *
- * There are 4 kinds (balance `objects.packs.kinds`), all opened the same way:
+ * There are 5 kinds (balance `objects.packs.kinds`), all opened the same way:
  *   objects   the objects the shop's row has too, and posts from your feed
  *   hands     (Balatro's Celestial packs) a level for a kind of hand each; no posts
  *   dark      (Balatro's Spectral packs) rarer: strong objects found nowhere else, most with a price
  *   friends   (Balatro's Buffoon packs) friends to follow, picked by following them: no posts; one can come Hyped, Trending or Viral
+ *   posts     (Balatro's Standard packs) new posts to add to your feed: any category, 5 to 50 dopamine, some with a rarity, a filter or a hashtag
  *
  * What's drawn is seeded by the run, the day and the offer: closing the app doesn't change it.
  */
 import type { Balance } from './balance';
+import { randomPost } from './deck';
 import { runBalance } from './locations';
 import { addFriend, addFriendWhy, drawFriends, friendPool, rollBuzz } from './friends';
 import { countUse, giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, resolveGives, runText, objectOdds, useUp } from './objects';
@@ -35,18 +37,19 @@ import { nightSeed, rngFor, weightedPick } from './rng';
 import { DeckCard, NightArt, ObjectPackKind, ObjectPackOffer, ObjectPackSize, OpenObjectPack, SaveData } from './types';
 
 export const PACK_SIZES: ObjectPackSize[] = ['1of3', '1of5', '2of5'];
-export const OBJECT_PACK_KINDS: ObjectPackKind[] = ['objects', 'hands', 'dark', 'friends'];
+export const OBJECT_PACK_KINDS: ObjectPackKind[] = ['objects', 'hands', 'dark', 'friends', 'posts'];
 /** What each kind is called, what its objects are for ("Use 1 of 3 objects …"), and its packet's colours */
 export const PACK_KINDS: Record<ObjectPackKind, { name: string; on: string; colors: [string, string, string] }> = {
   objects: { name: 'Object pack', on: 'on posts from your feed', colors: ['#ffe08a', '#ff7eb3', '#9d7bff'] },
   hands: { name: 'Algorithm pack', on: '', colors: ['#a8f0ff', '#6ab7ff', '#7b8cff'] },
   dark: { name: 'Dark web pack', on: 'found nowhere else', colors: ['#8dffb0', '#4fbf8a', '#9a86c9'] },
   friends: { name: 'Friend pack', on: '', colors: ['#ffd0a8', '#ff8f7a', '#ff5f9e'] },
+  posts: { name: 'Feed pack', on: '', colors: ['#a6fff0', '#3fd9c4', '#1fa7b8'] },
 };
 /** What a kind of pack lets you do; `of`: how many of how many ("1 of 3") */
-export const packText = (kind: ObjectPackKind, of: string) => (kind === 'friends' ? `Follow ${of} friends` : kind === 'hands' ? `Pick ${of} kinds of hand to level up` : `Use ${of} objects ${PACK_KINDS[kind].on}`);
+export const packText = (kind: ObjectPackKind, of: string) => (kind === 'friends' ? `Follow ${of} friends` : kind === 'posts' ? `Add ${of} posts to your feed` : kind === 'hands' ? `Pick ${of} kinds of hand to level up` : `Use ${of} objects ${PACK_KINDS[kind].on}`);
 export const packKind = (p: { kind?: ObjectPackKind }): ObjectPackKind => p.kind ?? 'objects';
-/** The objects a kind of pack can hold (a friend pack: none) */
+/** The objects a kind of pack can hold (a friend pack, a feed pack: none) */
 export const packPool = (kind: ObjectPackKind, b: Balance): ObjectDef[] => (kind === 'objects' ? LOOSE_OBJECTS : OBJECTS.filter((o) => o.only === kind)).filter((o) => b.objects.weight[o.tier] > 0);
 
 /** A size's rules: how many objects you can use, out of how many, its price */
@@ -106,6 +109,14 @@ export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPack
     const ids = drawFriends(save, friendPool(save, b).filter((f) => !near.has(f.id)), packSize(size, b).objects, b, rng).map((f) => f.id);
     const buzz = Object.fromEntries(ids.flatMap((id) => { const x = rollBuzz(save, b, rng); return x ? [[id, x]] : []; }));
     return { id: offerId, size, kind, objects: ids, buzz, posts: [], used: [], changed: [] };
+  }
+  if (kind === 'posts') {
+    const deck = save.deck ?? [];
+    const cards: DeckCard[] = [];
+    for (let i = 0; i < packSize(size, b).objects; i++) cards.push(copyCard(deck, { id: '', ...randomPost(rng, b) }, cards));
+    // (each with a picture of its own, from next night's piles)
+    const shown = restickDeck(deck, [...deck, ...cards], planNightArt(nightSeed(save.seed, save.day))).slice(deck.length);
+    return { id: offerId, size, kind, objects: shown.map((c) => c.id), cards: shown, posts: [], used: [], changed: [] };
   }
   const pool = packPool(kind, b);
   const objects: string[] = [];
@@ -172,6 +183,7 @@ export function applyPackWhy(save: SaveData, index: number, postIds: string[]): 
   if (picksLeft(save) <= 0) return 'All used';
   if (p.used.includes(index)) return 'Used';
   if (p.kind === 'friends') return addFriendWhy(save, p.objects[index], runBalance(save));
+  if (p.kind === 'posts') return p.cards?.[index] ? null : 'Pick a post';
   const o = OBJECT_MAP[p.objects[index]];
   if (!o) return 'Pick an object';
   return postsWhy(save, o, postIds);
@@ -248,6 +260,13 @@ export function applyPack(save: SaveData, index: number, postIds: string[]): Sav
   if (p.kind === 'friends') {
     const id = p.objects[index];
     return { ...addFriend(save, id, runBalance(save), p.buzz?.[id]), objectPack: { ...p, used: [...p.used, index], changed: [] } };
+  }
+  if (p.kind === 'posts') {
+    const deck = save.deck ?? [];
+    const c = p.cards![index];
+    // (one of your objects added a post with its id meanwhile: another one; the same for its picture)
+    const card = deck.some((x) => x.id === c.id) ? copyCard(deck, c, p.cards) : c;
+    return { ...save, deck: restickDeck(deck, [...deck, card], planNightArt(nightSeed(save.seed, save.day))), objectPack: { ...p, used: [...p.used, index], changed: [] } };
   }
   const r = doObject(countUse(save, p.objects[index]), OBJECT_MAP[p.objects[index]], postIds, p.id, index);
   return { ...r.save, objectPack: { ...p, used: [...p.used, index], changed: r.changed } };

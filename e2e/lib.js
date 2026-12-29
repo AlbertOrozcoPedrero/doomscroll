@@ -32,14 +32,22 @@ async function easyGoal(ctx, seen) {
 }
 
 /** Opens a phone page. `save`: a save JSON string seeded once (a reload keeps what the app wrote).
+ *  `slow`: every picture takes this many ms (a slow connection).
  *  `easy`: the first night can't be lost (a flow that likes without choosing sometimes misses the real goal). */
-async function phone(browser, url, { save, easy } = {}) {
+async function phone(browser, url, { save, easy, slow } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 14 Pro'], deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   const rawEmoji = await emojiGuard(ctx);
   if (save) await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [SAVE_KEY, save]);
   const goal = { n: 0 };
   if (easy) await easyGoal(ctx, goal);
   const page = await ctx.newPage();
+  // every picture takes this long to come (`asked`: the ones asked for so far)
+  const asked = [];
+  if (slow) await page.route(/\.webp(\?|$)/, async (route) => {
+    asked.push(route.request().url());
+    await new Promise((r) => setTimeout(r, slow));
+    await route.continue().catch(() => {});
+  });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -62,7 +70,7 @@ async function phone(browser, url, { save, easy } = {}) {
   };
   const text = async (id) => (await page.locator(sel(id)).last().innerText()).trim();
   const stored = () => page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
-  return { ctx, page, errors, rawEmoji, has, waitFor, gone, tap, skipTo, text, stored };
+  return { ctx, page, asked, errors, rawEmoji, has, waitFor, gone, tap, skipTo, text, stored };
 }
 
 /** A finger (touch events): down at (x, y), move (paced like a finger), up. `p` from phone(). */
@@ -102,7 +110,7 @@ async function centreOf(p, testId) {
 }
 
 /** Runs flows: each is { name, run(t), skip? } where t = { browser, url, save, saves (by name), check }. Returns true if all passed. */
-async function runFlows(flows, { webDir, savePath, saves = {}, port = 8790 }) {
+async function runFlows(flows, { webDir, savePath, saves = {}, port = Number(process.env.E2E_PORT || 8790) }) {
   const server = serve(webDir, port);
   const browser = await chromium.launch();
   const save = savePath ? fs.readFileSync(savePath, 'utf8').trim() : undefined;

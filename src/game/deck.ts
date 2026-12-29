@@ -118,11 +118,26 @@ export const isWild = (f: FilterId | undefined) => !!(f && FILTERS[f].wild);
  */
 export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean => isWild(p.filter) || p.type === t;
 
+/** Hyped the most, Viral the least */
+const randomRarity = (rng: Rng) => weightedPick(rng, ['rare', 'trending', 'viral'] as const, [3, 2, 1]);
+
 /** This post with one random layer: a rarity (Hyped the most, Viral the least), a filter or a hashtag */
 export function randomLayer(c: DeckCard, rng: Rng): DeckCard {
   const roll = rng();
-  if (roll < 1 / 3) return { ...c, rarity: weightedPick(rng, ['rare', 'trending', 'viral'] as const, [3, 2, 1]) };
+  if (roll < 1 / 3) return { ...c, rarity: randomRarity(rng) };
   return roll < 2 / 3 ? { ...c, filter: pick(rng, FILTER_IDS) } : { ...c, seal: pick(rng, SEAL_IDS) };
+}
+
+/** A new post, as a feed pack has them (balance `objects.packs.feed`): any category, its dopamine, and maybe a rarity, a filter and a hashtag */
+export function randomPost(rng: Rng, b: Balance): Omit<DeckCard, 'id'> {
+  const f = b.objects.packs.feed;
+  const type = pick(rng, b.deck.suits ?? SUITS);
+  const dopamine = weightedPick(rng, f.dopamine.map(([v]) => v), f.dopamine.map(([, w]) => w));
+  const more = dopamine - b.categories[type].view[0];
+  const rarity = rng() < f.rarity ? randomRarity(rng) : 'common';
+  const filter = rng() < f.filter ? pick(rng, FILTER_IDS) : undefined;
+  const seal = rng() < f.seal ? pick(rng, SEAL_IDS) : undefined;
+  return { type, rarity, ...(filter ? { filter } : {}), ...(seal ? { seal } : {}), ...(more ? { bonus: more } : {}) };
 }
 
 /** A run's starting deck: perSuit common posts of each suit (no seals), then the ads. Same for every seed. */

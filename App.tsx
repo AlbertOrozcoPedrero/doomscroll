@@ -1,8 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-// one import per weight: the package's main file pulls in all 7 weights (~3.3 MB each), and the game uses 2
-import { MPLUSRounded1c_800ExtraBold } from '@expo-google-fonts/m-plus-rounded-1c/800ExtraBold';
-import { MPLUSRounded1c_900Black } from '@expo-google-fonts/m-plus-rounded-1c/900Black';
 import { useEffect } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LocationScene } from './src/components/scenes/LocationScene';
@@ -18,6 +15,9 @@ import { MenuScreen } from './src/screens/MenuScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { colors } from './src/theme';
+
+// only the characters the game uses (scripts/subset-fonts.ts): whole, they're 3.6 MB each, and the game opens once they're in
+const FONTS = { MPLUSRounded1c_800ExtraBold: require('./assets/fonts/MPLUSRounded1c_800ExtraBold.ttf'), MPLUSRounded1c_900Black: require('./assets/fonts/MPLUSRounded1c_900Black.ttf') };
 
 // Web testing only: ?scene=bus&time=morning&weather=rainy shows a location scene on its own (animated).
 const SCENE_PREVIEW = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -47,7 +47,7 @@ function Game() {
   const screen = useRunStore((s) => s.screen);
   const run = useRunStore.getState;
   // the feed's anime type (components/AnimeText); a font that fails to load falls back to the system font
-  const [fontsLoaded, fontError] = useFonts({ MPLUSRounded1c_800ExtraBold, MPLUSRounded1c_900Black });
+  const [fontsLoaded, fontError] = useFonts(FONTS);
 
   // Web is only for quick testing: stop the page itself from bouncing/scrolling.
   useEffect(() => {

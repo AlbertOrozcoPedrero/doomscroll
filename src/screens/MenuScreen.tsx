@@ -4,7 +4,7 @@ import { EventsScreen } from './EventsScreen';
 import { nightTarget } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useEffect, useState } from 'react';
-import { preloadRoster } from '../components/Pic';
+import { preloadFromMenu } from '../components/preloads';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -15,7 +15,7 @@ import { NewRunScreen } from './NewRunScreen';
 import { characterOf } from '../game/characters';
 import { MinigamesScreen } from './MinigamesScreen';
 import { SettingsScreen } from './SettingsScreen';
-import { MenuStickers } from '../components/MenuStickers';
+import { drawStickers, MenuStickers } from '../components/MenuStickers';
 import { StickerButton } from '../components/Sticker';
 import { totalNights } from '../game/run';
 import { SaveData } from '../game/types';
@@ -53,8 +53,12 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   // a sticker is in your hand (drawn over the buttons)
   const [holding, setHolding] = useState(false);
 
-  // (so the character select never shows an empty tile)
-  useEffect(() => void preloadRoster(), []);
+  // who's on it this time (others when Settings changes whose posts your feed shows)
+  const feed = save.feed ?? 'girls';
+  const [drawn, setDrawn] = useState(() => ({ feed, ids: drawStickers(feed) }));
+  if (drawn.feed !== feed) setDrawn({ feed, ids: drawStickers(feed) });
+  // where you can go from here, loaded while you look at it
+  useEffect(() => void preloadFromMenu(save, canContinue, drawn.ids), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New run → (confirm if a run is in progress) → choose who you play as → play
   const newRun = () => (canContinue ? setConfirm(true) : setPicking(true));
@@ -67,7 +71,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       <MenuWall paused={picking || events || games || collection || gallery || settings} />
       <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
         <GameLogo size={46} layout="stacked" />
-        <MenuStickers feed={save.feed ?? 'girls'} onHold={setHolding} />
+        <MenuStickers key={drawn.feed} ids={drawn.ids} onHold={setHolding} />
       </View>
 
       {/* (closer together on a short phone, or they'd run into the stickers) */}

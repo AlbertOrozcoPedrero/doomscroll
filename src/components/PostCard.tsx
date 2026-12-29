@@ -88,8 +88,8 @@ interface RailProps {
   onFeed?: () => void;
   /** What this post is and what its rarity, filter and hashtag do: a tooltip on the info button (under your feed's) */
   info?: () => React.ReactNode;
-  /** The feed button: posts left this time through your feed, and all of them */
-  feedCount?: { left: number; total: number };
+  /** The feed button: posts left this time through your feed */
+  feedCount?: number;
 }
 
 /** The post's background picture (none: no picture, the plain gradient) */
@@ -539,14 +539,7 @@ export function PostRail(p: RailProps) {
             <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label="Save" testID="save-button" />
           </View>
         )}
-        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
-          // posts left, a thin slash, the total a bit smaller
-          <>
-            {p.feedCount.left}
-            <Text style={styles.feedSlash}>/</Text>
-            <Text style={styles.feedTotal}>{p.feedCount.total}</Text>
-          </>
-        ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
+        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
         {!promo && p.info && (
           <View ref={infoRef} collapsable={false}>
             <RailButton icon="info" countNode="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
@@ -629,8 +622,6 @@ const styles = StyleSheet.create({
   rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
-  feedSlash: { fontWeight: '300', fontSize: 12 },
-  feedTotal: { fontSize: 10 },
   railBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railBadgeText: { color: '#1a1426', fontWeight: '900', fontSize: 11 },
   rage: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, backgroundColor: '#e0241b', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
