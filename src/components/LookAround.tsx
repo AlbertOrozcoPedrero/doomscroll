@@ -4,7 +4,9 @@
  * (phone on the right → swipe left) brings the phone back up; "Main menu" leaves the night (with the usual confirm).
  */
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text } from 'react-native';
+import { Animated, PanResponder, StyleSheet, Text } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { Icon } from './Icons';
@@ -32,7 +34,10 @@ export function LookAround({ side, width: W, height: H, onBack, onMainMenu }: Pr
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
         onPanResponderRelease: (_, g) => {
-          if (Math.sign(g.dx) === back && (Math.abs(g.dx) > W * 0.15 || Math.abs(g.vx) > 0.5)) onBack();
+          if (Math.sign(g.dx) === back && (Math.abs(g.dx) > W * 0.15 || Math.abs(g.vx) > 0.5)) {
+            haptic('tap');
+            onBack();
+          }
         },
       }),
     [W, onBack, back],

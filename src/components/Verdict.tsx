@@ -3,8 +3,8 @@
  * confetti too.
  */
 import { ReactNode, useEffect, useMemo } from 'react';
-import { Animated, Easing, Platform, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { Animated, Easing, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { haptic } from '../haptics';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -23,7 +23,7 @@ export function useVerdict() {
       ]),
     ]);
     all.start();
-    const t = setTimeout(() => Platform.OS !== 'web' && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}), 560);
+    const t = setTimeout(() => haptic('heavy'), 560);
     return () => {
       all.stop();
       clearTimeout(t);

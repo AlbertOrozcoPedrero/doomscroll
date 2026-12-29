@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { ReactNode } from 'react';
 import { FONT, OutlinedText } from './AnimeText';
 import { IconText } from './Icons';
@@ -23,7 +24,7 @@ export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabe
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.bg} onPress={onCancel}>
-        <Pressable style={styles.box} onPress={() => {}} testID="confirm-modal">
+        <Pressable haptic={null} style={styles.box} onPress={() => {}} testID="confirm-modal">
           <OutlinedText style={styles.title}>{title}</OutlinedText>
           {message ? <Text style={styles.msg}>{message}</Text> : null}
           {children}

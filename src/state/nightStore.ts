@@ -6,6 +6,7 @@
  *
  * Side effects (haptics, floating "+N 🧠") go through the injected `fx` sink, so tests can mock them.
  */
+import type { HapticKind } from '../haptics';
 import { createStore, StoreApi } from 'zustand/vanilla';
 import {
   finishMinigame,
@@ -37,7 +38,7 @@ export type NightPhase = 'intro' | 'playing' | 'beaten' | 'outro-asleep' | 'end'
 /** Only one thing can be open over the feed at a time. */
 export type NightOverlay = null | 'options' | 'feed' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
 
-export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
+export type { HapticKind };
 /** float: "+N 🧠" (with an icon label), or `text` instead of the number ("+3 👑") */
 export type Fx =
   | { type: 'float'; amount: number; label?: string; text?: string }

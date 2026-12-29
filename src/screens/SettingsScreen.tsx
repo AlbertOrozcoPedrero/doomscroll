@@ -1,5 +1,6 @@
 /** Settings (main menu): whose posts your feed shows, your stats, Test mode (free shop, for trying things), and Abandon run */
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT, OutlinedText } from '../components/AnimeText';
 import { CharacterFace } from '../components/Character';

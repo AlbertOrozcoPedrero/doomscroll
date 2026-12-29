@@ -1,10 +1,11 @@
 import { FONT } from './AnimeText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconText, UpgradeGlyph } from './Icons';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polyline } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { Choice, describeChange, PackDef, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
@@ -33,9 +34,6 @@ const RARITY: Record<string, { edge: [string, string]; label: string; text: stri
   uncommon: { edge: ['#9bf0bf', '#1f9d57'], label: tr('UNCOMMON'), text: '#3ddc84' },
   rare: { edge: ['#9cc0ff', '#2f5fe0'], label: tr('RARE'), text: '#4f8cff' },
   legend: { edge: ['#fff1a8', '#ffb300'], label: tr('LEGEND'), text: '#ffcc33' },
-};
-const haptic = (f: () => Promise<void>) => {
-  if (Platform.OS !== 'web') f().catch(() => {});
 };
 
 export function PackModal(props: Props) {
@@ -108,11 +106,11 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
 
     const crackHaptics = [600, 750, 900, 1050].map((t, i) =>
       setTimeout(() => {
-        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+        haptic('light');
       }, t),
     );
     const boom = setTimeout(() => {
-      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
+      haptic('heavy');
     }, 1250);
 
     Animated.sequence([
@@ -275,7 +273,7 @@ function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
     const to = Math.max(0, Math.min(n - 1, i));
     targetRef.current = to;
     if (to !== index) {
-      haptic(() => Haptics.selectionAsync());
+      haptic('select');
     }
     Animated.spring(pos, { toValue: to, velocity, friction: 8, tension: 60, useNativeDriver: ND }).start();
   };
@@ -307,7 +305,7 @@ function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
 
   const take = (c: Choice) => {
     if (done || open.taken.includes(c.key)) return;
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+    haptic('success');
     onPick(c);
   };
 

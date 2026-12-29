@@ -2,7 +2,8 @@
  * The posts you saved for later, as they look in your feed's grid (in the popover the save button opens
  * when held). Tap one: it goes back into the feed, on screen now, and the post you were looking at comes right after it.
  */
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { Post } from '../game/types';
 import { PostFace } from './PostFace';
 import { tr } from '../i18n';

@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { preloadPics } from '../components/Pic';
 import { preloadBetweenNights, preloadDuringNight } from '../components/preloads';
@@ -95,7 +96,11 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     return PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_, g) => waits && !going.current && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
       onPanResponderMove: (_, g) => y.setValue(from + Math.min(0, g.dy)),
-      onPanResponderRelease: (_, g) => (swipedOn(g, H) ? goOn(NEXT) : back()),
+      onPanResponderRelease: (_, g) => {
+        if (!swipedOn(g, H)) return back();
+        haptic('select');
+        goOn(NEXT);
+      },
       onPanResponderTerminate: back,
     });
   }, [waits, from, H, y, goOn]);

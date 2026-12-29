@@ -7,6 +7,7 @@
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../../haptics';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Line, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { INK, OutlinedText } from '../AnimeText';
 import { CHIBI } from '../characterArt.generated';
@@ -140,7 +141,9 @@ export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatCo
   }, [song, cfg, music]);
 
   const tap = () => {
-    if (clock.current && !done.current) tapBeat(play.current, song, clock.current.now(), cfg);
+    if (!clock.current || done.current) return;
+    tapBeat(play.current, song, clock.current.now(), cfg);
+    haptic('tap');
   };
   const over = t >= song.end;
   const v = verdict(beatScore(play.current, song, cfg), cfg);

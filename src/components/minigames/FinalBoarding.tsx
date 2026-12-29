@@ -4,6 +4,7 @@
  */
 import { ReactNode, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { haptic } from '../../haptics';
 import { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { rngFor } from '../../game/rng';
 import { FONT, INK, OutlinedText } from '../AnimeText';
@@ -78,6 +79,7 @@ export function FinalBoarding({ b, onEnd, player }: MinigameProps) {
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
       onResponderGrant={(e) => {
+        haptic('tap');
         from.current = { x: at(e).x, was: g.x };
       }}
       onResponderMove={(e) => steer(g, from.current.was + (at(e).x - from.current.x) / 110)}

@@ -14,7 +14,8 @@
  * combo builds. A finger held: a flat speed 1, no quickening; let go: on at the speed the combo has earned by then.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { CardStep, evenOut, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
 import { BASE } from '../game/balance';
 import { friendOf, friendBase } from '../game/friends';

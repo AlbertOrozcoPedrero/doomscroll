@@ -1,6 +1,7 @@
 import { FONT } from './AnimeText';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { BottomSheet } from './BottomSheet';
 import { CLOUT_COLOR, Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { boxFill } from './boxFill';

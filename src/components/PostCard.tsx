@@ -1,6 +1,7 @@
 import { getBalance } from '../game/balance';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, GestureResponderEvent, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { PICS } from './postArt.generated';
 import { FEED_ICON } from './DeckCards';
 import { describePlayable, isInteractive } from '../game/engine';
@@ -90,11 +91,12 @@ const RAIL_W = 48;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; /** looks off, though a tap does something */ dim?: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; /** none left: gray at once, whatever else it shows */ empty?: boolean; badge?: number; tag?: string; label: string; testID: string }) {
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; /** looks off, though a tap does something */ dim?: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; /** none left: gray at once, whatever else it shows */ empty?: boolean; badge?: number; tag?: string; /** null: what it does vibrates by itself, a moment later */ haptic?: null; label: string; testID: string }) {
   const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, lit, empty, badge, tag, label, testID } = props;
   const dim = !empty && (props.dim || (disabled && !active && !lit));
   return (
     <Pressable
+      haptic={props.haptic}
       onPress={disabled ? undefined : onPress}
       onLongPress={onLongPress}
       delayLongPress={300}
@@ -197,7 +199,7 @@ function PostCardBase(p: Props) {
 
 
   return (
-    <Pressable ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
+    <Pressable haptic={null} ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
       <FeedLook art={art} colors={post.colors} rarity={post.rarity} filter={post.filter} width={width} height={height} shadeTop={topOffset + 40} shadeBottom={200 + bottomInset} />
 
       {/* The post's icon is the background art; the effects sit in front of it */}
@@ -328,7 +330,7 @@ export function PostRail(p: RailProps) {
         {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
         {/* (a bad post can't be liked: it's there, off; Rage bait's own has the lock and its number from the start) */}
         <View>
-          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} label={tr('Like')} testID="like-button" />
+          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} haptic={locked ? null : undefined} label={tr('Like')} testID="like-button" />
           {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={p.tries} />}
         </View>
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}

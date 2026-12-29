@@ -10,7 +10,8 @@
  * No search bar: a couple of taps narrow dozens of entries down to a handful.
  */
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
 import { RarityBadge } from '../components/RarityBadge';

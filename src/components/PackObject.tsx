@@ -4,7 +4,9 @@
  * `x`, `y`, `turn`: its place in the fan (it slides to a new one when another card leaves).
  */
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { RARITY } from '../theme';
 import { FONT } from './AnimeText';
@@ -71,6 +73,7 @@ export function PackObject({ id, width, x, y, turn, on, off, away, enabled, ente
       const drop = (to: Finger | null) => {
         if (!holding) return;
         holding = false;
+        haptic('drop');
         used.current = cb.current.onDrop(to);
         setLifted(false);
       };
@@ -82,6 +85,7 @@ export function PackObject({ id, width, x, y, turn, on, off, away, enabled, ente
         onPanResponderMove: (_e, g) => {
           if (!holding) {
             holding = true;
+            haptic('lift');
             setLifted(true);
           }
           at.setValue({ x: g.dx, y: g.dy });

@@ -4,6 +4,7 @@
  */
 import { ReactNode, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { haptic } from '../../haptics';
 import { Ellipse, Line, Path, Rect } from 'react-native-svg';
 import { rngFor } from '../../game/rng';
 import { FONT, INK } from '../AnimeText';
@@ -66,7 +67,9 @@ export function OrderUp({ b, onEnd, player }: MinigameProps) {
       onStartShouldSetResponder={() => true}
       onResponderGrant={(e) => {
         const stop = stopAt(at(e));
-        if (stop) tapStop(g, stop);
+        if (!stop) return;
+        haptic('tap');
+        tapStop(g, stop);
       }}
     >
       <Stage s={g} who={who} guests={guests} />

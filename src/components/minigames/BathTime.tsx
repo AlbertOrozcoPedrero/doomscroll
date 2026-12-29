@@ -4,6 +4,7 @@
  */
 import { ReactNode, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { haptic } from '../../haptics';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { rngFor } from '../../game/rng';
 import { INK } from '../AnimeText';
@@ -72,7 +73,10 @@ export function BathTime({ b, onEnd, player }: MinigameProps) {
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
-      onResponderGrant={(e) => touch(g, at(e), cfg)}
+      onResponderGrant={(e) => {
+        haptic('tap');
+        touch(g, at(e), cfg);
+      }}
       onResponderMove={(e) => touch(g, at(e), cfg)}
       onResponderRelease={() => touch(g, null, cfg)}
       onResponderTerminate={() => touch(g, null, cfg)}

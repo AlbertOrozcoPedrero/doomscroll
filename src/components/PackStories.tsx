@@ -11,7 +11,9 @@
  * the carousel closes up; with none left to take, the pack closes by itself.
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/runBalance';
 import { packKind, PACK_KINDS, packSize, picksLeft } from '../game/objectPack';
@@ -128,7 +130,10 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   };
   const step = (by: 1 | -1) => {
     const to = near(at, by);
-    if (to !== null && !busy.current && ready && left > 0) setAt(to);
+    if (to !== null && !busy.current && ready && left > 0) {
+      haptic('select');
+      setAt(to);
+    }
   };
   const after = near(at, 1) ?? near(at, -1);
   const off = left <= 0 || room < 1 || !!items[at].why || leaving;
@@ -199,8 +204,8 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
         );
       })}
       <View style={[StyleSheet.absoluteFill, { zIndex: 3 }]} {...pan.panHandlers}>
-        <Pressable style={[styles.side, { left: 0, width: '32%' }]} onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel={tr('The one before')} testID="story-back" />
-        <Pressable style={[styles.side, { right: 0, width: '68%' }]} onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={tr('The next one')} testID="story-next" />
+        <Pressable haptic={null} style={[styles.side, { left: 0, width: '32%' }]} onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel={tr('The one before')} testID="story-back" />
+        <Pressable haptic={null} style={[styles.side, { right: 0, width: '68%' }]} onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={tr('The next one')} testID="story-next" />
       </View>
 
       <View style={{ flex: 1, zIndex: 4 }} pointerEvents="box-none">

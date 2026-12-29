@@ -22,10 +22,11 @@
  * the app goes to the background or the menu unmounts, and resumes from the same spot. With Reduce
  * Motion on, the wall is shown still.
  */
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, GestureResponderEvent, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, GestureResponderEvent, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { Icon, ICON_COLOR } from './Icons';
 import { Pic } from './Pic';
 import WALL from '../../assets/menu/wall.json';
@@ -168,11 +169,7 @@ export function MenuWall({ paused = false, interactive = false }: { paused?: boo
       const id = ++heartId;
       setHearts((hs) => [...hs.slice(-(MAX_HEARTS - 1)), { id, left: hit.left, top: hit.top }]);
       setTimeout(() => setHearts((hs) => hs.filter((h) => h.id !== id)), HEART_MS);
-      try {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      } catch {
-        // no haptics here (web)
-      }
+      haptic('tap');
     },
     [W, H],
   );
@@ -202,7 +199,7 @@ export function MenuWall({ paused = false, interactive = false }: { paused?: boo
   }, [reveal]);
 
   return (
-    <Pressable style={StyleSheet.absoluteFill} onPress={interactive ? onTap : undefined} disabled={!interactive} pointerEvents={interactive ? 'auto' : 'none'} accessible={false} testID="menu-wall">
+    <Pressable haptic={null} style={StyleSheet.absoluteFill} onPress={interactive ? onTap : undefined} disabled={!interactive} pointerEvents={interactive ? 'auto' : 'none'} accessible={false} testID="menu-wall">
       {/* cards + scrim fade in together, once every tile has loaded */}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} testID="menu-wall-cards" pointerEvents="none">
         <WallLayer side={grid.side} W={W} H={H} translateY={translateY}>

@@ -3,13 +3,12 @@
  * the first good post you can like again. Every post has its own button: `was` says the lock was on the one before.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { Animated, Easing, StyleSheet } from 'react-native';
+import { haptic } from '../haptics';
 import Svg, { Path } from 'react-native-svg';
 import { INK } from './AnimeText';
 
 const SIZE = 19;
-const buzz = (style: Haptics.ImpactFeedbackStyle) => Platform.OS !== 'web' && Haptics.impactAsync(style).catch(() => {});
 
 export function LikeLock({ on, was, tries }: { on: boolean; was: boolean; tries: number }) {
   // (it stays a moment after it's over: it breaks)
@@ -23,12 +22,12 @@ export function LikeLock({ on, was, tries }: { on: boolean; was: boolean; tries:
       broken.setValue(0);
       if (was) return;
       snap.setValue(0);
-      Animated.timing(snap, { toValue: 1, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && buzz(Haptics.ImpactFeedbackStyle.Heavy));
+      Animated.timing(snap, { toValue: 1, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && haptic('heavy'));
       return;
     }
     if (!there) return;
     let alive = true;
-    buzz(Haptics.ImpactFeedbackStyle.Medium);
+    haptic('medium');
     Animated.timing(broken, { toValue: 1, duration: 620, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => alive && setThere(false));
     return () => {
       alive = false;
@@ -38,7 +37,7 @@ export function LikeLock({ on, was, tries }: { on: boolean; was: boolean; tries:
   useEffect(() => {
     if (tried.current === tries) return;
     tried.current = tries;
-    buzz(Haptics.ImpactFeedbackStyle.Light);
+    haptic('light');
     shake.setValue(0);
     Animated.timing(shake, { toValue: 1, duration: 380, easing: Easing.linear, useNativeDriver: true }).start();
   }, [tries, shake]);

@@ -5,7 +5,8 @@
  */
 import { FONT } from './AnimeText';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { TYPE_MAP } from '../game/content';
 import { BAD_KINDS, BAD_POSTS, BadKind, badOf, deckBySuit, FILTERS, isWild } from '../game/deck';
 import { DeckCard, Post, SaveData, TypeId } from '../game/types';

@@ -5,7 +5,8 @@
  * closes the old one and opens its own). One at a time: opening one closes the one that was open.
  */
 import { createContext, ReactNode, RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, GestureResponderEvent, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Animated, BackHandler, Easing, GestureResponderEvent, Modal, Platform, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Pressable } from './Pressable';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 import { createStore, StoreApi, useStore } from 'zustand';

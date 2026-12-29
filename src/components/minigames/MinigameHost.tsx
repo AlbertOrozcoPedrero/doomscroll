@@ -4,7 +4,8 @@
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { ComponentType, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../Pressable';
 import type { Balance } from '../../game/balance';
 import { MINIGAME_MAP } from '../../game/minigames';
 import { colors } from '../../theme';

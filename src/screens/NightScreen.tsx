@@ -1,10 +1,10 @@
 import { FONT } from '../components/AnimeText';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { NightOptions } from '../components/NightOptions';
-import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
@@ -31,7 +31,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { PackModal } from '../components/PackModal';
 import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
-import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
+import { createNightStore, Fx, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
@@ -101,20 +101,6 @@ const FLY_W = 26;
  */
 type Flight = { kind: 'save'; slot: number } | { kind: 'back'; post: Post };
 
-const haptic = (fn: () => Promise<void>) => {
-  if (Platform.OS === 'web') return;
-  fn().catch(() => {});
-};
-const HAPTIC: Record<HapticKind, () => Promise<void>> = {
-  select: () => Haptics.selectionAsync(),
-  light: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
-  medium: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
-  heavy: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
-  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-  warning: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
-  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
-};
-
 /**
  * The night: renders from the night store and calls its actions. All rules live in the store
  * and the engine; this file only owns layout, the swipe pager (native-driven animation) and side
@@ -156,7 +142,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       useFriendPulse.getState().fire(e.id);
       payIn(e.amount, at >= 0 ? barSpot('friend', at) : null, setSealsAway);
     } else if (e.type === 'levels') playFx({ kind: 'levels', before: e.before, after: e.after });
-    else haptic(HAPTIC[e.kind]);
+    else haptic(e.kind);
   };
 
   const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), editSave: (fn) => run().apply(fn) }, intro ? undefined : { phase: 'playing' }));
@@ -246,6 +232,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     const { open, can } = barNow.current;
     if (up ? !open : open || !can) return false;
     setBarOpen(!up);
+    haptic('tap');
     return true;
   };
   /** whose swipe the finger is on, from its first move until it lifts: the feed's, or the bar's ('done': it opened or closed it) */
@@ -364,7 +351,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           swipeOf.current = null;
           if (sideways.current) {
             sideways.current = false;
-            if (Math.abs(g.dx) > W * 0.18 || Math.abs(g.vx) > 0.5) A().look(g.dx < 0 ? 'left' : 'right');
+            if (Math.abs(g.dx) > W * 0.18 || Math.abs(g.vx) > 0.5) {
+              haptic('tap');
+              A().look(g.dx < 0 ? 'left' : 'right');
+            }
             return;
           }
           if (whose === 'bar' || whose === 'done') {
@@ -866,7 +856,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         screenW={W}
         bottom={insets.bottom}
         artOf={artOf}
-        onHaptic={(k) => haptic(HAPTIC[k])}
+        onHaptic={haptic}
         // its girl is there while it counts, and cheers from half tonight's target on (all of it: her jackpot look)
         girlFor={(h, total) => {
           const n = A().night;

@@ -18,6 +18,7 @@
 import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
 import { BASE } from '../game/balance';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { friendHandle, friendIn, friendText, grownAt, HandFacts, friendOf } from '../game/friends';
@@ -390,6 +391,13 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
   const step = size + gap;
   const over = drag && zoneAt(drag.from, drag.dx, drag.dy);
   const target = drag && !over ? dragTarget(drag.from, drag.dx, ids.length, step) : null;
+  // (it vibrates at each new place, and as it goes over a zone)
+  const spot = drag ? (over ?? target) : null;
+  const spotWas = useRef(spot);
+  useEffect(() => {
+    if (spot !== null && spotWas.current !== null && spot !== spotWas.current) haptic('over');
+    spotWas.current = spot;
+  }, [spot]);
   // where each one goes while one is dragged (they stay in their order on screen and slide there)
   const order = drag && target !== null ? moved(ids.map((_, i) => i), drag.from, target) : ids.map((_, i) => i);
   const round = kind === 'friend';
@@ -421,6 +429,7 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
             shift={dragging ? { x: drag!.dx, y: droppable ? Math.max(0, drag!.dy) : 0 } : { x: 0, y: 0 }}
             offset={dragging ? 0 : (order.indexOf(i) - i) * step}
             lifted={dragging}
+            movable={!!onMove || droppable}
             onTap={(a) => onTap(i, a)}
             onDrag={(dx, dy, at) => {
               if (!onMove && !droppable) return;
@@ -474,6 +483,8 @@ function Item(p: {
   index: number;
   step: number;
   lifted: boolean;
+  /** dragging it does something */
+  movable: boolean;
   /** on its way to the enlarged bar, or back */
   grow?: Grow;
   /** where it is (for its tooltip to point at) */
@@ -499,7 +510,10 @@ function Item(p: {
   }, [p.index, p.offset, p.shift.x, p.shift.y, p.lifted, p.step, at]); // eslint-disable-line react-hooks/exhaustive-deps
   const held = useHeldPic({ id: p.id, lifted: p.lifted && p.shift.y > p.size * OUT_OF_BAR, size: p.size, box: { width: p.size, height: p.size } });
   const ref = useRef<ViewRef>(null);
-  const tap = () => tapAnchor(ref, (a) => cb.current.onTap(a));
+  const tap = () => {
+    haptic('tap');
+    tapAnchor(ref, (a) => cb.current.onTap(a));
+  };
   const moving = useRef(false);
   const pan = useRef(
     PanResponder.create({
@@ -512,12 +526,15 @@ function Item(p: {
       },
       onPanResponderMove: (_e, g) => {
         if (!moving.current && Math.abs(g.dx) <= TAP_SLOP && Math.abs(g.dy) <= TAP_SLOP) return;
+        if (!moving.current && cb.current.movable) haptic('lift');
         moving.current = true;
         cb.current.onDrag(g.dx, g.dy, { x: g.moveX, y: g.moveY });
       },
       onPanResponderRelease: (_e, g) => {
-        if (moving.current) cb.current.onDrop(g.dx, g.dy, { x: g.moveX, y: g.moveY });
-        else tap();
+        if (moving.current) {
+          if (cb.current.movable) haptic('drop');
+          cb.current.onDrop(g.dx, g.dy, { x: g.moveX, y: g.moveY });
+        } else tap();
         moving.current = false;
       },
       onPanResponderTerminate: () => {

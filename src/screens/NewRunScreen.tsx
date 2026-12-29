@@ -4,7 +4,8 @@
  * ability (abilities.ts), said under the roster. A star on whoever you've won a run as.
  */
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INK, OutlinedText } from '../components/AnimeText';
 import { RichText } from '../components/Chips';

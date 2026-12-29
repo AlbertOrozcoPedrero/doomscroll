@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '../haptics';
 import { Feed, PLAYABLE } from '../game/characters';
 import { Chibi, ChibiShadow } from './Character';
 import { CHIBI, ChibiMood } from './characterArt.generated';
@@ -43,7 +43,7 @@ function useStruggle(on: boolean) {
     const tug = (k: number) => {
       const to = (TUGS[k] ?? 0) * side;
       Animated.timing(pull, { toValue: to, duration: TUG_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-      if (to && Platform.OS !== 'web') Haptics.impactAsync(Math.abs(to) >= 0.9 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      if (to) haptic(Math.abs(to) >= 0.9 ? 'heavy' : 'light');
       if (k < TUGS.length) next = setTimeout(() => tug(k + 1), TUG_MS);
       else {
         // (the next fit starts to the other side, and never quite on time)
@@ -146,7 +146,10 @@ function Sticker({ id, height, all, to, onTop, onHold, onOver }: { id: string; h
         latest.current.onOver(from.x + g.dx);
       },
       onPanResponderRelease: () => {
-        if (!holding.current) setMood((m) => pick(TAP_MOODS.filter((x) => x !== m)));
+        if (!holding.current) {
+          haptic('tap');
+          setMood((m) => pick(TAP_MOODS.filter((x) => x !== m)));
+        }
         drop();
       },
       onPanResponderTerminate: drop,

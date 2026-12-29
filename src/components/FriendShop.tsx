@@ -12,8 +12,9 @@
  *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere
  */
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { Animated, Easing, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/runBalance';
@@ -410,9 +411,6 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       red = on;
       setPast(on);
     };
-    const buzz = (how: Haptics.ImpactFeedbackStyle) => {
-      if (Platform.OS !== 'web') Haptics.impactAsync(how).catch(() => {});
-    };
     const back = () => {
       turn(false);
       Animated.spring(pull, { toValue: 0, speed: 20, bounciness: 4, useNativeDriver: false }).start();
@@ -425,12 +423,12 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         pull.setValue(at(g.dy));
         const now = latest.current.canNewSet && at(g.dy) >= PULL_MARK;
         if (now === red) return;
-        buzz(now ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+        haptic(now ? 'medium' : 'light');
         turn(now);
       },
       onPanResponderRelease: (_, g) => {
         if (latest.current.canNewSet && at(g.dy) >= PULL_MARK) {
-          buzz(Haptics.ImpactFeedbackStyle.Medium);
+          haptic('medium');
           latest.current.refresh();
         }
         back();

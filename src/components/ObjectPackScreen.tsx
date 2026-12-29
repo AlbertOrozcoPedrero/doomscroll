@@ -26,7 +26,9 @@
  */
 import { FONT } from './AnimeText';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import type { SkImage } from '@shopify/react-native-skia';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -233,6 +235,13 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   };
   // the object in your hand (the pack's, or one of yours), and whether it's over the posts
   const [held, setHeld] = useState<{ own: boolean; i: number; over: boolean } | null>(null);
+  // (it vibrates as it goes over the posts, and out of them)
+  const over = held?.over ?? false;
+  const wasOver = useRef(false);
+  useEffect(() => {
+    if (held && over !== wasOver.current) haptic('over');
+    wasOver.current = over;
+  }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
   // why the last one let go couldn't be used there
   const [cant, setCant] = useState<string | null>(null);
   // the one being used leaves the fan at once

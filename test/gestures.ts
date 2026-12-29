@@ -19,6 +19,11 @@ export async function hold(el: El, dx: number, dy: number) {
   await fireEvent(el, 'responderMove', at(100 + dx, 100 + dy, 2));
 }
 
+/** One held, moved (dx, dy) further, still held */
+export async function moveOn(el: El, dx: number, dy: number) {
+  await fireEvent(el, 'responderMove', at(100 + dx, 100 + dy, 2.5));
+}
+
 /** One held, let go there */
 export async function letGo(el: El, dx: number, dy: number) {
   await fireEvent(el, 'responderRelease', at(100 + dx, 100 + dy, 3));

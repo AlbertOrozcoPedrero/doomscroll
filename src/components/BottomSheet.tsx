@@ -1,5 +1,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { haptic } from '../haptics';
+import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { S } from './Sticker';
 import { PopoverLayer } from './Popover';
@@ -64,6 +66,7 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
 
   const close = () => {
     if (closing) return;
+    haptic('tap');
     setClosing(true);
     Animated.timing(y, { toValue: sheetH.current + 40, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(({ finished }) => {
       if (!finished) return;
