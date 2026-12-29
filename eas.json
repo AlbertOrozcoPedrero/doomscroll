@@ -27,7 +27,7 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "CHANGEME_APP_STORE_CONNECT_APP_ID"
+        "ascAppId": "6853826650"
       },
       "android": {
         "serviceAccountKeyPath": "./secrets/google-play-service-account.json",

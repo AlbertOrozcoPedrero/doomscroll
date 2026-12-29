@@ -17,8 +17,8 @@ import { TRYING } from '../trying';
 import { getLang, tr } from '../i18n';
 import { changeLang } from '../i18n/prefs';
 
-// CHANGEME: public URL of store/privacy-policy.md
-export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
+/** store/privacy-policy.md, published (scripts/privacy-page.ts says how) */
+export const PRIVACY_URL = 'https://doomscroll-sillytoast.expo.app';
 
 const FEED_LOOK: Record<Feed, { label: string; faces: string[] }> = {
   girls: { label: tr('Girls'), faces: ['freya', 'hana', 'mei'] },

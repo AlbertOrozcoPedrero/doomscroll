@@ -2,6 +2,10 @@
  * The privacy policy as a web page: store/privacy-policy.md → dist/privacy/index.html (publishes nothing).
  *
  *   npx tsx scripts/privacy-page.ts
+ *
+ * To publish it (after every change of the policy), always with EXPO_NO_DOTENV, or everything in .env goes up with it:
+ *
+ *   EXPO_NO_DOTENV=1 npx eas-cli deploy --prod --export-dir dist/privacy
  */
 import fs from 'fs';
 

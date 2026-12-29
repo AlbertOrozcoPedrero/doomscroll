@@ -1,54 +1,118 @@
 # App Store Connect metadata (copy and paste)
 
-> Check that the name is still free in App Store Connect before you start. Names are unique on the store. Fallbacks: **Doom Scroll: Night Feed**, **Just One More Post**, **Scroll Till You Sleep**.
+> The name is reserved in App Store Connect (2026-12-29): "Doom Scroll" alone was already another app's. Under the icon the game is still called Doom Scroll.
 
 | Field | Value | Limit |
 |---|---|---|
-| **App name** | Doom Scroll | 30 |
-| **Subtitle** | Scroll, like, sleep. Repeat. | 30 |
-| **Primary category** | Games → Casual | |
-| **Secondary category** | Games → Simulation | |
-| **Price** | Free | |
-| **Bundle ID** | the one you set in `app.json` (`ios.bundleIdentifier`) | |
+| **App name** | Doom Scroll: Just One More | 30 |
+| **Subtitle** | see the texts below | 30 |
+| **Primary category** | Games → Card (the nearest to Balatro's kind of game) | |
+| **Secondary category** | Games → Strategy | |
+| **Price** | Free, with one in-app purchase | |
+| **Languages** | English (main), Spanish (Spain) | |
+| **Bundle ID** | `com.sillytoast.doomscroll` | |
 | **SKU** | doomscroll-ios-001 | |
 
-## Promotional text (170)
-It’s 11 PM. Your battery is at 100%. How much dopamine can you farm before you fall asleep or your phone dies?
+## Texts in English
 
-## Description (4000)
-It's 11 PM. You're in bed. Just one more post…
+**Subtitle (30):** Beat the feed, like by like
 
-Doom Scroll is a cosy, satirical idle game about the feed we can't put down. Scroll an endless feed of fake posts and farm as much dopamine as you can before the night ends.
+**Promotional text (170):** Your feed is your deck. Like the right five posts, call in your friends, bend the algorithm and beat 24 targets. Just one more post…
+
+**Keywords (100):** roguelike,deckbuilder,anime,swipe,feed,likes,cards,strategy,combo,offline,run,social,satire
+
+**Description (4000):**
+
+Just one more post…
+
+Doom Scroll is a roguelike about the feed you can't put down. Scroll, like the right posts, and turn a bad habit into a ridiculous score.
 
 HOW IT WORKS
-• Scroll: one swipe, one post. Every post gives you dopamine just for looking, unless it's doom news, an ad or (ugh) your ex.
-• Like: collect a post's bonus and trigger combos. Likes are limited each night, so pick wisely.
-• Report & Follow: see less of what drains you and more of the channels you love. Train your own algorithm.
-• Save for later: keep a combo post and fire it when the moment is right.
-• Battery: every post drains your phone. Videos drain it faster.
-• Sleepiness: ASMR makes you drowsy and drama keeps you awake. Fall asleep for a Sweet Dreams bonus.
+• Scroll: every post you see gives you Dopamine.
+• Like: five likes make a hit. Match their categories for a Double Double, a Triple Double or the mighty Penta.
+• Beat the target before you run out of likes, or the run is over.
+• Spend your clout in the shop: new friends, objects, vouchers and packs.
 
-THE NIGHT ENDS WHEN YOUR PHONE DIES OR YOU FALL ASLEEP.
+BREAK THE ALGORITHM
+• 80 friends, each with their own trick. Find the ones that work together and watch the numbers climb.
+• 39 objects that change your posts: filters, hashtags, rarities, or a quiet delete.
+• 11 bosses with rules made to ruin your plan.
+• 8 rounds, 24 targets, and a different feed every run.
 
-Wake up, spend your dopamine on upgrades (bigger battery, more likes, late-night coffee, an algorithm hack for viral posts) and go back to bed.
+PICK WHO YOU ARE
+• 32 anime characters in 16 pairs. Each pair has its own ability and its own way to play.
+• Win a run as someone to earn their star.
+• More than 500 illustrations to find in the feed and see again in the gallery.
 
-FEATURES
-• Endless procedural feed with 12 kinds of content
-• Rare and viral posts worth 2× and 5× rewards
-• Tolerance system: binge one thing and it stops hitting
-• Short sessions, perfect for… well, bedtime
-• No ads, no accounts, no tracking
+FAIR AND SIMPLE
+• Free: the whole game, with 8 characters.
+• Premium: one payment, for good. It unlocks the other 24 characters.
+• No ads. No energy. No subscriptions.
+• Play offline.
+• In English and Spanish.
 
-All posts are fictional. No real social network was harmed.
+Every post, account and message is made up. No real feeds were harmed.
 
-## Keywords (100, comma-separated, no spaces)
-scroll,feed,idle,clicker,dopamine,social,satire,casual,sleep,swipe,likes,simulator,meme,night
+## Texts in Spanish (Spain)
+
+**Subtitle (30):** Gánale al feed, like a like
+
+**Promotional text (170):** Tu feed es tu mazo. Dale like a los cinco posts buenos, llama a tus amigos, dobla el algoritmo y supera 24 objetivos. Solo un post más…
+
+**Keywords (100):** roguelike,mazo,anime,feed,likes,cartas,estrategia,combo,sin conexion,partida,redes,satira
+
+**Description (4000):**
+
+Solo un post más…
+
+Doom Scroll es un roguelike sobre el feed que no puedes soltar. Desliza, dale like a los posts buenos y convierte una mala costumbre en una puntuación ridícula.
+
+CÓMO FUNCIONA
+• Desliza: cada post que ves te da Dopamina.
+• Dale like: cinco likes hacen un hit. Junta categorías para un Double Double, un Triple Double o el gran Penta.
+• Supera el objetivo antes de quedarte sin likes, o se acaba la partida.
+• Gasta tu fama en la tienda: amigos, objetos, vales y sobres.
+
+ROMPE EL ALGORITMO
+• 80 amigos, cada uno con su truco. Encuentra los que funcionan juntos y mira cómo suben los números.
+• 39 objetos que cambian tus posts: filtros, hashtags, rarezas o un borrado discreto.
+• 11 jefes con reglas pensadas para fastidiarte el plan.
+• 8 rondas, 24 objetivos y un feed distinto en cada partida.
+
+ELIGE QUIÉN ERES
+• 32 personajes anime en 16 parejas. Cada pareja tiene su habilidad y su forma de jugar.
+• Gana una partida con alguien para conseguir su estrella.
+• Más de 500 ilustraciones que encontrar en el feed y volver a ver en la galería.
+
+JUSTO Y SENCILLO
+• Gratis: el juego entero, con 8 personajes.
+• Premium: un solo pago, para siempre. Desbloquea los otros 24 personajes.
+• Sin anuncios. Sin energía. Sin suscripciones.
+• Se juega sin conexión.
+• En español y en inglés.
+
+Todos los posts, cuentas y mensajes son inventados. Ningún feed real ha sufrido daños.
+
+## The purchase (App Store Connect → In-App Purchases)
+
+| Field | Value | Limit |
+|---|---|---|
+| **Type** | Non-consumable | |
+| **Product ID** | `premium` (it can't be changed or used again) | |
+| **Reference name** | Premium | |
+| **Price** | $4.99 | |
+| **Name** | Premium / Premium | 30 |
+| **Description, English** | 24 more characters, for good | 45 |
+| **Description, Spanish** | 24 personajes más, para siempre | 45 |
+| **Review screenshot** | New run with a locked character and Get Premium | |
+
+The first purchase is sent for review **together with the app's version**.
 
 ## Support URL
-CHANGEME, a simple page or GitHub repo with a contact email
+https://doomscroll-sillytoast.expo.app (it has the contact email)
 
 ## Privacy Policy URL
-CHANGEME, host `store/privacy-policy.md` publicly (GitHub Pages, Notion public page, Google Sites…) and also set the URL in `src/screens/HomeScreen.tsx` → `PRIVACY_URL`
+https://doomscroll-sillytoast.expo.app
 
 ## App Privacy ("nutrition label")
 Answer **"Yes, we collect data from this app"**, none of it used for tracking (no longer "Data Not Collected": the gallery's votes carry a scrambled phone id):
@@ -61,28 +125,30 @@ The purchase (`expo-iap`) goes straight to Apple or Google, and the iCloud copy 
 Google Play's Data safety form: the same three (Device or other IDs, App interactions, Other user-generated content), encrypted in transit, not shared. Read each form's definitions when filling it in, above all "linked to the user".
 
 ## Age rating questionnaire (suggested answers)
-Answer the questionnaire honestly. These suggestions match the current build:
-- User-generated content / social networking / messaging: **No.** All content is generated offline by the game. There are no other users.
+Read each question as it is: Apple changes them. For this build:
+- User-generated content, messaging, social networking: **No.** Players' feedback only reaches us, and nobody sees another player's votes, only the totals.
 - Unrestricted web access: **No**
-- Gambling / simulated gambling: **No** (there are no wagers or chance-based purchases)
-- Profanity / crude humor: **Infrequent/Mild** (meme-style jokes)
-- Mature/suggestive themes: **None**
-- Contests, loot boxes, in-app purchases: **No**
+- Mature or suggestive themes: **Yes, infrequent** at least: flirty anime characters, no nudity. Look at the gallery with Apple's definition in hand; if it feels like "frequent", say so (that gives 16+).
+- Sexual content or nudity: **No**
+- Profanity or crude humour: **Infrequent**
+- Alcohol, tobacco or drugs: check the pictures and captions before saying No
+- Gambling, simulated gambling: **No**
+- Loot boxes: **No** paid ones: packs are random, but bought only with clout, which can't be bought with money.
+- In-app purchases aren't part of the rating.
 
-Expected result: a low age rating (4+ or 9+). Apple decides the final value.
+Apple works out the rating. Answering too low is a reason to be turned down.
 
 ## Export compliance
 `ITSAppUsesNonExemptEncryption = false` is already set in `app.json`, so App Store Connect won't ask about encryption.
 
 ## Screenshots
-`store/screenshots/` holds iPhone 6.9" screenshots (1320 × 2868), which is the required size. Upload them in this order:
-1. store-1-pickup.png (picking up the phone in bed)
-2. store-2-combo.png (rare post, like and combo)
-3. store-3-feed.png
-4. store-4-shop.png (feed tuning)
-5. store-5-asleep.png (falling asleep)
+**All five in `store/screenshots/` are from the old game: don't upload them.** New ones to make, iPhone 6.9" (1320 × 2868), in English and Spanish: a hit scoring, the shop, New run with a character, a boss, the gallery.
 
 `supportsTablet` is `false`, so you **don't** need iPad screenshots.
 
 ## App Review notes
-> Single-player offline game. No login required. All posts in the feed are fictional and procedurally generated on the device. The only data sent is optional: likes and dislikes of the gallery's pictures, with a scrambled device id, and feedback written in Settings.
+> Single-player game, playable offline. No login. Every post, account and message in the feed is fictional.
+>
+> In-app purchase: one non-consumable, "premium", unlocks 24 more playable characters. To find it: New run → tap a character with a lock → Get Premium. Also in Settings → Premium, with Restore purchases under it.
+>
+> Data sent to our server, only if the player chooses to: likes and dislikes of the gallery's pictures, with a scrambled device id so each phone votes once, and feedback written in Settings. Random packs are bought only with the game's own currency, which can't be bought.
