@@ -29,6 +29,10 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'mirando mi técnica. tú estabas mirando otra cosa',
     'me dijo «no te pases conmigo». me pasé',
     'muerta. decidle a mi shaker que lo quería',
+    'gimnasio vacío, luces verdes, kettlebell. noche perfecta',
+    'gym al aire libre al amanecer. la barra me echaba de menos',
+    'mirando mi técnica. tú estabas mirando otra cosa',
+    'me dijo «no te pases conmigo». me pasé',
   ],
   kaede: [
     'algún día VOY a hacer un mate. hoy no ha sido ese día. revancha',
@@ -55,6 +59,11 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'HEMOS GANADO. y además estoy pegajosa',
     'listos. ya. no parpadees',
     '21-0 es un resultado normal. pregunta a quien quieras',
+    'arena en los pies, balón en su cara. punto de partido 🏐',
+    'va un ace. espero que hayas traído otra raqueta',
+    'ese balón NO ha tocado el suelo. mirad la repetición',
+    'bola rápida. si has parpadeado, te la has perdido',
+    'HEMOS GANADO. y además estoy pegajosa',
   ],
   nia: [
     'te lo juro, desde la playa esta ola era más pequeña',
@@ -101,6 +110,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'si ya estabas en remojo. relájate',
     'perdí el sendero. encontré luciérnagas',
     'fíate de mí, es totalmente seguro. casi',
+    'si ya estabas en remojo. relájate',
   ],
   rin: [
     'la ciudad se despierta. yo ya estaba aquí',
@@ -126,6 +136,14 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'la gravedad es una sugerencia',
     'lo mejor de entrenar es el después',
     'encontré un sitio tranquilo. me quedé una hora',
+    'mi clase de taichí. hacen lo que pueden.',
+    'el lago a las 6. nadie más en pie. perfecto',
+    'fin de la clase. ellos no están bien. yo sí 🍵',
+    'cara tranquila. pies rápidos.',
+    'siéntate. respira. no mires el móvil (digo yo, desde el móvil)',
+    'el muro era alto. yo más',
+    'la gravedad es una sugerencia',
+    'lo mejor de entrenar es el después',
   ],
   // pets
   hana: [

@@ -54,6 +54,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'he said "go easy on me." i did not',
     // 24 flat on the mat after a workout
     'dead. tell my shaker i loved it',
+    // 25 kettlebell swing up close, smirk, neon gym
+    'empty gym, green lights, kettlebell. perfect night',
+    // 26 pull-up seen from above the bar, park at sunrise
+    'outdoor gym at sunrise. the pull-up bar missed me',
+    // 27 mirror form check, wink, one-arm row
+    'checking my form. you were checking something else',
+    // 28 arm-wrestling a bodybuilder
+    'he said "go easy on me." i did not',
   ],
   kaede: [
     // 1 basketball dunk attempt
@@ -104,6 +112,16 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'set. go. don\'t blink',
     // 24 ping-pong stare-down
     '21-0 is a normal score. ask anyone',
+    // 25 beach volleyball spike from the other side of the net, the ball coming at you
+    'sand in my shoes, ball in their face. game point 🏐',
+    // 26 night match point, bouncing the ball before her serve
+    'ace incoming. hope you brought a second racket',
+    // 27 volleyball dig dive
+    'that ball did NOT touch the floor. check the replay',
+    // 28 pitcher wind-up at dusk
+    'fastball. you blinked, you missed it',
+    // 29 cooler shower after a win
+    'WE WON. also i am sticky',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -194,6 +212,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'lost the trail. found fireflies',
     // 44 rope bridge over a jungle gorge, pretending to be brave
     'trust me, it\'s totally safe. mostly',
+    // 45 splashing you from her kayak, wink, tongue out
+    'you\'re wet anyway. relax',
   ],
   rin: [
     // 1 rooftop yoga at sunrise
@@ -242,6 +262,22 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'the best part of training is after',
     // 23 balance pose over rice terraces
     'found a quiet spot. stayed an hour',
+    // 24 tai chi, old men copying badly
+    'my tai chi class. they are trying their best.',
+    // 25 rowing a scull towards you on a misty lake
+    '6 a.m. lake. nobody else awake. perfect',
+    // 26 tea among exhausted students in the dojo
+    'class is over. they are not okay. i am fine 🍵',
+    // 27 spinning kick into a pad
+    'calm face. fast feet.',
+    // 28 lotus, one eye open, peeking at her phone
+    'sit. breathe. do not check your phone (says me, on my phone)',
+    // 29 on top of a parkour wall at dusk
+    'the wall was tall. i was taller',
+    // 30 leaping between boulders on a forest trail
+    'gravity is a suggestion',
+    // 31 whisking matcha after training
+    'the best part of training is after',
   ],
   // pets
   hana: [
