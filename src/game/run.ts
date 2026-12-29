@@ -9,6 +9,7 @@ import { SUITS } from './deck';
 import { buyCategoryPerk, categoryLevel } from './economy';
 import { pick, randInt, rngFor } from './rng';
 import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
+import { tr } from '../i18n';
 
 export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 
@@ -53,8 +54,8 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
     return { kind: 'clout', amount: clout };
   }
   const buffs: NightBuff[] = [
-    { source: '⏭ Skip bonus', type: pick(rng, SUITS), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
-    { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
+    { source: tr('⏭ Skip bonus'), type: pick(rng, SUITS), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
+    { source: tr('⏭ Skip bonus'), likes: b.skip.buffLikes },
   ];
   return { kind: 'buff', buff: pick(rng, buffs) };
 }
@@ -63,7 +64,7 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
-  if (b.likes) parts.push(`+${b.likes * BASE.hand.size} likes`);
+  if (b.likes) parts.push(tr`+${b.likes * BASE.hand.size} likes`);
   return parts.join(', ');
 }
 

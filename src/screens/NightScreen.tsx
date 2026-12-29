@@ -42,6 +42,7 @@ import { OBJECT_MAP, objectSellValue } from '../game/objects';
 import { runUseWhy } from '../game/objectUse';
 import { GradientButton } from '../components/FriendShop';
 import { hitGirl } from '../game/hitGirl';
+import { tr } from '../i18n';
 
 /** using an object plays its change over the post (no animation in tests) */
 const REVEAL = process.env.NODE_ENV !== 'test';
@@ -62,7 +63,7 @@ interface Props {
 }
 
 /** Said when you fall asleep */
-const ASLEEP_QUIPS = ['You drifted off mid-scroll. The phone landed on your face. Worth it.', 'Out like a light. The algorithm will miss you.', 'Sleep won. For now.'];
+const ASLEEP_QUIPS = [tr('You drifted off mid-scroll. The phone landed on your face. Worth it.'), tr('Out like a light. The algorithm will miss you.'), tr('Sleep won. For now.')];
 
 /** a swipe this long opens or closes your enlarged bar */
 const BAR_SWIPE = 40;
@@ -905,9 +906,9 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       />
       <ConfirmModal
         visible={overlay === 'exitAsk'}
-        title="Leave now?"
-        message="Your progress on this target is lost. Your run is saved: Continue from the main menu restarts this target."
-        confirmLabel="Leave"
+        title={tr('Leave now?')}
+        message={tr('Your progress on this target is lost. Your run is saved: Continue from the main menu restarts this target.')}
+        confirmLabel={tr('Leave')}
         destructive
         onCancel={() => {
           A().close();
@@ -940,11 +941,11 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
 
       {phase === 'end' && night.ended && !runOver && (
         <View style={styles.endOverlay} testID="night-end">
-          <Text style={styles.endTitle}>You fell asleep</Text>
+          <Text style={styles.endTitle}>{tr('You fell asleep')}</Text>
           <Text style={styles.endQuip}>{ASLEEP_QUIPS[Math.floor(quip * ASLEEP_QUIPS.length)]}</Text>
           {/* on: full width at the bottom, in the "go on" gradient, where every screen's next step is */}
-          <GradientButton onPress={() => onFinish(A().finish())} style={[styles.wakeBtn, { bottom: insets.bottom + 12 }]} testID="wake-button" label="Wake up">
-            <Text style={styles.wakeText}>Wake up</Text>
+          <GradientButton onPress={() => onFinish(A().finish())} style={[styles.wakeBtn, { bottom: insets.bottom + 12 }]} testID="wake-button" label={tr('Wake up')}>
+            <Text style={styles.wakeText}>{tr('Wake up')}</Text>
           </GradientButton>
         </View>
       )}

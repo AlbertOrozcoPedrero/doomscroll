@@ -22,6 +22,7 @@ import { CHARACTER_MAP } from '../game/characters';
 import { TYPE_MAP, TYPES } from '../game/content';
 import { TypeId } from '../game/types';
 import { useHardwareBack } from '../components/useHardwareBack';
+import { tr } from '../i18n';
 
 export interface GalleryGirl {
   id: string;
@@ -59,7 +60,7 @@ export function galleryGroups(): GalleryGroup[] {
       .filter((g) => g.pics.length);
     const theirs = new Set(girls.flatMap((g) => g.pics));
     const other = pics.filter((p) => !theirs.has(p));
-    if (other.length) girls.push({ id: `other-${t.id}`, name: 'Other', pics: other });
+    if (other.length) girls.push({ id: `other-${t.id}`, name: tr('Other'), pics: other });
     out.push({ type: t.id, girls: girls.flatMap(withBoy) });
   }
   const bad: GalleryGirl[] = BAD_KINDS.map((k) => {
@@ -90,9 +91,9 @@ export function GalleryScreen({ onBack }: { onBack: () => void }) {
   return (
     <View style={StyleSheet.absoluteFill} testID="gallery-screen">
       <Backdrop />
-      <ScreenHeader title="Gallery" onBack={onBack} backTestID="gallery-back" />
+      <ScreenHeader title={tr('Gallery')} onBack={onBack} backTestID="gallery-back" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow} contentContainerStyle={styles.chips}>
-        <StickerChip label="All" on={!type} onPress={() => setType(null)} testID="gallery-type-all" />
+        <StickerChip label={tr('All')} on={!type} onPress={() => setType(null)} testID="gallery-type-all" />
         {all.map((g) => (
           <StickerChip key={g.type} label={TYPE_MAP[g.type].label} color={typeColors(g.type)[1]} icon={<TypeIcon type={g.type} size={16} strokeWidth={2.2} />} on={type === g.type} onPress={() => setType(type === g.type ? null : g.type)} testID={`gallery-type-${g.type}`} />
         ))}
@@ -170,7 +171,7 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
         <Chibi id={girl.id} mood="hello" height={CHIBI_H} style={styles.bannerChibi} shadow={false} />
         <View style={{ flex: 1 }}>
           <OutlinedText style={styles.name} stroke={3}>{girl.name}</OutlinedText>
-          <Text style={styles.sub}>{[girl.handle ? `@${girl.handle}` : girl.role, `${n} ${n === 1 ? 'picture' : 'pictures'}`].filter(Boolean).join(' · ')}</Text>
+          <Text style={styles.sub}>{[girl.handle ? `@${girl.handle}` : girl.role, n === 1 ? tr`${n} picture` : tr`${n} pictures`].filter(Boolean).join(' · ')}</Text>
         </View>
       </View>
       <View style={{ flex: 1 }} onLayout={(e) => setArea(e.nativeEvent.layout)}>
@@ -184,7 +185,7 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
           contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + 28 }]}
         >
           {girl.pics.map((pic, i) => (
-            <Pressable key={i} onPress={() => show(i)} onLayout={(e) => (cells.current[i] = e.nativeEvent.layout)} style={i === open && { opacity: 0 }} accessibilityRole="imagebutton" accessibilityLabel={`${girl.name}, picture ${i + 1}`} testID={`gallery-pic-${girl.id}-${i}`}>
+            <Pressable key={i} onPress={() => show(i)} onLayout={(e) => (cells.current[i] = e.nativeEvent.layout)} style={i === open && { opacity: 0 }} accessibilityRole="imagebutton" accessibilityLabel={tr`${girl.name}, picture ${i + 1}`} testID={`gallery-pic-${girl.id}-${i}`}>
               <Pic source={pic} style={{ width: cell, height: Math.round(cell * 1.4), borderRadius: 12, borderWidth: 2.5, borderColor: '#fff', backgroundColor: S.dark }} />
             </Pressable>
           ))}
@@ -192,14 +193,14 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
 
         {/* one picture, big, in the list's place (it grows out of its own place there, and goes back into it): tap the left / right side for the previous / next one */}
         {open !== null && (
-          <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'} accessibilityLabel={`${girl.name}, picture ${open + 1}`} testID="gallery-viewer">
+          <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'} accessibilityLabel={tr`${girl.name}, picture ${open + 1}`} testID="gallery-viewer">
             {area && (
               <Animated.View style={[styles.flying, between(grow, spot, bigBox(girl.pics[open], area, insets.bottom))]}>
                 <Pic source={girl.pics[open]} style={{ width: '100%', height: '100%' }} />
               </Animated.View>
             )}
-            <Pressable style={[styles.side, { left: 0 }]} onPress={() => setOpen((open - 1 + n) % n)} accessibilityLabel="Previous picture" testID="gallery-prev" />
-            <Pressable style={[styles.side, { right: 0 }]} onPress={() => setOpen((open + 1) % n)} accessibilityLabel="Next picture" testID="gallery-next" />
+            <Pressable style={[styles.side, { left: 0 }]} onPress={() => setOpen((open - 1 + n) % n)} accessibilityLabel={tr('Previous picture')} testID="gallery-prev" />
+            <Pressable style={[styles.side, { right: 0 }]} onPress={() => setOpen((open + 1) % n)} accessibilityLabel={tr('Next picture')} testID="gallery-next" />
           </View>
         )}
       </View>

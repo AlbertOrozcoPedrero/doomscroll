@@ -3,6 +3,7 @@ import { Clout, Glyph } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind, packTier } from '../game/shop';
+import { tr } from '../i18n';
 
 /**
  * A booster-pack look. Everything about the pack is implicit in the design:
@@ -12,8 +13,8 @@ import { PackDef, PackKind, packTier } from '../game/shop';
  */
 
 export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
-  phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Account' },
-  category: { from: '#4fe39a', to: '#11806a', label: 'Boost' },
+  phone: { from: '#55b6ff', to: '#2b3a9e', label: tr('Account') },
+  category: { from: '#4fe39a', to: '#11806a', label: tr('Boost') },
 };
 
 /** Tier aura: silver for big packs, gold when you keep 2. Also tints the opening animation. */
@@ -225,7 +226,7 @@ export function PackArt({ def, price, state, width, onPress, testID, bare, piece
         // (in its own wider box: on web a one-line text is clamped to its parent's width)
         <View style={[styles.pickWrap, { top: height + 4, left: -SPILL, width: width + 2 * SPILL }]} pointerEvents="none">
           <Text style={[styles.pick, opened && { opacity: 0.4 }]} numberOfLines={1} testID={`${testID}-pick`}>
-            {def.picks} out of {def.size}
+            {tr`${def.picks} out of ${def.size}`}
           </Text>
         </View>
       )}

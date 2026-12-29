@@ -18,6 +18,7 @@ import { HandId } from './hands';
 import { TYPE_MAP } from './content';
 import { rngFor, Rng } from './rng';
 import { NightBuff, NightState, Post, RunDelta, TypeId } from './types';
+import { tr } from '../i18n';
 
 export type GameEvent =
   | { type: 'nightStart' }
@@ -105,19 +106,19 @@ export function describeAction(a: Action): string {
     case 'dopamine':
       return a.amount >= 0 ? `[+${a.amount}]` : `−${Math.abs(a.amount)} 🧠`;
     case 'sleep':
-      return `${signed(a.amount)}% sleepiness`;
+      return tr`${signed(a.amount)}% sleepiness`;
     case 'charges':
-      return `${signed(a.amount * BASE.hand.size)} likes on this target`;
+      return tr`${signed(a.amount * BASE.hand.size)} likes on this target`;
     case 'buff':
-      return `[see] [type:${a.type}] [+${a.seenAdd}] on this target`;
+      return tr`[see] [type:${a.type}] [+${a.seenAdd}] on this target`;
     case 'categoryLevel':
-      return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
+      return tr`[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
     case 'dopamineTarget':
-      return `+${Math.round(a.pct * 100)}% of the target 🧠`;
+      return tr`+${Math.round(a.pct * 100)}% of the target 🧠`;
     case 'postRarity':
-      return `This post went ${a.rarity}`;
+      return a.rarity === 'rare' ? tr('This post went rare') : a.rarity === 'trending' ? tr('This post went trending') : a.rarity === 'viral' ? tr('This post went viral') : tr('This post went common');
     case 'doubleEarned':
-      return `Your 🧠 doubled (max [+${a.max}])`;
+      return tr`Your 🧠 doubled (max [+${a.max}])`;
   }
 }
 
@@ -245,7 +246,7 @@ export function dispatch(actx: ActionCtx, listeners: EventListener[], night: Nig
       if (used >= maxActionsPerEvent || n.eventActions >= maxActionsPerNight) return n;
       if (!a || !ACTION_KINDS.includes(a.kind)) continue;
       const before = n;
-      n = applyAction(actx, n, a, l.label ?? 'Effect', { ...opts, counted: true });
+      n = applyAction(actx, n, a, l.label ?? tr('Effect'), { ...opts, counted: true });
       if (n !== before) used++;
     }
   }

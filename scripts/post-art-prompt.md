@@ -195,6 +195,7 @@ User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the othe
 - her own ChatGPT project (see "ChatGPT projects" below);
 - her pictures: `npx tsx scripts/post-art.ts --index` (the feed's POST_ART, GIRL_ART, PICS and the game's picture ids in `src/game/artIds.generated.ts`), then `npx tsx scripts/shrink-art.ts` (864 px AVIF for the app, its WebP kept in `originals/posts/`: commit both; the full-size files stay in assets-originals/, local only);
 - **her captions**: `src/game/girlCaptions.ts` GIRL_CAPTIONS, one per picture in picture order (index i = `<girl>-<i+1>`), each matching what that picture shows, in her voice (short, casual, mostly lowercase, flirty only as far as her tone allows). A picture redone with a new scene gets a new caption;
+- **her captions in Spanish**: `src/i18n/es/girlCaptions.ts`, same order, same voice (a boy's: `src/i18n/es/boyCaptions.ts`)
 - her account: `src/game/girls.ts` GIFT_GIRLS (id, name, handle, category); the feed shows `@<handle>` on her posts;
 - her face: the cut-out and GIRL_CUT (the face steps below): it's her avatar on her posts;
 - behind what a batch paid (`src/screens/PayoutScreen.tsx`) and behind the round's three targets (`src/screens/RoundScreen.tsx`): a random picture of any girl in GIFT_GIRLS or her boy (`src/components/randomPic.ts`), so hers show up there on their own;

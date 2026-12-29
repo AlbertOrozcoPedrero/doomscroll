@@ -6,6 +6,7 @@ import { FONT, INK } from './AnimeText';
 import { Chibi } from './Character';
 import { CHEVRONS } from './ScrollsLeft';
 import { sticker } from './Sticker';
+import { tr } from '../i18n';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the arrow comes this long after it at the soonest */
@@ -26,7 +27,7 @@ export function WellDone({ id, go }: { id: string; go: boolean }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.root]} testID="well-done">
       <Animated.View style={[sticker, s.words, { transform: [{ scale: words }, { rotate: '-4deg' }] }]}>
-        <Animated.Text style={s.text}>Well done!</Animated.Text>
+        <Animated.Text style={s.text}>{tr('Well done!')}</Animated.Text>
       </Animated.View>
       <Animated.View style={{ transform: [{ scale: who }] }}>
         <Chibi id={id} mood="win" height={Math.min(300, Math.round(H * 0.36))} />
@@ -47,7 +48,7 @@ function ScrollOn() {
     return () => a.stop();
   }, [v]);
   return (
-    <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, -14, 0] }) }] }} accessible accessibilityLabel="Scroll on" testID="scroll-on">
+    <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 0.45, 1], outputRange: [0, -14, 0] }) }] }} accessible accessibilityLabel={tr('Scroll on')} testID="scroll-on">
       <Svg width={ARROW} height={ARROW} viewBox="0 0 24 24">
         <Path d={CHEVRONS} stroke={INK} strokeWidth={5.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         <Path d={CHEVRONS} stroke="#fff" strokeWidth={2.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />

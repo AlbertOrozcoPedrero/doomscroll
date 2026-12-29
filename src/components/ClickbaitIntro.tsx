@@ -9,6 +9,7 @@ import type { HandScore } from '../game/hands';
 import { FONT, OutlinedText } from './AnimeText';
 import { BurningCard } from './BurningCard';
 import { holdFactor, Lit } from './HandScoreLayer';
+import { tr } from '../i18n';
 
 /** its stages, in ms at speed 1 */
 export const CLICKBAIT_T = { dim: 260, banner: 650, drop: 380, shuffle: 700, burn: 1000, close: 420, hold: 250 };
@@ -95,7 +96,7 @@ export function ClickbaitIntro({ hand, lit, screenW, screenH, pace = 1, onDone }
       )}
       <Animated.View style={[s.banner, { top: top - 86, opacity: banner, transform: [{ scale: banner.interpolate({ inputRange: [0, 1], outputRange: [2, 1] }) }, { rotate: '-4deg' }] }]}>
         <OutlinedText style={s.bannerText} stroke={3} ink="#1a1030" testID="clickbait-banner">
-          CLICKBAIT!
+          {tr('CLICKBAIT!')}
         </OutlinedText>
       </Animated.View>
       {cb.before.map((p, i) => {

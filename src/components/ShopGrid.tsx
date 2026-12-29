@@ -20,6 +20,7 @@ import { KIND_STYLE, PackArt } from './PackArt';
 import { DragSource } from './DragSource';
 import { Anchor } from './Popover';
 import { useDrag } from '../state/drag';
+import { tr } from '../i18n';
 
 interface Props {
   save: SaveData;
@@ -98,17 +99,17 @@ export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh
       >
         {/* the card itself (the same everywhere: shop, pack, bar, in your hand), on a tile in its kind's colour */}
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: `${look.to}cc` }, o.sold && { opacity: 0.4 }]}>
-          {voucher && <Text style={styles.kind}>VOUCHER</Text>}
+          {voucher && <Text style={styles.kind}>{tr('VOUCHER')}</Text>}
           <GameCard c={describeChoice(o.kind, o.key, save)} w={cell * 0.56} />
         </View>
         {!o.sold && (
           <View style={[styles.price, poor && styles.pricePoor]} pointerEvents="none">
-            <IconText style={styles.priceText}>{cost === null ? 'Full' : `👑 ${cost}`}</IconText>
+            <IconText style={styles.priceText}>{cost === null ? tr('Full') : `👑 ${cost}`}</IconText>
           </View>
         )}
         {o.sold && (
           <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <Text style={styles.stamp}>SOLD</Text>
+            <Text style={styles.stamp}>{tr('SOLD')}</Text>
           </View>
         )}
       </DragSource>
@@ -142,7 +143,7 @@ export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh
   const refreshTile = (
     <Pressable key="reroll" onPress={onRefresh} disabled={!canRefresh} style={[styles.cell, styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID="reroll">
       <Icon name="refresh" size={cell * 0.24} color={colors.text} strokeWidth={2.2} shadow={false} />
-      <Text style={styles.refreshText}>Refresh</Text>
+      <Text style={styles.refreshText}>{tr('Refresh')}</Text>
       <IconText style={styles.refreshSub}>{refreshLabel}</IconText>
     </Pressable>
   );

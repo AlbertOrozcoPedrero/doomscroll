@@ -8,14 +8,16 @@ import { useHardwareBack } from '../components/useHardwareBack';
 import { Feed, FEEDS } from '../game/characters';
 import { SaveData } from '../game/types';
 import { useRunStore } from '../state/runStore';
+import { getLang, tr } from '../i18n';
+import { changeLang } from '../i18n/prefs';
 
 // CHANGEME: public URL of store/privacy-policy.md
 export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
 
 const FEED_LOOK: Record<Feed, { label: string; faces: string[] }> = {
-  girls: { label: 'Girls', faces: ['freya', 'hana', 'mei'] },
-  boys: { label: 'Boys', faces: ['finn', 'haru', 'ming'] },
-  both: { label: 'Both', faces: ['freya', 'finn'] },
+  girls: { label: tr('Girls'), faces: ['freya', 'hana', 'mei'] },
+  boys: { label: tr('Boys'), faces: ['finn', 'haru', 'ming'] },
+  both: { label: tr('Both'), faces: ['freya', 'finn'] },
 };
 
 export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: SaveData; canAbandon: boolean; onAbandon: () => void; onBack: () => void }) {
@@ -26,9 +28,9 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
   return (
     <View style={StyleSheet.absoluteFill} testID="settings">
       <Backdrop />
-      <ScreenHeader title="Settings" onBack={onBack} backTestID="settings-close" />
+      <ScreenHeader title={tr('Settings')} onBack={onBack} backTestID="settings-close" />
       <ScrollView contentContainerStyle={styles.body}>
-        <OutlinedText style={styles.section}>In my feed</OutlinedText>
+        <OutlinedText style={styles.section}>{tr('In my feed')}</OutlinedText>
         <View style={styles.feeds}>
           {FEEDS.map((f) => (
             <Pressable key={f} onPress={() => apply((s) => ({ ...s, feed: f }))} style={[sticker, styles.feed, f === feed && { backgroundColor: S.pink }]} accessibilityRole="button" accessibilityState={{ selected: f === feed }} accessibilityLabel={FEED_LOOK[f].label} testID={`feed-${f}`}>
@@ -44,27 +46,32 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
           ))}
         </View>
 
-        <OutlinedText style={styles.section}>Stats</OutlinedText>
+        <OutlinedText style={styles.section}>{tr('Stats')}</OutlinedText>
         <View style={[sticker, styles.box]}>
-          <StatRow label="This run" value={`${save.stats.nights} targets · ${save.stats.postsSeen} posts · ${save.stats.hands ?? 0} hits`} />
-          <StatRow label="Best run" value={`${save.meta.bestDay} targets`} />
-          <StatRow label="Best score" value={`🧠 ${save.meta.bestNight}`} />
-          <StatRow label="Runs lost" value={`${save.meta.runs}`} />
-          <StatRow label="Lifetime" value={`🧠 ${save.meta.lifetimeDopamine}`} />
+          <StatRow label={tr('This run')} value={tr`${save.stats.nights} targets · ${save.stats.postsSeen} posts · ${save.stats.hands ?? 0} hits`} />
+          <StatRow label={tr('Best run')} value={tr`${save.meta.bestDay} targets`} />
+          <StatRow label={tr('Best score')} value={`🧠 ${save.meta.bestNight}`} />
+          <StatRow label={tr('Runs lost')} value={`${save.meta.runs}`} />
+          <StatRow label={tr('Lifetime')} value={`🧠 ${save.meta.lifetimeDopamine}`} />
         </View>
 
         <View style={styles.line}>
-          <OutlinedText style={styles.section}>Test mode</OutlinedText>
-          <Segment options={[{ id: 'off', label: 'Off' }, { id: 'on', label: 'On' }]} value={save.test ? 'on' : 'off'} onChange={(v) => apply((s) => ({ ...s, test: v === 'on' }))} testID="test-mode" />
+          <OutlinedText style={styles.section}>{tr('Test mode')}</OutlinedText>
+          <Segment options={[{ id: 'off', label: tr('Off') }, { id: 'on', label: tr('On') }]} value={save.test ? 'on' : 'off'} onChange={(v) => apply((s) => ({ ...s, test: v === 'on' }))} testID="test-mode" />
+        </View>
+
+        <View style={styles.line}>
+          <OutlinedText style={styles.section}>{tr('Language')}</OutlinedText>
+          <Segment options={[{ id: 'en', label: 'English' }, { id: 'es', label: 'Español' }]} value={getLang()} onChange={(l) => l !== getLang() && void changeLang(l)} testID="language" />
         </View>
 
         <Pressable onPress={() => Linking.openURL(PRIVACY_URL)} hitSlop={8}>
-          <Text style={styles.link}>Privacy policy</Text>
+          <Text style={styles.link}>{tr('Privacy policy')}</Text>
         </Pressable>
       </ScrollView>
       {canAbandon && (
         <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }}>
-          <StickerButton kind="red" label="Abandon run" sub={`Target ${save.day}`} onPress={onAbandon} testID="abandon-run" />
+          <StickerButton kind="red" label={tr('Abandon run')} sub={tr`Target ${save.day}`} onPress={onAbandon} testID="abandon-run" />
         </View>
       )}
     </View>

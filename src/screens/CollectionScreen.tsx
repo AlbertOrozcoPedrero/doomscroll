@@ -32,21 +32,22 @@ import { PackPic, VoucherPic } from '../components/ShopPics';
 import { Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { TipLines } from '../components/Tip';
+import { tr } from '../i18n';
 
 const TABS: { id: CollectionTab; label: string }[] = [
-  { id: 'friends', label: 'Friends' },
-  { id: 'objects', label: 'Objects' },
-  { id: 'packs', label: 'Packs' },
-  { id: 'upgrades', label: 'Vouchers' },
-  { id: 'hands', label: 'Hits' },
-  { id: 'abilities', label: 'Abilities' },
-  { id: 'bosses', label: 'Bosses' },
-  { id: 'layers', label: 'Posts' },
+  { id: 'friends', label: tr('Friends') },
+  { id: 'objects', label: tr('Objects') },
+  { id: 'packs', label: tr('Packs') },
+  { id: 'upgrades', label: tr('Vouchers') },
+  { id: 'hands', label: tr('Hits') },
+  { id: 'abilities', label: tr('Abilities') },
+  { id: 'bosses', label: tr('Bosses') },
+  { id: 'layers', label: tr('Posts') },
 ];
 const SORTS: { id: SortBy; label: string }[] = [
-  { id: 'group', label: 'Group' },
-  { id: 'rarity', label: 'Rarity' },
-  { id: 'name', label: 'A–Z' },
+  { id: 'group', label: tr('Group') },
+  { id: 'rarity', label: tr('Rarity') },
+  { id: 'name', label: tr('A–Z') },
 ];
 /** an entry's picture */
 const LOOK = 48;
@@ -85,7 +86,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   return (
     <View style={StyleSheet.absoluteFill} testID="collection-screen">
       <Backdrop />
-      <ScreenHeader title="Collection" onBack={onBack} backTestID="collection-back" />
+      <ScreenHeader title={tr('Collection')} onBack={onBack} backTestID="collection-back" />
 
       {/* tabs */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.rowWrap}>
@@ -125,7 +126,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
       {/* sort + what's shown */}
       <View style={styles.sortRow}>
         <Text style={styles.shown} testID="col-shown">
-          {shown} shown
+          {tr`${shown} shown`}
         </Text>
         {filtering && (
           <Pressable
@@ -137,7 +138,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
             hitSlop={8}
             testID="col-clear"
           >
-            <Text style={styles.clear}>Clear filters</Text>
+            <Text style={styles.clear}>{tr('Clear filters')}</Text>
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
@@ -149,7 +150,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 8 }}>
-        {sections.length === 0 && <Text style={styles.empty}>Nothing matches these filters.</Text>}
+        {sections.length === 0 && <Text style={styles.empty}>{tr('Nothing matches these filters.')}</Text>}
         {sections.map((s) => {
           const isFolded = folded.includes(s.key);
           return (

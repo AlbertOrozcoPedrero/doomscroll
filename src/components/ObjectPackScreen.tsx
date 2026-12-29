@@ -54,6 +54,7 @@ import { girlPic } from '../game/characters';
 import { faceArt, PostFace } from './PostFace';
 import { preloadPics } from './Pic';
 import { hashtag } from './PostLook';
+import { tr } from '../i18n';
 
 const PAD = 16;
 const GAP = 8;
@@ -102,7 +103,7 @@ function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, re
   onPress: () => void;
 }) {
   const t = TYPE_MAP[card.type];
-  const label = `${card.pic && PICS[girlPic(card.pic)] !== undefined ? '' : card.type === 'ads' ? 'An ' : 'A plain '}${t.label} post${card.rarity !== 'common' ? `, ${card.rarity}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
+  const label = `${card.pic && PICS[girlPic(card.pic)] !== undefined ? tr`${t.label} post` : card.type === 'ads' ? tr`An ${t.label} post` : tr`A plain ${t.label} post`}${card.rarity !== 'common' ? `, ${tr(card.rarity)}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
   return (
     <Pressable
       onPress={onPress}
@@ -174,15 +175,15 @@ export function PackHead({ save, gold, onClose, children }: { save: SaveData; go
   return (
     <View style={styles.head}>
       <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packet}>
-        <Text style={styles.packetWord}>PACK</Text>
+        <Text style={styles.packetWord}>{tr('PACK')}</Text>
         <Text style={styles.packetCount} testID="pack-count">{left}/{packSize(pack.size, runBalance(save)).objects}</Text>
       </LinearGradient>
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{kind.name}</Text>
         <Text style={[styles.sub, gold && { color: C.gold }]} testID="pack-sub">{children}</Text>
       </View>
-      <Pressable onPress={onClose} style={styles.skip} testID="pack-skip" accessibilityLabel={left <= 0 ? 'Close the pack' : 'Skip the pack'}>
-        <Text style={styles.skipText}>Skip</Text>
+      <Pressable onPress={onClose} style={styles.skip} testID="pack-skip" accessibilityLabel={left <= 0 ? tr('Close the pack') : tr('Skip the pack')}>
+        <Text style={styles.skipText}>{tr('Skip')}</Text>
       </Pressable>
     </View>
   );
@@ -239,7 +240,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const busy = !!anim;
   const o = picked === null ? null : objs[picked];
   const max = o ? maxPosts(o, b) : mostPosts(b);
-  const why = picked === null ? 'Pick an object' : applyPackWhy(save, picked, sel);
+  const why = picked === null ? tr('Pick an object') : applyPackWhy(save, picked, sel);
   const hands = packKind(pack) === 'hands';
   // what the last object without posts did ("Full +1 level")
   const [result, setResult] = useState<string | null>(null);
@@ -452,11 +453,11 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const grid = !anim ? posts : anim.hold ? anim.before : anim.before.map((c) => posts.find((p) => p.id === c.id) ?? c);
 
   let label: string;
-  if (!o) label = sel.length ? `Use on ${sel.length}` : 'Use';
-  else if (max === 0) label = why ?? 'Use';
-  else if (!sel.length) label = max === 1 ? 'Pick 1 post' : `Pick 1 to ${max} posts`;
+  if (!o) label = sel.length ? tr`Use on ${sel.length}` : tr('Use');
+  else if (max === 0) label = why ?? tr('Use');
+  else if (!sel.length) label = max === 1 ? tr('Pick 1 post') : tr`Pick 1 to ${max} posts`;
   else if (why) label = why;
-  else label = `Use on ${sel.length}`;
+  else label = tr`Use on ${sel.length}`;
 
   // what lights up: the posts you tapped, and all of the area when the object in your hand works there
   const whole = !!held?.over && !!heldObject && !heldWhy(targets(heldObject));
@@ -487,9 +488,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           onSellObject={onSellObject}
           onMoveFriend={onMoveFriend}
           onMoveObject={onMoveObject}
-          objectWhy={(_id, i) => (busy ? 'Wait for it' : applyOwnedWhy(save, i, sel))}
+          objectWhy={(_id, i) => (busy ? tr('Wait for it') : applyOwnedWhy(save, i, sel))}
           onUseObject={useOwned}
-          useLabel={sel.length > 1 ? `Use on these ${sel.length} posts` : 'Use on this post'}
+          useLabel={sel.length > 1 ? tr`Use on these ${sel.length} posts` : tr('Use on this post')}
           dragUsable
           objectOff={(i) => applyOwnedWhy(save, i, sel) !== null && !posts.some((c) => !applyOwnedWhy(save, i, [c.id]))}
           onCarry={(i, at) => (at ? carry(true, i, at) : letGo())}
@@ -498,7 +499,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       </View>
       {/* the packet: how many objects you can still use */}
       <PackHead save={save} gold={!!result || (!done && pack.used.length > 0)} onClose={onClose}>
-        {result ?? (done ? 'All used' : pack.used.length ? `${left} more to use` : hands ? `Level up ${size.picks} of these` : `Use ${size.picks} of these objects`)}
+        {result ?? (done ? tr('All used') : pack.used.length ? tr`${left} more to use` : hands ? tr`Level up ${size.picks} of these` : tr`Use ${size.picks} of these objects`)}
       </PackHead>
 
       {/* the posts drawn from your feed (an Algorithm pack: your hands): where the objects go */}
@@ -555,7 +556,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       {/* the pack's objects, at your thumb (all used: Done, in their place) */}
       <View style={{ height: cardH + (objs.length > 3 ? 38 : 24), zIndex: 5, justifyContent: 'flex-end' }}>
         {done ? (
-          <StickerButton label="Done" onPress={onClose} testID="pack-done" />
+          <StickerButton label={tr('Done')} onPress={onClose} testID="pack-done" />
         ) : (
           shown.map(({ x, i }, k) => {
             const m = maxPosts(x, b);
@@ -576,7 +577,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
                 onTap={() => pickObject(i)}
                 onHold={(at) => holdObject(i, at)}
                 onDrop={(at) => dropObject(i, at)}
-                label={m === 0 ? objectLabel(x) : `${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}`}
+                label={m === 0 ? objectLabel(x) : m > 1 ? tr`${objectLabel(x)}, up to ${m} posts` : tr`${objectLabel(x)}, up to ${m} post`}
                 testID={`pack-drag-${i}`}
               />
             );

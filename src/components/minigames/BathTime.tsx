@@ -12,6 +12,7 @@ import { Pic } from '../Pic';
 import { Bath, DOG, DOG_X, DOG_Y, IN_S, newBath, OUT_S, SHAKE_S, SPOTS, squirm, stepBath, touch } from './bathLogic';
 import { Actor, AdProps, Board, chibi, Ground, Hand, Hud, picsOf, Poses, Say, sprite, starOf, TheEnd, useBoard, useLoop } from './kit';
 import type { MinigameProps } from './registry';
+import { tr } from '../../i18n';
 
 const SOL: Poses = {
   idle: sprite(require('../../../assets/sprites/sol/stand.webp')),
@@ -77,8 +78,8 @@ export function BathTime({ b, onEnd, player }: MinigameProps) {
       onResponderTerminate={() => touch(g, null, cfg)}
     >
       <Stage s={g} who={who} lives={cfg.maxSoaked} />
-      <Hud left={`Dog ${g.dog + 1}/${cfg.dogs}`} right={`${Math.ceil(left)} s`} low={left <= 5} testID="bath-dog" />
-      {g.result && over.current > 0.7 && <TheEnd src={CHIBI[who][g.result === 'won' ? 'win' : 'bust']!} label={g.result === 'won' ? 'All clean!' : g.soaked >= cfg.maxSoaked ? 'Soaked!' : 'Too muddy!'} color={g.result === 'won' ? '#7dff9a' : '#cfc6ef'} age={over.current - 0.7} />}
+      <Hud left={tr`Dog ${g.dog + 1}/${cfg.dogs}`} right={`${Math.ceil(left)} s`} low={left <= 5} testID="bath-dog" />
+      {g.result && over.current > 0.7 && <TheEnd src={CHIBI[who][g.result === 'won' ? 'win' : 'bust']!} label={g.result === 'won' ? tr('All clean!') : g.soaked >= cfg.maxSoaked ? tr('Soaked!') : tr('Too muddy!')} color={g.result === 'won' ? '#7dff9a' : '#cfc6ef'} age={over.current - 0.7} />}
     </View>
   );
 }

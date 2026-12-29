@@ -32,6 +32,7 @@ import {
   TypeId,
   Upgrades,
 } from './types';
+import { tr } from '../i18n';
 
 /** Everything the engine needs from the save, frozen for the night. */
 export interface Ctx {
@@ -210,7 +211,7 @@ export function playableAction(r: PlayableRoll): Action {
 /** Chip text for a Play / Lose roll ("−6% sleepiness", "[-12] …"). */
 export function describePlayable(r: PlayableRoll): string {
   if (r.kind === 'dopamine') return `[${r.amount >= 0 ? '+' : ''}${r.amount}]`;
-  if (r.kind === 'likes') return `${r.amount >= 0 ? '+' : '−'}${Math.abs(r.amount)} [icon:heart] on this target`;
+  if (r.kind === 'likes') return tr`${r.amount >= 0 ? '+' : '−'}${Math.abs(r.amount)} [icon:heart] on this target`;
   return describeAction(playableAction(r));
 }
 
@@ -223,12 +224,12 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     id: `n${seed}-p${index}`,
     index,
     channelId: 'playable-ad',
-    user: 'Sponsored · Game',
+    user: tr('Sponsored · Game'),
     avatar: '🎮',
     type: 'ads',
     kind: 'photo',
     tags: [],
-    caption: `Play ${game.name}`,
+    caption: tr`Play ${game.name}`,
     emoji: game.icon,
     colors: game.colors,
     rarity: 'common',
@@ -262,7 +263,7 @@ export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): Night
   const posts = night.posts.slice();
   posts[night.index] = { ...post, playable: { ...pa, result: won ? 'won' : 'lost' } };
   const actions = won ? [playableAction(pa.play)] : [playableAction(pa.play), playableAction(pa.lose)];
-  const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? 'Playable ad'}`, { log: false });
+  const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? tr('Playable ad')}`, { log: false });
   return checkEnd(n, ctx.b.hand.endAtTarget);
 }
 
@@ -367,8 +368,8 @@ function valuePost(ctx: Ctx, night: NightState, post: Post) {
     ...night.buffs.filter((bf) => bf.seenAdd && bf.type && bf.type === post.type).map((bf): ScoreOp => ({ stage: 'points', side: 'seen', kind: 'add', value: bf.seenAdd!, label: bf.source })),
     ...(upgraded
       ? ([
-          { stage: 'points', side: 'seen', kind: 'add', value: catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, label: `[icon:eye] ${catLabel} upgrade`, own: true },
-          { stage: 'points', side: 'like', kind: 'add', value: isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0, label: `[icon:heart] ${catLabel} upgrade`, own: true },
+          { stage: 'points', side: 'seen', kind: 'add', value: catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, label: tr`[icon:eye] ${catLabel} upgrade`, own: true },
+          { stage: 'points', side: 'like', kind: 'add', value: isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0, label: tr`[icon:heart] ${catLabel} upgrade`, own: true },
         ] as ScoreOp[])
       : []),
     // retriggers (hooks)
@@ -399,27 +400,27 @@ const runEmoji = (t: TypeId) => TYPE_MAP[t].icon;
  */
 export function applyObjectWhy(_ctx: Ctx, night: NightState, objectId: string): string | null {
   const o = OBJECT_MAP[objectId];
-  if (!o) return 'Unknown object';
-  if (night.ended) return 'This target is over';
+  if (!o) return tr('Unknown object');
+  if (night.ended) return tr('This target is over');
   const post = current(night);
   // (it works on your run, not on a post: objectUse.ts says if it can)
   if (o.gives.kind === 'level' || o.gives.kind === 'run') return null;
-  if (!post || !post.seen || isSponsored(post) || needsNoPost(o.gives)) return 'Not on this post';
+  if (!post || !post.seen || isSponsored(post) || needsNoPost(o.gives)) return tr('Not on this post');
   // a bad post: only deleting it (it can't be turned into a good one)
-  if (!isInteractive(post) && o.gives.kind !== 'delete') return o.gives.kind === 'type' ? 'Not on a bad post' : 'Not on this post';
-  if (postHas(o.gives, post)) return 'It has that already';
+  if (!isInteractive(post) && o.gives.kind !== 'delete') return o.gives.kind === 'type' ? tr('Not on a bad post') : tr('Not on this post');
+  if (postHas(o.gives, post)) return tr('It has that already');
   if (o.gives.kind === 'delete') {
-    if (!post.card || !night.deck) return 'Not on this post';
-    if (night.deleted?.includes(post.card)) return 'Deleted already';
-    if (night.deck.length - (night.deleted?.length ?? 0) <= 1) return 'Your feed needs a post';
+    if (!post.card || !night.deck) return tr('Not on this post');
+    if (night.deleted?.includes(post.card)) return tr('Deleted already');
+    if (night.deck.length - (night.deleted?.length ?? 0) <= 1) return tr('Your feed needs a post');
     return null;
   }
   // (the copy comes next; the post itself stays as it is)
-  if (o.gives.kind === 'copy') return post.card && night.deck ? null : 'Not on this post';
-  if (o.gives.kind === 'bonus' && !post.card) return 'Not on this post';
+  if (o.gives.kind === 'copy') return post.card && night.deck ? null : tr('Not on this post');
+  if (o.gives.kind === 'bonus' && !post.card) return tr('Not on this post');
   // a new category: the post is dealt again from its deck card (a night without a deck has none)
-  if (o.gives.kind === 'type' && !post.card) return 'Not on this post';
-  if (post.liked) return 'You liked it already';
+  if (o.gives.kind === 'type' && !post.card) return tr('Not on this post');
+  if (post.liked) return tr('You liked it already');
   return null;
 }
 
@@ -455,7 +456,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   const o = { ...OBJECT_MAP[objectId], gives: nightGives(night, objectId) };
   if (o.gives.kind === 'delete') {
     const post = night.posts[night.index];
-    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${post.emoji} left your feed`, at: night.seenCount };
+    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: tr`${post.emoji} left your feed`, at: night.seenCount };
     // (a saved one is no longer saved)
     const saved = night.saved?.some((p) => p.id === post.id) ? { saved: night.saved.filter((p) => p.id !== post.id) } : {};
     return seePost(ctx, { ...night, ...saved, deleted: [...(night.deleted ?? []), post.card!], eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) }, night.index + 1);
@@ -472,7 +473,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     // (each gets a picture of its own)
     let n: NightState = { ...night, added: restickDeck(cards, [...cards, ...more], night.art ?? planNightArt(night.seed)).slice(night.deck!.length) };
     more.forEach((_, k) => (n = insertPost(ctx, n, feedPost(ctx, n, n.index + 1 + k, ADDED_SLOT + before + k), n.index + 1 + k)));
-    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${o.gives.id === 1 ? 'a copy' : `${o.gives.id} copies`} of ${was.emoji} ${o.gives.id === 1 ? 'comes' : 'come'} next`, at: night.seenCount };
+    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: o.gives.id === 1 ? tr`a copy of ${was.emoji} comes next` : tr`${o.gives.id} copies of ${was.emoji} come next`, at: night.seenCount };
     return { ...n, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
   if (o.gives.kind === 'bonus') night = withCards(night, cardsOf(night)?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)));
@@ -507,7 +508,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     { ...v.seen, ...(was.saved ? { saved: true } : {}) },
   );
   const post = next.posts[next.index];
-  const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
+  const log = { source: `${o.emoji} ${objectLabel(o)}`, text: tr`gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
   return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
 }
 
@@ -553,7 +554,7 @@ function payBad(ctx: Ctx, night: NightState): NightState {
   return {
     ...night,
     sealBank: (night.sealBank ?? 0) + pays.reduce((a, p) => a + p.clout, 0),
-    eventLog: [...(night.eventLog ?? []), ...pays.map((p) => ({ source: friendHandle(friendOf(p.id)), text: `+${p.clout} 👑 clout`, at: night.seenCount }))].slice(-ctx.b.events.logSize),
+    eventLog: [...(night.eventLog ?? []), ...pays.map((p) => ({ source: friendHandle(friendOf(p.id)), text: tr`+${p.clout} 👑 clout`, at: night.seenCount }))].slice(-ctx.b.events.logSize),
   };
 }
 
@@ -563,12 +564,12 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
   const log = (n: NightState, text: string): NightState => ({ ...n, eventLog: [...(n.eventLog ?? []), { source: `${post.emoji} ${def.name}`, text, at: n.seenCount }].slice(-ctx.b.events.logSize) });
   switch (kind) {
     case 'ad':
-      return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, 'took a place in your hit'));
+      return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, tr('took a place in your hit')));
     case 'ex': {
       const liked = night.pot?.posts.filter((p) => !p.dead) ?? [];
       if (!liked.length) return night;
       const gone = pick(rngFor(night.seed, 'ex', post.id), liked);
-      return log({ ...night, pot: { ...night.pot!, posts: night.pot!.posts.filter((p) => p.id !== gone.id) } }, `took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? 'a post'} out of your hit`);
+      return log({ ...night, pot: { ...night.pot!, posts: night.pot!.posts.filter((p) => p.id !== gone.id) } }, tr`took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? tr('a post')} out of your hit`);
     }
     case 'clickbait': {
       if (!night.saved?.length) return night;
@@ -576,11 +577,11 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
       const rng = rngFor(night.seed, 'clickbait', post.id);
       let n: NightState = { ...night, saved: [] };
       for (const p of night.saved) n = insertPost(ctx, n, p, n.index + 1 + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread));
-      return log(n, 'threw your saved posts back into the feed');
+      return log(n, tr('threw your saved posts back into the feed'));
     }
     case 'ragebait': {
       const k = ctx.b.badPosts.rageBaitPosts;
-      return log({ ...night, noLikes: k }, `no liking the next ${k} good posts`);
+      return log({ ...night, noLikes: k }, tr`no liking the next ${k} good posts`);
     }
   }
 }
@@ -634,7 +635,7 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
     n.sealBank = (n.sealBank ?? 0) + h.clout;
     const tags = [...new Set((h.postLayers ?? []).flatMap((l) => (l.seal && SEALS[l.seal].handClout ? [`[tag:${l.seal}]`] : [])))];
     const payers = [...new Set((h.pays ?? []).flatMap((p) => (p.friend ? [friendHandle(friendOf(p.friend))] : [])))];
-    n.eventLog = [...(n.eventLog ?? []), { source: [...tags, ...payers].join(' '), text: `+${h.clout} 👑 clout`, at: n.seenCount }].slice(-ctx.b.events.logSize);
+    n.eventLog = [...(n.eventLog ?? []), { source: [...tags, ...payers].join(' '), text: tr`+${h.clout} 👑 clout`, at: n.seenCount }].slice(-ctx.b.events.logSize);
   }
   // a filter that may wear off (Gold Hour): each card that scored rolls once; its deck card loses it after tonight
   for (const id of ctx.b.tonight?.noLayers ? [] : h.postIds.filter((_, i) => h.scored[i])) {
@@ -642,7 +643,7 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
     const chance = post?.filter ? FILTERS[post.filter].fadeChance?.(ctx.b) ?? 0 : 0;
     if (!post?.card || !chance || n.faded?.includes(post.card)) continue;
     if (rngFor(n.seed, 'fade', id, h.at)() < chance) {
-      n = { ...n, faded: [...(n.faded ?? []), post.card], eventLog: [...(n.eventLog ?? []), { source: filterLabel(post.filter!), text: 'wore off: gone after this target', at: n.seenCount }].slice(-ctx.b.events.logSize) };
+      n = { ...n, faded: [...(n.faded ?? []), post.card], eventLog: [...(n.eventLog ?? []), { source: filterLabel(post.filter!), text: tr('wore off: gone after this target'), at: n.seenCount }].slice(-ctx.b.events.logSize) };
     }
   }
   return dispatch(ctx, ctx.hooks, n, { type: 'hand', id: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra });
@@ -744,9 +745,9 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
 
 /** Can the post on screen be saved now (null = yes), or why not */
 export function saveWhy(ctx: Ctx, night: NightState): string | null {
-  if (night.ended) return 'This target is over';
-  if (!undecided(current(night))) return 'Not on this post';
-  return savesLeft(ctx, night) > 0 ? null : 'No saves left on this target';
+  if (night.ended) return tr('This target is over');
+  if (!undecided(current(night))) return tr('Not on this post');
+  return savesLeft(ctx, night) > 0 ? null : tr('No saves left on this target');
 }
 /** How many more posts you can save tonight */
 export const savesLeft = (ctx: Pick<Ctx, 'b'>, night: Pick<NightState, 'savesUsed'>) => Math.max(0, ctx.b.start.saves - (night.savesUsed ?? 0));
@@ -810,7 +811,7 @@ function dealPost(ctx: Ctx, n: NightState, j: number): Post {
   if (!card) return generatePost(ctx, n, j);
   const post = dealCard(ctx, n, j, card);
   // a glow-up: it gives more
-  return card.bonus ? { ...post, viewReward: post.viewReward + card.bonus, viewSteps: [...(post.viewSteps ?? []), { source: 'Glow-up', delta: card.bonus }] } : post;
+  return card.bonus ? { ...post, viewReward: post.viewReward + card.bonus, viewSteps: [...(post.viewSteps ?? []), { source: tr('Glow-up'), delta: card.bonus }] } : post;
 }
 function dealCard(ctx: Ctx, n: NightState, j: number, card: DeckCard): Post {
   // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
@@ -873,7 +874,7 @@ export function endBonus(ctx: Ctx, night: NightState): { source: string; amount:
   const out: { source: string; amount: number }[] = [];
   for (const h of ctx.hooks) {
     const v = h.endBrains ? Math.round(h.endBrains(night)) : 0;
-    if (v) out.push({ source: h.label ?? 'Effect', amount: v });
+    if (v) out.push({ source: h.label ?? tr('Effect'), amount: v });
   }
   return out;
 }
@@ -1060,7 +1061,7 @@ export interface Payout {
 }
 /** What the likes you didn't use pay, in words: "10 likes left (1 per 5)" (they come in fives, a hand each) */
 export const likesLeftText = (r: Pick<NightResult, 'handsLeft'>, b: Balance): string =>
-  `${r.handsLeft ? `${r.handsLeft * b.hand.size} likes` : 'Likes'} left (${b.clout.perUnusedHand} per ${b.hand.size})`;
+  r.handsLeft ? tr`${r.handsLeft * b.hand.size} likes left (${b.clout.perUnusedHand} per ${b.hand.size})` : tr`Likes left (${b.clout.perUnusedHand} per ${b.hand.size})`;
 
 export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
   if (!r.passed) return { night: 0, likes: 0, interest: 0, filters: 0, total: 0 };

@@ -14,6 +14,7 @@
 import { Balance, BASE } from './balance';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { DeckCard, FilterId, NightState, Rarity, SealId, TypeId } from './types';
+import { tr } from '../i18n';
 
 /** The deck's suits, in display order */
 export const SUITS: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
@@ -34,9 +35,9 @@ export interface SealDef {
 }
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'duet'];
 export const SEALS: Record<SealId, SealDef> = {
-  relatable: { name: 'Relatable', text: () => 'it scores 1 extra time', scores: 2 },
-  motivation: { name: 'Motivation', text: (b) => `+${b.seals.motivationPerPost} 👑 clout per post of its category in the hit, if they match`, handClout: (b) => b.seals.motivationPerPost },
-  duet: { name: 'Duet', text: () => 'scroll past it to get a random object, if you have room', skipObject: true },
+  relatable: { name: tr('Relatable'), text: () => tr('it scores 1 extra time'), scores: 2 },
+  motivation: { name: tr('Motivation'), text: (b) => tr`+${b.seals.motivationPerPost} 👑 clout per post of its category in the hit, if they match`, handClout: (b) => b.seals.motivationPerPost },
+  duet: { name: tr('Duet'), text: () => tr('scroll past it to get a random object, if you have room'), skipObject: true },
 };
 
 /** Bad posts: the deck's 8 "ads" are 4 kinds × 2. Each hits something different. */
@@ -55,10 +56,10 @@ export interface BadDef {
 /** Every bad post's background, light → dark (one grey for all of them for now: it may change, B&W is grey too) */
 export const BAD_COLORS: [string, string] = ['#d7d2cc', '#304352'];
 export const BAD_POSTS: Record<BadKind, BadDef> = {
-  ad: { name: 'Ad', text: () => 'wastes a place in your hit', user: 'Sponsored', emojis: ['🛒', '💸', '📦', '🧴'], who: 'tiffani', captions: ['This mattress will fix your life', '90% OFF (ends in 00:59)', 'Learn to code in 7 days!!', 'But wait, there’s MORE', 'Hydration has never been this SMART!', 'FREE GIFT with every order!!*', 'Abs in 3 minutes a day! (results may vary)', 'It picks up EVERYTHING!'] },
-  ex: { name: 'Your ex', text: () => 'takes a random like out of your hit', user: 'your ex', emojis: ['💔', '🥀', '🫠'], who: 'elle', captions: ['new year, new me 💅', 'so happy rn 🙂', 'still the comfiest hoodie i own', 'finally with someone who gets me', 'getting ready. not for you 💋', 'best trip ever ❄️ (you hated skiing)', 'finally cleaning out my closet 📦'] },
-  clickbait: { name: 'Clickbait', text: () => 'throws your saves back into the feed', user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], who: 'mimi', captions: ['you WON’T believe #7', 'what’s in the box?? (gone wrong)', 'doctors HATE this one trick', 'this changes EVERYTHING', 'there was something IN the pool 😱', 'i can’t believe they DID this', 'i ordered 100 mystery boxes. you won’t BELIEVE'] },
-  ragebait: { name: 'Rage bait', text: (b) => `you can’t like the next ${b.badPosts.rageBaitPosts} good posts`, user: 'hot_takes_only', emojis: ['😡', '🤬', '🔥'], who: 'roxy', captions: ['pineapple AND ketchup. cope 🍍', 'curls in the squat rack. it’s my gym too', 'i didn’t come for the painting', 'milk first. fight me 🥛', 'movies are better with commentary. mine', 'libraries are too quiet. fixed it', 'croissant, the right way. cry about it 🥐'] },
+  ad: { name: tr('Ad'), text: () => tr('wastes a place in your hit'), user: tr('Sponsored'), emojis: ['🛒', '💸', '📦', '🧴'], who: 'tiffani', captions: [tr('This mattress will fix your life'), tr('90% OFF (ends in 00:59)'), tr('Learn to code in 7 days!!'), tr('But wait, there’s MORE'), tr('Hydration has never been this SMART!'), tr('FREE GIFT with every order!!*'), tr('Abs in 3 minutes a day! (results may vary)'), tr('It picks up EVERYTHING!')] },
+  ex: { name: tr('Your ex'), text: () => tr('takes a random like out of your hit'), user: tr('your ex'), emojis: ['💔', '🥀', '🫠'], who: 'elle', captions: [tr('new year, new me 💅'), tr('so happy rn 🙂'), tr('still the comfiest hoodie i own'), tr('finally with someone who gets me'), tr('getting ready. not for you 💋'), tr('best trip ever ❄️ (you hated skiing)'), tr('finally cleaning out my closet 📦')] },
+  clickbait: { name: tr('Clickbait'), text: () => tr('throws your saves back into the feed'), user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], who: 'mimi', captions: [tr('you WON’T believe #7'), tr('what’s in the box?? (gone wrong)'), tr('doctors HATE this one trick'), tr('this changes EVERYTHING'), tr('there was something IN the pool 😱'), tr('i can’t believe they DID this'), tr('i ordered 100 mystery boxes. you won’t BELIEVE')] },
+  ragebait: { name: tr('Rage bait'), text: (b) => tr`you can’t like the next ${b.badPosts.rageBaitPosts} good posts`, user: 'hot_takes_only', emojis: ['😡', '🤬', '🔥'], who: 'roxy', captions: [tr('pineapple AND ketchup. cope 🍍'), tr('curls in the squat rack. it’s my gym too'), tr('i didn’t come for the painting'), tr('milk first. fight me 🥛'), tr('movies are better with commentary. mine'), tr('libraries are too quiet. fixed it'), tr('croissant, the right way. cry about it 🥐')] },
 };
 /** Which bad post a deck card is: from its number (ads-0 … ads-7: 2 of each) */
 export function badOf(card: Pick<DeckCard, 'id' | 'type'>): BadKind | undefined {
@@ -89,24 +90,24 @@ export interface FilterDef {
   luck?: (b: Balance) => { multChance: number; mult: number; cloutChance: number; clout: number };
 }
 export const FILTER_IDS: FilterId[] = ['bw', 'goldhour', 'sparkle'];
-const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? `1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
+const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? tr`1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
 export const FILTERS: Record<FilterId, FilterDef> = {
-  bw: { name: 'Black & White', glyph: '◐', text: () => 'wild: it counts as any category', wild: true },
+  bw: { name: tr('Black & White'), glyph: '◐', text: () => tr('wild: it counts as any category'), wild: true },
   goldhour: {
-    name: 'Gold Hour', glyph: '◒',
-    text: (b) => `×${b.filters.goldHourXMult} Rush · ${oneIn(b.filters.goldHourFadeChance)} it wears off after the target`,
+    name: tr('Gold Hour'), glyph: '◒',
+    text: (b) => tr`×${b.filters.goldHourXMult} Rush · ${oneIn(b.filters.goldHourFadeChance)} it wears off after the target`,
     xMult: (b) => b.filters.goldHourXMult,
     fadeChance: (b) => b.filters.goldHourFadeChance,
   },
   sparkle: {
-    name: 'Sparkle', glyph: '✦',
-    text: (b) => `${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Rush · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout`,
+    name: tr('Sparkle'), glyph: '✦',
+    text: (b) => tr`${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Rush · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout`,
     luck: (b) => ({ multChance: b.filters.sparkleMultChance, mult: b.filters.sparkleMult, cloutChance: b.filters.sparkleCloutChance, clout: b.filters.sparkleClout }),
   },
 };
 /** What a rarity does, on the pot its post goes into: "+10 dopamine", "+2 Rush", "×2 Rush" ('' for common) */
 export const rarityBonus = (r: Rarity, b: Balance) =>
-  r === 'rare' ? `+${b.editions.hypedChips} dopamine` : r === 'trending' ? `+${b.editions.trendingMult} Rush` : r === 'viral' ? `×${b.editions.viralXMult} Rush` : '';
+  r === 'rare' ? tr`+${b.editions.hypedChips} Dopamine` : r === 'trending' ? tr`+${b.editions.trendingMult} Rush` : r === 'viral' ? tr`×${b.editions.viralXMult} Rush` : '';
 /** A filter's chip label: "◆ Sharpen" */
 export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
 /** Is this filter wild (Black & White: any category)? */

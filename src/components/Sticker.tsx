@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient as SvgGradient, Polygon, Stop } from 'react-native-svg';
 import { FONT, Halftone, INK, OutlinedText } from './AnimeText';
 import { Icon, IconName, IconText } from './Icons';
+import { tr } from '../i18n';
 
 export const S = {
   /** the background, top → bottom */
@@ -91,7 +92,7 @@ export function StickerButton({ label, sub, icon, before, kind = 'main', size = 
 /** Round back button (`close`: an ✕, for what's open over a screen) */
 export function BackButton({ onPress, close, testID }: { onPress: () => void; close?: boolean; testID?: string }) {
   return (
-    <Pressable onPress={onPress} hitSlop={12} style={st.back} accessibilityRole="button" accessibilityLabel={close ? 'Close' : 'Back'} testID={testID}>
+    <Pressable onPress={onPress} hitSlop={12} style={st.back} accessibilityRole="button" accessibilityLabel={close ? tr('Close') : tr('Back')} testID={testID}>
       <Icon name={close ? 'close' : 'back'} size={21} color={INK} shadow={false} />
     </Pressable>
   );

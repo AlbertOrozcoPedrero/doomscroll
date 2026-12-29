@@ -16,6 +16,7 @@ import { CHIBI } from './characterArt.generated';
 import type { HitGirl } from '../game/hitGirl';
 import { StripMoment } from './HandScoreStrips';
 import { StickerButton } from './Sticker';
+import { tr } from '../i18n';
 
 /** a cash out's colour, by how loud it is (potRank) */
 export const RANK_COLOR = ['#ffffff', '#7fd3ff', '#9dff8a', '#ffb84d', '#ffd23f'];
@@ -97,7 +98,7 @@ export function HandScoreLayer({ friends, buzz, queue, to, lit, girlFor, screenW
         <StickerButton
           kind="light"
           size="s"
-          label="Skip"
+          label={tr('Skip')}
           onPress={() => {
             skip.current = true;
           }}

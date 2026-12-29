@@ -22,6 +22,7 @@ import { runBalance } from '../game/runBalance';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
 import { playFx, rectOf } from '../state/fx';
+import { tr } from '../i18n';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 /** your clout counts up before the feed goes on */
@@ -78,7 +79,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
     return () => clearTimeout(t);
   }, [collected]);
   const lines: [string, number | undefined][] = pay
-    ? [[result.boss ? 'Boss' : 'Target', pay.night], [likesLeftText(result, runBalance(save)), pay.likes], ['Filters', pay.filters], ['Friends', pay.friends], ['Interest', pay.interest]]
+    ? [[result.boss ? tr('Boss') : tr('Target'), pay.night], [likesLeftText(result, runBalance(save)), pay.likes], [tr('Filters'), pay.filters], [tr('Friends'), pay.friends], [tr('Interest'), pay.interest]]
     : [];
   return (
     <View style={styles.root} testID="payout">
@@ -98,20 +99,20 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
           <View style={styles.card} testID="payout-lines">
             {lines.map(([label, n]) => !!n && <Line key={label} label={label} n={n} />)}
             <View style={styles.rule} />
-            <Line label="Total" n={pay?.total ?? 0} big testID="payout-total" />
+            <Line label={tr('Total')} n={pay?.total ?? 0} big testID="payout-total" />
           </View>
-          {pay?.found && <Friend id={pay.found.friend} text={pay.found.clout ? `Dug up, but you had no room: +${pay.found.clout} 👑` : 'Dug up a Rare friend: now in your bar'} testID="payout-found" />}
+          {pay?.found && <Friend id={pay.found.friend} text={pay.found.clout ? tr`Dug up, but you had no room: +${pay.found.clout} 👑` : tr('Dug up a Rare friend: now in your bar')} testID="payout-found" />}
           {pay?.news?.map((n, i) => (
             <Friend
               key={i}
               id={n.friend}
-              text={n.left ? 'Unfollowed you' : n.post ? `Put a copy of a ${n.post} post in your feed` : n.object ? `Brought you ${objectLabel(OBJECT_MAP[n.object])}` : `${HAND_NAMES[n.level!]} gained a level`}
+              text={n.left ? tr('Unfollowed you') : n.post ? tr`Put a copy of a ${tr(n.post)} post in your feed` : n.object ? tr`Brought you ${objectLabel(OBJECT_MAP[n.object])}` : tr`${HAND_NAMES[n.level!]} gained a level`}
               testID={`payout-news-${i}`}
             />
           ))}
         </ScrollView>
         <View ref={button} collapsable={false} style={{ marginHorizontal: 4 }}>
-          <StickerButton label={`Collect +${total}`} onPress={collect} testID="collect">
+          <StickerButton label={tr`Collect +${total}`} onPress={collect} testID="collect">
             <Clout size={20} />
           </StickerButton>
         </View>

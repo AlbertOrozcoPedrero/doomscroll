@@ -39,9 +39,9 @@ describe('the roster', () => {
     const f = FRIEND_MAP['pets.seen.4'];
     expect(friendHandle(f)).toBe('@pets.seen.4');
     expect(friendHandle({ ...f, name: 'doglover' })).toBe('@doglover');
-    expect(friendText(f)).toBe('[type:pets] posts: +4 dopamine');
+    expect(friendText(f)).toBe('[type:pets] posts: +4 Dopamine');
     expect(friendText(FRIEND_MAP['viral.like.12'])).toBe('[icon:flame] Viral posts: +12 Rush');
-    expect(friendText(FRIEND_MAP['duet.seen.30'])).toBe('[tag:duet] posts: +30 dopamine');
+    expect(friendText(FRIEND_MAP['duet.seen.30'])).toBe('[tag:duet] posts: +30 Dopamine');
   });
 
   it('the Collection lists every friend in its own tab', () => {

@@ -28,6 +28,7 @@ import { FriendPackScreen } from '../components/FriendPackScreen';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
 import { packKind, packSize } from '../game/objectPack';
 import { playFx } from '../state/fx';
+import { tr } from '../i18n';
 
 
 interface Props {
@@ -69,16 +70,16 @@ export function HomeScreen({ save, onStart }: Props) {
   const buyWhy = (d: DragPayload): string | null => {
     if (d.kind === 'pack') {
       const p = shop?.packs.find((x) => x.id === d.id);
-      if (!p || p.sold) return 'Opened';
-      if (save.openPack) return 'Finish the open pack';
-      return save.clout < packCost(save, p.packId) ? 'Not enough clout' : null;
+      if (!p || p.sold) return tr('Opened');
+      if (save.openPack) return tr('Finish the open pack');
+      return save.clout < packCost(save, p.packId) ? tr('Not enough clout') : null;
     }
-    if (d.kind !== 'offer') return 'No';
+    if (d.kind !== 'offer') return tr('No');
     const o = allOffers().find((x) => x.id === d.id);
-    if (!o || o.sold) return 'Sold';
+    if (!o || o.sold) return tr('Sold');
     const cost = offerCost(save, o);
-    if (cost === null) return 'Maxed out';
-    return save.clout < cost ? 'Not enough clout' : null;
+    if (cost === null) return tr('Maxed out');
+    return save.clout < cost ? tr('Not enough clout') : null;
   };
 
   // drop zones: over your profile row
@@ -134,7 +135,7 @@ export function HomeScreen({ save, onStart }: Props) {
     <ImageBackground source={SHOP_BG} resizeMode="repeat" style={styles.root} testID="shop-bg">
       <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
         {/* a profile: your handle, the brain as the profile picture, your clout (the shop's money) */}
-        <Text style={styles.handle}>@dopamine.dealer</Text>
+        <Text style={styles.handle}>{tr('@dopamine.dealer')}</Text>
         <View style={styles.profileRow} testID="profile-row" onLayout={(e) => setProfile({ y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
@@ -148,15 +149,15 @@ export function HomeScreen({ save, onStart }: Props) {
                 {short(save.clout)}
               </Text>
             </View>
-            <Text style={styles.balanceLabel}>clout</Text>
+            <Text style={styles.balanceLabel}>{tr('clout')}</Text>
           </View>
           {/* on to the next night: always here, next to your brains */}
           <Pressable style={styles.goBtn} onPress={() => {
             onStart();
           }} testID="start-night">
-            <Text style={styles.goText}>Continue</Text>
+            <Text style={styles.goText}>{tr('Continue')}</Text>
             <View style={styles.goSub}>
-              <Text style={styles.goSubText}>target</Text>
+              <Text style={styles.goSubText}>{tr('target')}</Text>
               <Brain size={12} />
               <Text style={styles.goSubText}>{short(nightTarget(save, save.day))} · {save.day}/{totalNights(save)}</Text>
             </View>
@@ -184,7 +185,7 @@ export function HomeScreen({ save, onStart }: Props) {
           save={save}
           shop={shop}
           bottomInset={insets.bottom}
-          refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `👑 ${rerollCost(save)}`}
+          refreshLabel={refreshesLeft(save) <= 0 ? tr('used') : rerollCost(save) === 0 ? tr('free') : `👑 ${rerollCost(save)}`}
           canRefresh={save.clout >= rerollCost(save) && refreshesLeft(save) > 0}
           onOffer={(id, anchor) => setDetail((d) => (d?.kind === 'offer' && d.id === id ? null : { kind: 'offer', id, anchor }))}
           onPack={(id, anchor) => setDetail((d) => (d?.kind === 'pack' && d.id === id ? null : { kind: 'pack', id, anchor }))}
@@ -194,7 +195,7 @@ export function HomeScreen({ save, onStart }: Props) {
       )}
 
       {/* your algorithm (upgrades so far): a floating ••• (was the Algorithm tab) */}
-      {!pack && stage === 'shop' && <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel="Your algorithm">
+      {!pack && stage === 'shop' && <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel={tr('Your algorithm')}>
         <Icon name="more" size={22} color="#fff" strokeWidth={2.4} shadow={false} />
       </Pressable>}
       <AlgorithmSheet visible={algoOpen} save={save} onClose={() => setAlgoOpen(false)} />
@@ -215,7 +216,7 @@ export function HomeScreen({ save, onStart }: Props) {
       >
         {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
-            <ZoneWords label={why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')} value={why ? undefined : `👑 ${priceOf(drag)}`} />
+            <ZoneWords label={why ?? (drag.kind === 'pack' ? tr('OPEN') : tr('BUY'))} value={why ? undefined : `👑 ${priceOf(drag)}`} />
           </View>
         )}
       </DropZone>
@@ -223,13 +224,13 @@ export function HomeScreen({ save, onStart }: Props) {
       <DropZone
         id="pack-take"
         shows={(d) => d.kind === 'card'}
-        why={(d) => (d.kind !== 'card' ? 'No' : packUse.why(d))}
+        why={(d) => (d.kind !== 'card' ? tr('No') : packUse.why(d))}
         onDrop={(d) => d.kind === 'card' && packUse.drop(d)}
         style={[styles.zoneAt, overProfile, zoneSpan('full', W)]}
       >
         {({ hover, why }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-            <ZoneWords label={why ?? 'USE'} testID="pack-take-words" />
+            <ZoneWords label={why ?? tr('USE')} testID="pack-take-words" />
           </View>
         )}
       </DropZone>
@@ -244,7 +245,7 @@ export function HomeScreen({ save, onStart }: Props) {
             return (
               <>
                 <PackRow def={PACK_MAP[p.packId]} testID={`detail-pack-${p.id}`} />
-                <DragHintLine text={p.sold ? 'Opened' : `Hold it, then drag it up onto OPEN · 👑 ${packCost(save, p.packId)}`} />
+                <DragHintLine text={p.sold ? tr('Opened') : tr`Hold it, then drag it up onto OPEN · 👑 ${packCost(save, p.packId)}`} />
               </>
             );
           }
@@ -254,7 +255,7 @@ export function HomeScreen({ save, onStart }: Props) {
           return (
             <>
               <ChoiceRow kind={o.kind} keyId={o.key} save={save} testID={`detail-offer-${o.id}`} />
-              <DragHintLine text={o.sold ? 'Sold' : `Hold it, then drag it up onto BUY${cost !== null ? ` · 👑 ${cost}` : ''}`} />
+              <DragHintLine text={o.sold ? tr('Sold') : tr`Hold it, then drag it up onto BUY${cost !== null ? ` · 👑 ${cost}` : ''}`} />
             </>
           );
         })()}

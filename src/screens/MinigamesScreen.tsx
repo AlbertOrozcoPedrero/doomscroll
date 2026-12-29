@@ -18,6 +18,7 @@ import { useHardwareBack } from '../components/useHardwareBack';
 import { NATIVE } from '../components/scenes/forever';
 import type { Balance } from '../game/balance';
 import { MINIGAME_MAP, MINIGAMES } from '../game/minigames';
+import { tr } from '../i18n';
 
 // the New run screen's violet, a bit lighter so the game frame shows
 const SCRIM = ['rgba(26,16,72,0.55)', 'rgba(26,16,72,0.18)', 'rgba(26,16,72,0.10)', 'rgba(26,16,72,0.88)'] as const;
@@ -74,7 +75,7 @@ export function MinigamesScreen({ b, player, onBack }: Props) {
         <LinearGradient colors={SCRIM} locations={SCRIM_AT} style={StyleSheet.absoluteFill} />
       </View>
 
-      <ScreenHeader title="Minigames" onBack={onBack} backTestID="minigames-back" />
+      <ScreenHeader title={tr('Minigames')} onBack={onBack} backTestID="minigames-back" />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
         <View style={styles.grid}>
@@ -93,7 +94,7 @@ export function MinigamesScreen({ b, player, onBack }: Props) {
       </ScrollView>
 
       <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 20, paddingTop: 10 }}>
-        <StickerButton label="Play" sub={def.name} onPress={() => setPlaying(true)} testID="play-minigame" />
+        <StickerButton label={tr('Play')} sub={def.name} onPress={() => setPlaying(true)} testID="play-minigame" />
       </View>
 
       <MinigameHost visible={playing} gameId={game} b={b} player={player} onDone={() => setPlaying(false)} />

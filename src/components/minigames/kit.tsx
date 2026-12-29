@@ -13,6 +13,7 @@ import { CHIBI } from '../characterArt.generated';
 import { Icon, IconName } from '../Icons';
 import { Pic, preloadPics } from '../Pic';
 import { S, sticker, stickerSm } from '../Sticker';
+import { tr } from '../../i18n';
 
 // ---- the board ----
 
@@ -208,14 +209,14 @@ export function AdWords({ t }: { t: number }) {
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="game-ad">
       <Center y={H * 0.155}>
         <View style={{ transform: [{ rotate: '-3deg' }] }}>
-          <Sign text="Only 1% can pass this" color={S.red} size={21 * u} />
+          <Sign text={tr('Only 1% can pass this')} color={S.red} size={21 * u} />
         </View>
       </Center>
       {fail && (
         <Center y={H * 0.4}>
           <View style={{ transform: [{ rotate: '-8deg' }, { scale: 1 + 0.6 * Math.exp(-(t - AD_S + 0.75) * 10) }] }}>
             <OutlinedText style={{ color: S.red, fontSize: 84 * u, lineHeight: 112 * u }} stroke={5}>
-              FAIL
+              {tr('FAIL')}
             </OutlinedText>
           </View>
         </Center>

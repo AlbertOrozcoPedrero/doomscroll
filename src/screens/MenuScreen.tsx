@@ -18,6 +18,7 @@ import { StickerButton } from '../components/Sticker';
 import { totalNights } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
+import { tr } from '../i18n';
 
 interface Props {
   save: SaveData;
@@ -69,24 +70,24 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
 
       {/* (closer together on a short phone, or they'd run into the stickers) */}
       <View style={[styles.buttons, H < 740 && { gap: 8 }]}>
-        {canContinue && <StickerButton label="Continue" sub={`Target ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
-        <StickerButton kind={canContinue ? 'light' : 'main'} label="New run" onPress={newRun} testID="menu-new-run" />
+        {canContinue && <StickerButton label={tr('Continue')} sub={tr`Target ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
+        <StickerButton kind={canContinue ? 'light' : 'main'} label={tr('New run')} onPress={newRun} testID="menu-new-run" />
         <View style={styles.pair}>
-          <StickerButton kind="dark" size="s" icon="grid" label="Collection" onPress={() => setCollection(true)} style={{ flex: 1 }} testID="menu-collection" />
-          <StickerButton kind="dark" size="s" icon="camera" label="Gallery" onPress={() => setGallery(true)} style={{ flex: 1 }} testID="menu-gallery" />
+          <StickerButton kind="dark" size="s" icon="grid" label={tr('Collection')} onPress={() => setCollection(true)} style={{ flex: 1 }} testID="menu-collection" />
+          <StickerButton kind="dark" size="s" icon="camera" label={tr('Gallery')} onPress={() => setGallery(true)} style={{ flex: 1 }} testID="menu-gallery" />
         </View>
         <View style={styles.pair}>
-          <StickerButton kind="dark" size="s" icon="gamepad" label="Minigames" onPress={() => setGames(true)} style={{ flex: 1 }} testID="menu-minigames" />
-          <StickerButton kind="dark" size="s" icon="gear" label="Settings" onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
+          <StickerButton kind="dark" size="s" icon="gamepad" label={tr('Minigames')} onPress={() => setGames(true)} style={{ flex: 1 }} testID="menu-minigames" />
+          <StickerButton kind="dark" size="s" icon="gear" label={tr('Settings')} onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
         </View>
       </View>
 
       {settings && <SettingsScreen save={save} canAbandon={canContinue} onAbandon={() => setAbandonAsk(true)} onBack={() => setSettings(false)} />}
       <ConfirmModal
         visible={abandonAsk}
-        title="Abandon this run?"
-        message="Your clout and upgrades are lost. Best stats are kept."
-        confirmLabel="Abandon"
+        title={tr('Abandon this run?')}
+        message={tr('Your clout and upgrades are lost. Best stats are kept.')}
+        confirmLabel={tr('Abandon')}
         destructive
         onCancel={() => setAbandonAsk(false)}
         onConfirm={() => {
@@ -98,9 +99,9 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
 
       <ConfirmModal
         visible={confirm}
-        title="Start a new run?"
-        message="Your current run (clout, upgrades) is lost. Best stats are kept."
-        confirmLabel="New run"
+        title={tr('Start a new run?')}
+        message={tr('Your current run (clout, upgrades) is lost. Best stats are kept.')}
+        confirmLabel={tr('New run')}
         destructive
         onCancel={() => setConfirm(false)}
         onConfirm={() => {

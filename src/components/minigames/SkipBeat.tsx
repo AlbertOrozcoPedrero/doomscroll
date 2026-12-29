@@ -17,6 +17,7 @@ import { MUSIC_KEY, SKIP_BEAT_MUSIC } from './beatMusic.generated';
 import { BeatClock, beatClock } from './beatMusic';
 import { Actor, AdProps, Center, Hand, Poses, Say, Sign, sprite, TheEnd, useBoard } from './kit';
 import type { MinigameProps } from './registry';
+import { tr } from '../../i18n';
 
 const FREYA: Poses = {
   idle: sprite(require('../../../assets/sprites/freya/front-ready.webp')),
@@ -86,9 +87,9 @@ const MODEL: Poses = { idle: NIA.idle, hit: NIA.hit, miss: sprite(require('../..
 const PLATE = [require('../../../assets/sprites/gym/plate-yellow.webp'), require('../../../assets/sprites/gym/plate-blue.webp')];
 const BALL = require('../../../assets/sprites/gym/ball.webp');
 const END: Record<Verdict, { src: number; label: string; color: string }> = {
-  superb: { src: CHIBI.freya.jackpot!, label: 'Superb!', color: S.gold },
-  ok: { src: CHIBI.freya.win!, label: 'OK', color: '#7dff9a' },
-  again: { src: CHIBI.freya.bust!, label: 'Try again', color: '#cfc6ef' },
+  superb: { src: CHIBI.freya.jackpot!, label: tr('Superb!'), color: S.gold },
+  ok: { src: CHIBI.freya.win!, label: tr('OK'), color: '#7dff9a' },
+  again: { src: CHIBI.freya.bust!, label: tr('Try again'), color: '#cfc6ef' },
 };
 const PICS = [...[FREYA, FINN, REN, RIN, NIA, KAEDE_CLASS, KAEDE, KENJI, JUMPER, RUNNER, MODEL].flatMap((p) => Object.values(p).map((x) => x.src)), ...Object.values(END).map((e) => e.src), ...PLATE, BALL];
 
@@ -196,11 +197,11 @@ export function Stage({ song, hits, t }: { song: ReturnType<typeof newSong>; hit
       ) : (
         <Center y={H * 0.09}>
           {firstOfRemix || (p.remix && at < 1.5) ? (
-            <Sign text="REMIX!" color={S.pink} size={26 * u * (1 + 0.12 * pop)} />
+            <Sign text={tr('REMIX!')} color={S.pink} size={26 * u * (1 + 0.12 * pop)} />
           ) : p.demo || !answering ? (
-            <Sign text="Watch" color={S.dark} size={19 * u} />
+            <Sign text={tr('Watch')} color={S.dark} size={19 * u} />
           ) : (
-            <Sign text="Your turn!" color={S.pink} size={19 * u * (1 + 0.1 * pop)} />
+            <Sign text={tr('Your turn!')} color={S.pink} size={19 * u * (1 + 0.1 * pop)} />
           )}
         </Center>
       )}
@@ -252,8 +253,8 @@ function Plates({ p, at, pop, notes, last, W, H, u }: SceneProps) {
         if (n.hit === 'miss') return <Plate key={i} r={r} color={color} x={yx + n.age * 90 * u} y={top + 30 * u - 130 * u * n.age + 230 * u * n.age * n.age} opacity={clamp(2.4 - n.age)} />;
         return <Plate key={i} r={r} color={color} x={yx} y={top - me.lift} opacity={clamp((0.95 - n.age) * 6)} />;
       })}
-      {p.calls.map((c) => <Say key={c} text="hup!" x={fx} y={floor - h - 52 * u} age={at - c} u={u} />)}
-      <Verdicts notes={notes} good="HA!" x={yx} y={top - 92 * u} u={u} />
+      {p.calls.map((c) => <Say key={c} text={tr('hup!')} x={fx} y={floor - h - 52 * u} age={at - c} u={u} />)}
+      <Verdicts notes={notes} good={tr('HA!')} x={yx} y={top - 92 * u} u={u} />
     </>
   );
 }
@@ -262,7 +263,7 @@ function Plates({ p, at, pop, notes, last, W, H, u }: SceneProps) {
 function Verdicts({ notes, good, x, y, u }: { notes: SceneProps['notes']; good: string; x: number; y: number; u: number }) {
   return (
     <>
-      {notes.map((n, i) => (n.hit ? <Say key={i} text={n.hit === 'perfect' ? good : n.hit === 'ok' ? 'phew' : 'OW!'} loud={n.hit === 'perfect'} x={x} y={y} age={n.age} u={u} /> : null))}
+      {notes.map((n, i) => (n.hit ? <Say key={i} text={n.hit === 'perfect' ? good : n.hit === 'ok' ? tr('phew') : tr('OW!')} loud={n.hit === 'perfect'} x={x} y={y} age={n.age} u={u} /> : null))}
     </>
   );
 }
@@ -280,11 +281,11 @@ function Copy({ p, at, pop, notes, last, W, H, u }: SceneProps) {
   return (
     <>
       <Actor poses={REN} pose={move(p.calls)} x={W / 2} y={H * 0.53} h={205 * u} {...b} lift={cueing(p, at) ? 8 * u * pop : 0} />
-      {p.calls.map((c, i) => <Say key={c} text={['and one', 'and two', 'and three'][i]} x={W / 2 + (i % 2 ? 78 : -78) * u} y={H * 0.53 - 236 * u} age={at - c} u={u} />)}
+      {p.calls.map((c, i) => <Say key={c} text={[tr('and one'), tr('and two'), tr('and three')][i]} x={W / 2 + (i % 2 ? 78 : -78) * u} y={H * 0.53 - 236 * u} age={at - c} u={u} />)}
       <Actor poses={KAEDE_CLASS} pose={others} x={W / 2 - 116 * u} y={floor - 14 * u} h={h * 0.86} {...b} />
       <Actor poses={NIA} pose={others} x={W / 2 + 116 * u} y={floor - 14 * u} h={h * 0.86} {...b} />
       <Actor poses={RIN} x={W / 2} y={floor} h={h} {...me} pose={me.pose === 'hit' ? MOVES[mine] ?? 'hit' : me.pose} />
-      <Verdicts notes={notes} good="ha!" x={W / 2} y={floor - h - 50 * u} u={u} />
+      <Verdicts notes={notes} good={tr('ha!')} x={W / 2} y={floor - h - 50 * u} u={u} />
     </>
   );
 }
@@ -327,8 +328,8 @@ function Rematch({ p, at, pop, notes, last, W, H, u }: SceneProps) {
       {(!n.hit || n.age < 1.6) && (
         <Round src={BALL} mid={0.596} x={ball.x} y={ball.y} r={r} rot={at * 200} />
       )}
-      {p.calls.map((c, i) => <Say key={c} text={['one…', 'two…'][i]} x={kx - 14 * u} y={floor - h - 52 * u} age={(at - c) / (n.beat / 2)} u={u} />)}
-      <Verdicts notes={notes} good="SMASH!" x={yx + 10 * u} y={floor - h * 1.95} u={u} />
+      {p.calls.map((c, i) => <Say key={c} text={[tr('one…'), tr('two…')][i]} x={kx - 14 * u} y={floor - h - 52 * u} age={(at - c) / (n.beat / 2)} u={u} />)}
+      <Verdicts notes={notes} good={tr('SMASH!')} x={yx + 10 * u} y={floor - h * 1.95} u={u} />
     </>
   );
 }
@@ -394,7 +395,7 @@ function Rope({ p, at, pop, notes, last, W, H, u }: SceneProps) {
       {!front && rope}
       <Actor poses={JUMPER} x={W / 2} y={floor} h={h} {...me} lift={hop(last, 46 * u)} />
       {front && rope}
-      {p.calls.map((c) => <Say key={c} text="faster!" loud x={W / 2 + 84 * u} y={floor - 216 * u} age={at - c} u={u} />)}
+      {p.calls.map((c) => <Say key={c} text={tr('faster!')} loud x={W / 2 + 84 * u} y={floor - 216 * u} age={at - c} u={u} />)}
       <Verdicts notes={notes} good="hop!" x={W / 2} y={floor - h - 100 * u} u={u} />
     </>
   );
@@ -429,7 +430,7 @@ function Selfie({ p, at, notes, pop, last, W, H, u }: SceneProps) {
         </Center>
       )}
       <View style={{ position: 'absolute', left: W / 2 - pw / 2, top, width: pw, height: ph, borderRadius: 34 * u, backgroundColor: '#fff', opacity: flash }} />
-      <Verdicts notes={notes} good="SLAY!" x={W / 2} y={top + 30 * u} u={u} />
+      <Verdicts notes={notes} good={tr('SLAY!')} x={W / 2} y={top + 30 * u} u={u} />
     </>
   );
 }

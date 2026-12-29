@@ -11,6 +11,7 @@ import { stagePics } from './preloads';
 import { Eyelids } from './SleepEffects';
 import { ASLEEP_EYES, ASLEEP_MS, ASLEEP_PACE, AsleepPanels, asleepPhone, Bonk } from './AsleepPanels';
 import { Hand, HoldingHand, pickupPhone, PICKUP_MS, PickupPanels } from './PickupPanels';
+import { tr } from '../i18n';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep';
 
@@ -186,7 +187,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
                   <Icon name="tap" size={W * 0.24} color="#fff" strokeWidth={1.6} shadow={false} />
                 </View>
               </Animated.View>
-              <Text style={[styles.continueText, { fontSize: W * 0.1 }]}>Tap to continue</Text>
+              <Text style={[styles.continueText, { fontSize: W * 0.1 }]}>{tr('Tap to continue')}</Text>
             </Animated.View>
           )}
         </View>
@@ -209,7 +210,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       {asleep && <View style={StyleSheet.absoluteFill} testID="outro-block" />}
       {/* (the same Skip as while a hand scores: HandScoreLayer) */}
       {(intro || (asleep && !over)) && (
-        <StickerButton kind="light" size="s" label="Skip" onPress={skip} style={{ position: 'absolute', bottom: insets.bottom + 10, alignSelf: 'center', minWidth: 110 }} testID="stage-skip" />
+        <StickerButton kind="light" size="s" label={tr('Skip')} onPress={skip} style={{ position: 'absolute', bottom: insets.bottom + 10, alignSelf: 'center', minWidth: 110 }} testID="stage-skip" />
       )}
     </View>
   );

@@ -4,6 +4,7 @@
  */
 import type { Balance } from '../../game/balance';
 import type { Rng } from '../../game/rng';
+import { tr } from '../../i18n';
 
 export type BoardingConfig = Balance['playables']['boarding'];
 export interface Op {
@@ -46,8 +47,8 @@ const BOARD = 26;
 export const apply = (n: number, op: Op) => Math.max(0, op.kind === '+' ? n + op.n : op.kind === '-' ? n - op.n : op.kind === 'x' ? n * op.n : Math.floor(n / op.n));
 export const crowdR = (n: number) => Math.min(0.46, 0.1 + 0.035 * Math.sqrt(n));
 
-const PLUS = ['tour bus', 'group chat', 'free wifi'];
-const MINUS = ['lost passport', 'passport line', 'duty free'];
+const PLUS = [tr('tour bus'), tr('group chat'), tr('free wifi')];
+const MINUS = [tr('lost passport'), tr('passport line'), tr('duty free')];
 const from = <T,>(rng: Rng, l: T[]) => l[Math.floor(rng() * l.length)];
 
 export function newBoarding(cfg: BoardingConfig, rng: Rng): Boarding {
@@ -56,8 +57,8 @@ export function newBoarding(cfg: BoardingConfig, rng: Rng): Boarding {
   for (let i = 0; i < cfg.gates; i++) {
     const z = FIRST + i * GAP;
     const plus = (): Op => ({ kind: '+', n: 5 + Math.floor(rng() * 4) * 2 + i, why: from(rng, PLUS) });
-    const twice: Op = { kind: 'x', n: 2, why: 'group photo' };
-    const bad = (): Op => (rng() < 0.45 ? { kind: '/', n: 2, why: 'middle seat' } : { kind: '-', n: 4 + i * 2, why: from(rng, MINUS) });
+    const twice: Op = { kind: 'x', n: 2, why: tr('group photo') };
+    const bad = (): Op => (rng() < 0.45 ? { kind: '/', n: 2, why: tr('middle seat') } : { kind: '-', n: 4 + i * 2, why: from(rng, MINUS) });
     // every third pair is two good ones: which is better depends on how many you are
     const good = i % 3 === 1 ? twice : plus();
     const other = i % 3 === 2 ? twice : bad();

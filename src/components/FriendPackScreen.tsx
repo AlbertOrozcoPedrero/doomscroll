@@ -19,6 +19,7 @@ import { Pic } from './Pic';
 import { RarityFrame, RarityIcon } from './PostLook';
 import { stickerSm } from './Sticker';
 import { TipLines } from './Tip';
+import { tr } from '../i18n';
 
 /** (behind a friend with no picture) */
 const COLORS: [string, string] = ['#4a2596', '#130b2a'];
@@ -76,7 +77,7 @@ export function FriendPackScreen(p: PackProps) {
     onUse(i, []);
   };
   const room = Math.max(0, runBalance(save).friends.slots - save.friends.filter(friendOf).length);
-  return <PackStories {...p} items={items} verb="Follow" what="friends" taken="All followed" leaves="fades" room={room} full="Full" onTake={follow} />;
+  return <PackStories {...p} items={items} verb={tr('Follow')} what={tr('friends')} taken={tr('All followed')} leaves="fades" room={room} full={tr('Full')} onTake={follow} />;
 }
 
 const styles = StyleSheet.create({

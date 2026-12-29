@@ -15,6 +15,7 @@ import { BackButton, S, Segment, sticker, StickerButton } from '../components/St
 import { useHardwareBack } from '../components/useHardwareBack';
 import { abilityOf } from '../game/abilities';
 import { CHARACTER_MAP, PLAYABLE } from '../game/characters';
+import { tr } from '../i18n';
 
 const COLS = 8;
 const GAP = 6;
@@ -39,7 +40,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
         <CharacterPortrait id={id} style={StyleSheet.absoluteFill} testID={`new-run-portrait-${id}`} />
         <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
           <BackButton onPress={onBack} testID="new-run-back" />
-          <Segment options={[{ id: 'girl', label: 'Girl' }, { id: 'boy', label: 'Boy' }]} value={c.who} onChange={(w) => w !== c.who && setId(c.pair)} testID="new-run-who" />
+          <Segment options={[{ id: 'girl', label: tr('Girl') }, { id: 'boy', label: tr('Boy') }]} value={c.who} onChange={(w) => w !== c.who && setId(c.pair)} testID="new-run-who" />
         </View>
         <OutlinedText style={styles.name} stroke={4} wrapStyle={styles.nameAt} testID="new-run-name">{c.name}</OutlinedText>
       </View>
@@ -55,7 +56,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                 onPress={() => setId(x.id)}
                 style={[styles.cell, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
                 accessibilityRole="button"
-                accessibilityLabel={won ? `${x.name}, run won` : x.name}
+                accessibilityLabel={won ? tr`${x.name}, run won` : x.name}
                 accessibilityState={{ selected: on }}
                 testID={`character-${x.id}`}
               >
@@ -77,7 +78,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
         <View style={styles.ability} testID="new-run-ability">
           <RichText text={abilityOf(id)!.text} size={16} />
         </View>
-        <StickerButton label="Start run" onPress={() => onStart(id)} testID="start-run" />
+        <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" />
       </View>
     </View>
   );

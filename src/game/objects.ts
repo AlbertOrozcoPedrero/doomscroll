@@ -26,6 +26,7 @@ import { filterLabel, SEALS } from './deck';
 import { HAND_IDS, HAND_ALIAS, HAND_NAMES, HandId } from './hands';
 import { rngFor } from './rng';
 import { DeckCard, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import { tr } from '../i18n';
 
 /** A category a post can be turned into (not ads) */
 export type SuitId = Exclude<TypeId, 'ads'>;
@@ -148,7 +149,7 @@ export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.
 /** What the UI calls it: its name, or its alias until it has one */
 export const objectLabel = (o: ObjectDef) => o.name ?? o.id;
 
-const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: '[icon:sparkle] Hyped', trending: '[icon:bolt] Trending', viral: '[icon:flame] Viral' };
+const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: tr('[icon:sparkle] Hyped'), trending: tr('[icon:bolt] Trending'), viral: tr('[icon:flame] Viral') };
 
 /** What it gives, in token text: "[icon:flame] Viral", "[tag:duet]", "◐ Black & White" */
 export function givesText(g: ObjectGives): string {
@@ -162,13 +163,13 @@ export function givesText(g: ObjectGives): string {
     case 'type':
       return `[type:${g.id}]`;
     case 'delete':
-      return '🗑️ Deleted';
+      return tr('🗑️ Deleted');
     case 'layer':
-      return 'a random rarity, filter or hashtag';
+      return tr('a random rarity, filter or hashtag');
     case 'bonus':
-      return 'more dopamine';
+      return tr('more Dopamine');
     case 'copy':
-      return g.id === 1 ? 'a copy' : `${g.id} copies`;
+      return g.id === 1 ? tr('a copy') : tr`${g.id} copies`;
     default:
       return '';
   }
@@ -178,53 +179,53 @@ export function givesText(g: ObjectGives): string {
 export function runText(g: ObjectGives, b: Balance): string | null {
   const o = b.objects;
   if (g.kind === 'level') {
-    if (g.id === 'two') return '2 random kinds of hit gain a level';
-    if (g.id === 'most') return "The kind of hit you've made most this run gains a level";
-    if (g.id === 'all') return 'Every kind of hit gains a level';
+    if (g.id === 'two') return tr('2 random kinds of hit gain a level');
+    if (g.id === 'most') return tr("The kind of hit you've made most this run gains a level");
+    if (g.id === 'all') return tr('Every kind of hit gains a level');
     const l = b.hand.perLevel[g.id];
-    return `${HAND_NAMES[g.id]} gains a level: +${l.dopamine} dopamine and +${l.rush} Rush for the rest of the run`;
+    return tr`${HAND_NAMES[g.id]} gains a level: +${l.dopamine} Dopamine and +${l.rush} Rush for the rest of the run`;
   }
   if (g.kind === 'run') {
-    if (g.id === 'clout') return `Doubles your 👑 clout (up to +${o.doubleMax})`;
-    if (g.id === 'last') return 'A copy of the last object you used';
-    if (g.id === 'sell') return `👑 clout for what your friends sell for (up to +${o.sellMax}). You keep them`;
-    if (g.id === 'slot') return `1 more friend slot, but ${o.slotSkips} skips fewer on every target (once a run)`;
-    if (g.id === 'up') return 'Your last friend leaves, and a random one a rarity higher takes its place';
-    if (g.id === 'objects') return '2 random objects, if you have room';
-    if (g.id === 'friend') return 'A random friend, if you have room';
-    if (g.id === 'rare') return 'A random Rare friend, if you have room. Your 👑 clout goes to 0';
-    return 'A random Legend friend, if you have room';
+    if (g.id === 'clout') return tr`Doubles your 👑 clout (up to +${o.doubleMax})`;
+    if (g.id === 'last') return tr('A copy of the last object you used');
+    if (g.id === 'sell') return tr`👑 clout for what your friends sell for (up to +${o.sellMax}). You keep them`;
+    if (g.id === 'slot') return tr`1 more friend slot, but ${o.slotSkips} skips fewer on every target (once a run)`;
+    if (g.id === 'up') return tr('Your last friend leaves, and a random one a rarity higher takes its place');
+    if (g.id === 'objects') return tr('2 random objects, if you have room');
+    if (g.id === 'friend') return tr('A random friend, if you have room');
+    if (g.id === 'rare') return tr('A random Rare friend, if you have room. Your 👑 clout goes to 0');
+    return tr('A random Legend friend, if you have room');
   }
   if (g.kind !== 'pack') return null;
-  if (g.id === 'purge') return `${o.purge.posts} random posts here leave your feed. +${o.purge.clout} 👑 clout`;
-  if (g.id === 'mix') return 'All the good posts here become one random category';
-  return `A random post here leaves your feed. ${o.swapPosts} new ones join it, each with a random rarity, filter or hashtag`;
+  if (g.id === 'purge') return tr`${o.purge.posts} random posts here leave your feed. +${o.purge.clout} 👑 clout`;
+  if (g.id === 'mix') return tr('All the good posts here become one random category');
+  return tr`A random post here leaves your feed. ${o.swapPosts} new ones join it, each with a random rarity, filter or hashtag`;
 }
 
 /** "The post on screen", and how many of the next ones (`n` in all) */
-const onScreen = (n: number) => `The post on screen${n > 2 ? ` and the next ${n - 1} good ones` : n === 2 ? ' and the next good one' : ''}`;
+const onScreen = (n: number) => tr`The post on screen${n > 2 ? tr` and the next ${n - 1} good ones` : n === 2 ? tr(' and the next good one') : ''}`;
 
 /** What it does at night, in token text: "The post on screen becomes [icon:flame] Viral" (in a pack, and both: objectPack.ts packObjectText, objectTexts) */
 export function objectText(o: ObjectDef, b: Balance = BASE): string {
   switch (o.gives.kind) {
     case 'rarity':
-      return `The post on screen becomes ${givesText(o.gives)}`;
+      return tr`The post on screen becomes ${givesText(o.gives)}`;
     case 'seal':
-      return `The post on screen gets ${givesText(o.gives)}`;
+      return tr`The post on screen gets ${givesText(o.gives)}`;
     case 'filter':
-      return `${onScreen(b.objects.maxPosts.filter)} ${b.objects.maxPosts.filter > 1 ? 'get' : 'gets'} the ${givesText(o.gives)} filter`;
+      return b.objects.maxPosts.filter > 1 ? tr`${onScreen(b.objects.maxPosts.filter)} get the ${givesText(o.gives)} filter` : tr`The post on screen gets the ${givesText(o.gives)} filter`;
     case 'type':
       return b.objects.maxPosts.type > 1
-        ? `${onScreen(b.objects.maxPosts.type)} become ${givesText(o.gives)} posts${b.objects.typeBonus ? ` and give +${b.objects.typeBonus} dopamine` : ''}`
-        : `The post on screen becomes a ${givesText(o.gives)} post${b.objects.typeBonus ? ` and gives +${b.objects.typeBonus} dopamine` : ''}`;
+        ? tr`${onScreen(b.objects.maxPosts.type)} become ${givesText(o.gives)} posts${b.objects.typeBonus ? tr` and give +${b.objects.typeBonus} Dopamine` : ''}`
+        : tr`The post on screen becomes a ${givesText(o.gives)} post${b.objects.typeBonus ? tr` and gives +${b.objects.typeBonus} Dopamine` : ''}`;
     case 'layer':
-      return `The post on screen gets ${givesText(o.gives)}`;
+      return tr`The post on screen gets ${givesText(o.gives)}`;
     case 'delete':
-      return 'The post on screen leaves your feed for good, without using a skip';
+      return tr('The post on screen leaves your feed for good, without using a skip');
     case 'bonus':
-      return `${onScreen(b.objects.maxPosts.bonus)} ${b.objects.maxPosts.bonus > 1 ? 'give' : 'gives'} +${b.objects.bonus} dopamine for the rest of the run`;
+      return b.objects.maxPosts.bonus > 1 ? tr`${onScreen(b.objects.maxPosts.bonus)} give +${b.objects.bonus} Dopamine for the rest of the run` : tr`The post on screen gives +${b.objects.bonus} Dopamine for the rest of the run`;
     case 'copy':
-      return o.gives.id === 1 ? 'A copy of the post on screen comes next, and stays in your feed' : `${o.gives.id} copies of the post on screen come next, and stay in your feed`;
+      return o.gives.id === 1 ? tr('A copy of the post on screen comes next, and stays in your feed') : tr`${o.gives.id} copies of the post on screen come next, and stay in your feed`;
     default:
       return runText(o.gives, b) ?? '';
   }
@@ -297,8 +298,8 @@ export const objectSellValue = (o: ObjectDef, b: Balance) => Math.max(1, Math.fl
 
 /** Why this object can't be added right now (null = it can). You can hold the same object twice. */
 export function addObjectWhy(save: Pick<SaveData, 'objects'>, id: string, b: Balance): string | null {
-  if (!OBJECT_MAP[id]) return 'Unknown object';
-  if ((save.objects ?? []).length >= b.objects.slots) return 'No room: sell an object';
+  if (!OBJECT_MAP[id]) return tr('Unknown object');
+  if ((save.objects ?? []).length >= b.objects.slots) return tr('No room: sell an object');
   return null;
 }
 

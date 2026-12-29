@@ -10,6 +10,7 @@ import { bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
 import { addRunCounts } from '../game/engine';
 import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
+import { tr } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -23,8 +24,8 @@ interface Props {
 type Tab = 'tonight' | 'run';
 // (your feed has its own button on the post rail)
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'tonight', label: 'This target', icon: 'moon' },
-  { id: 'run', label: 'This run', icon: 'repeat' },
+  { id: 'tonight', label: tr('This target'), icon: 'moon' },
+  { id: 'run', label: tr('This run'), icon: 'repeat' },
 ];
 
 const TINT = { brain: '#ff6fae', eye: ICON_COLOR.eye!, heart: ICON_COLOR.heart!, bolt: ICON_COLOR.bolt!, boss: '#ff7a45' };
@@ -58,18 +59,18 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
     tab === 'tonight'
       ? {
           brain: `${short(night.earned)} / ${short(night.target)}`,
-          brainSub: 'earned / target',
+          brainSub: tr('earned / target'),
           seen: night.seenCount,
           liked: night.likedCount,
           hands: night.hands?.length ?? 0,
-          boss: night.boss ? bossLine(night.boss) : 'No boss',
-          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Every third target has one',
+          boss: night.boss ? bossLine(night.boss) : tr('No boss'),
+          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : tr('Every third target has one'),
           grid: { seen: night.typeSeen, liked: night.typeLiked },
         }
       : {
           // the run tab: your clout (the shop's money) instead of tonight's dopamine
           brain: short(save.clout),
-          brainSub: 'clout for the shop',
+          brainSub: tr('clout for the shop'),
           seen: save.stats.postsSeen + night.seenCount,
           liked: save.stats.likes + night.likedCount,
           hands: (save.stats.hands ?? 0) + (night.hands?.length ?? 0),
@@ -91,23 +92,23 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
     <Pressable style={styles.menuBtn} onPress={onMainMenu} testID="exit-run">
       <View style={styles.menuRow}>
         <Icon name="exit" size={22} color={colors.danger} />
-        <Text style={styles.menuText}>Main menu</Text>
+        <Text style={styles.menuText}>{tr('Main menu')}</Text>
       </View>
-      <Text style={styles.menuSub}>This target restarts when you continue</Text>
+      <Text style={styles.menuSub}>{tr('This target restarts when you continue')}</Text>
     </Pressable>
   );
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={menu} footer={tabs} testID="night-options">
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>
         <View style={styles.bento}>
-          <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? 'Clout' : 'Dopamine'} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
-          <Tile icon="eye" label="Seen" value={d.seen} tint={TINT.eye} testID="opt-seen" />
-          <Tile icon="heart" label="Liked" value={d.liked} tint={TINT.heart} testID="opt-liked" />
-          <Tile icon="eye" label="Hits" value={d.hands} tint={TINT.bolt} testID="opt-hands" />
-          <Tile icon="warning" label="Boss" value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
+          <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? tr('Clout') : tr('Dopamine')} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
+          <Tile icon="eye" label={tr('Seen')} value={d.seen} tint={TINT.eye} testID="opt-seen" />
+          <Tile icon="heart" label={tr('Liked')} value={d.liked} tint={TINT.heart} testID="opt-liked" />
+          <Tile icon="eye" label={tr('Hits')} value={d.hands} tint={TINT.bolt} testID="opt-hands" />
+          <Tile icon="warning" label={tr('Boss')} value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
         </View>
         <View>
-          <Text style={styles.sub}>My algorithm {tab === 'tonight' ? 'on this target' : 'this run (this target included)'}</Text>
+          <Text style={styles.sub}>{tab === 'tonight' ? tr('My algorithm on this target') : tr('My algorithm this run (this target included)')}</Text>
           <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
         </View>
       </View>

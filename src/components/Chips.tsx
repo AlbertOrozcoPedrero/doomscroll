@@ -6,6 +6,7 @@ import { BAD_POSTS, BadKind } from '../game/deck';
 import { PostKind, TagId, TypeId } from '../game/types';
 import { EditionName } from './Views';
 import { RARITY, RarityName } from '../theme';
+import { tr } from '../i18n';
 
 /**
  * One visual language for categories and tags. The same boxed chip is used for the
@@ -21,7 +22,7 @@ export function TypeChip({ type, bad, small, large, center, iconOnly = true, emp
   if (empty) {
     // (as tall as a chip with its name: a line of text with nothing on it)
     return (
-      <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]} testID="type-chip-empty" accessibilityLabel="No category">
+      <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]} testID="type-chip-empty" accessibilityLabel={tr('No category')}>
         <Text style={[styles.text, small && styles.smallText, large && styles.largeText, { minWidth: large ? 34 : 26 }]}> </Text>
       </View>
     );
@@ -48,7 +49,7 @@ export function TypeChip({ type, bad, small, large, center, iconOnly = true, emp
 export function AllChip({ small, iconOnly = true }: { small?: boolean; iconOnly?: boolean }) {
   if (iconOnly)
     return (
-      <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip]} accessibilityLabel="All">
+      <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip]} accessibilityLabel={tr('All')}>
         <Icon name="star" size={13} color="#fff" shadow={false} />
       </View>
     );
@@ -56,7 +57,7 @@ export function AllChip({ small, iconOnly = true }: { small?: boolean; iconOnly?
     <View style={[styles.chip, styles.typeChip, small && styles.small]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
         <Icon name="star" size={small ? 12 : 14} color="#fff" shadow={false} />
-        <Text style={[styles.text, small && styles.smallText]}>All</Text>
+        <Text style={[styles.text, small && styles.smallText]}>{tr('All')}</Text>
       </View>
     </View>
   );
@@ -81,7 +82,7 @@ export function TagChip({ tag, small, center }: { tag: TagId; small?: boolean; c
   );
 }
 
-const KIND_LABEL: Record<PostKind, string> = { photo: '📸 Photo', video: '🎞️ Video', text: '💬 Text' };
+const KIND_LABEL: Record<PostKind, string> = { photo: tr('📸 Photo'), video: tr('🎞️ Video'), text: tr('💬 Text') };
 
 export function KindChip({ kind, small }: { kind: PostKind; small?: boolean }) {
   return (
@@ -227,8 +228,8 @@ export function ActionChip({ action, small }: { action: 'see' | 'like' | 'both';
   );
 }
 const ACTION_LOOK = {
-  see: { border: '#ff9ec4', color: '#ff9ec4', label: 'Dopamine' },
-  like: { icon: 'heart', border: '#ff6b9a', color: '#ff8fb1', fill: '#ff8fb1', label: 'Like' },
+  see: { border: '#ff9ec4', color: '#ff9ec4', label: tr('Dopamine') },
+  like: { icon: 'heart', border: '#ff6b9a', color: '#ff8fb1', fill: '#ff8fb1', label: tr('Like') },
 } as const;
 
 /** Title for a shop offer / pack card, with categories and tags boxed like everywhere else. */
@@ -241,7 +242,7 @@ export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; ke
       <View style={styles.inline}>
         <ActionChip action={act === 'like' ? 'like' : 'see'} />
         <TypeChip type={type as TypeId} />
-        {level !== undefined && <Text style={styles.title}>Lvl {level}</Text>}
+        {level !== undefined && <Text style={styles.title}>{tr`Lvl ${level}`}</Text>}
       </View>
     );
   }
@@ -268,7 +269,7 @@ export function ChoiceDetail({
   if (change) {
     const toColor = kind === 'phone' ? '#fff' : '#3ddc84';
     const lead = '';
-    const tail = kind === 'category' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
+    const tail = kind === 'category' ? (keyId.endsWith(':like') ? tr(' 🧠 per like') : tr(' 🧠 per view')) : '';
     // category upgrades: "+2 → +4 🧠 per view" (the title already says Seen / Like and the category)
     if (kind === 'category')
       return (
@@ -301,7 +302,7 @@ export function ChoiceDetail({
   if (kind === 'category') {
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (
-      <RichText text={`[${action}] [+${action === 'see' ? seeAmount : likeAmount}] per level`} />
+      <RichText text={tr`[${action}] [+${action === 'see' ? seeAmount : likeAmount}] per level`} />
     );
   }
   return <RichText text={fallback} />;

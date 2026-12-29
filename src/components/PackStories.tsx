@@ -24,6 +24,7 @@ import { PACK_OPEN_MS } from './FxLayer';
 import { packPicsIn } from './ObjectPackScreen';
 import { PackPic } from './ShopPics';
 import { S, sticker, StickerButton } from './Sticker';
+import { tr } from '../i18n';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the one you take leaves in this long; the last one: then the pack closes, once it's had time to land */
@@ -103,7 +104,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   const kind = packKind(pack);
   const left = picksLeft(save);
   const { picks } = packSize(pack.size, runBalance(save));
-  const sub = left <= 0 ? taken : pack.used.length ? `${left} more to ${verb.toLowerCase()}` : `${verb} ${picks} of these ${what}`;
+  const sub = left <= 0 ? taken : pack.used.length ? tr`${left} more to ${verb.toLowerCase()}` : tr`${verb} ${picks} of these ${what}`;
 
   const [at, setAt] = useState(() => Math.max(0, items.findIndex((_, i) => !pack.used.includes(i))));
   // its packet burns first, and its pictures are there before the first one is
@@ -198,8 +199,8 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
         );
       })}
       <View style={[StyleSheet.absoluteFill, { zIndex: 3 }]} {...pan.panHandlers}>
-        <Pressable style={[styles.side, { left: 0, width: '32%' }]} onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel="The one before" testID="story-back" />
-        <Pressable style={[styles.side, { right: 0, width: '68%' }]} onPress={() => step(1)} accessibilityRole="button" accessibilityLabel="The next one" testID="story-next" />
+        <Pressable style={[styles.side, { left: 0, width: '32%' }]} onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel={tr('The one before')} testID="story-back" />
+        <Pressable style={[styles.side, { right: 0, width: '68%' }]} onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={tr('The next one')} testID="story-next" />
       </View>
 
       <View style={{ flex: 1, zIndex: 4 }} pointerEvents="box-none">
@@ -212,8 +213,8 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
             <Text style={styles.name}>{PACK_KINDS[kind].name}</Text>
             <Text style={styles.sub} testID="pack-sub">{sub}</Text>
           </View>
-          <Pressable onPress={onClose} style={styles.skip} hitSlop={6} accessibilityRole="button" accessibilityLabel={done ? 'Close the pack' : 'Skip the pack'} testID="pack-skip">
-            <Text style={styles.skipText}>Skip</Text>
+          <Pressable onPress={onClose} style={styles.skip} hitSlop={6} accessibilityRole="button" accessibilityLabel={done ? tr('Close the pack') : tr('Skip the pack')} testID="pack-skip">
+            <Text style={styles.skipText}>{tr('Skip')}</Text>
           </Pressable>
         </View>
         {ready && !gone && !leaving && x.info && <View style={styles.info} pointerEvents="none" testID="pack-info">{x.info}</View>}

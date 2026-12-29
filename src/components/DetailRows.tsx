@@ -14,10 +14,11 @@ import { runBalance } from '../game/runBalance';
 import { describeChange, describeChoice, PackDef, PackKind, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 const PACK_INSIDE: Record<PackKind, string> = {
-  phone: 'Account upgrades',
-  category: 'Post upgrades: a category gets +1 level',
+  phone: tr('Account upgrades'),
+  category: tr('Post upgrades: a category gets +1 level'),
 };
 
 /** A shop card / offer: an account upgrade or a post upgrade */
@@ -44,7 +45,7 @@ export function PackRow({ def, testID }: { def: PackDef; testID?: string }) {
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.name}>{def.name}</Text>
-        <Text style={styles.sub}>{def.picks === 1 ? `Pick 1 of ${def.size}` : `Pick ${def.picks} of ${def.size}`}</Text>
+        <Text style={styles.sub}>{def.picks === 1 ? tr`Pick 1 of ${def.size}` : tr`Pick ${def.picks} of ${def.size}`}</Text>
         <RichText text={PACK_INSIDE[def.kind]} size={12} color={colors.textDim} />
       </View>
     </View>

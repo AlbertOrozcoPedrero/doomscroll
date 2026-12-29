@@ -14,6 +14,7 @@ import type { Balance } from './balance';
 import type { Hooks, HookState } from './hooks';
 import { applyTraced } from './hooks';
 import type { Post, Step } from './types';
+import { tr } from '../i18n';
 
 export const STAGES = ['points', 'hooks', 'retrigger'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -94,9 +95,9 @@ export function retriggerOps(hooks: Hooks[], post: Post, s: HookState): ScoreOp[
   for (const h of hooks) {
     const rs = h.seenRepeat ? Math.max(0, Math.round(h.seenRepeat(post, s))) : 0;
     const rl = h.likeRepeat ? Math.max(0, Math.round(h.likeRepeat(post, s))) : 0;
-    const who = h.label ?? 'Effect';
-    if (rs) out.push({ stage: 'retrigger', side: 'seen', kind: 'x', value: 1 + rs, label: `${who} (counts ${rs + 1}×)` });
-    if (rl) out.push({ stage: 'retrigger', side: 'like', kind: 'x', value: 1 + rl, label: `${who} (counts ${rl + 1}×)` });
+    const who = h.label ?? tr('Effect');
+    if (rs) out.push({ stage: 'retrigger', side: 'seen', kind: 'x', value: 1 + rs, label: tr`${who} (counts ${rs + 1}×)` });
+    if (rl) out.push({ stage: 'retrigger', side: 'like', kind: 'x', value: 1 + rl, label: tr`${who} (counts ${rl + 1}×)` });
   }
   return out;
 }

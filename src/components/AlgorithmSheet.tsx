@@ -10,14 +10,15 @@ import { categoryLevel, levelLabel, offeredUpgrades, upgradeMaxLevel } from '../
 import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 export function AlgorithmSheet({ visible, save, onClose }: { visible: boolean; save: SaveData; onClose: () => void }) {
   const b = runBalance(save);
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="algorithm-sheet" header={<Text style={styles.title}>Your algorithm</Text>}>
+    <BottomSheet visible={visible} onClose={onClose} testID="algorithm-sheet" header={<Text style={styles.title}>{tr('Your algorithm')}</Text>}>
       <View style={{ gap: 10, paddingBottom: 12 }}>
-        <Text style={styles.help}>Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.</Text>
-        <IconText style={styles.section}>👤 Account</IconText>
+        <Text style={styles.help}>{tr('Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.')}</Text>
+        <IconText style={styles.section}>{tr('👤 Account')}</IconText>
         <View style={styles.box}>
           {offeredUpgrades(b).map((u) => (
             <View key={u.id} style={styles.perkRow} testID={`algorithm-${u.id}`}>
@@ -29,7 +30,7 @@ export function AlgorithmSheet({ visible, save, onClose }: { visible: boolean; s
         {/* category upgrades are off for now: only listed if an old run has some */}
         {TYPES.some((t) => categoryLevel(save, t.id, 'see') > 0 || categoryLevel(save, t.id, 'like') > 0) && (
           <>
-            <IconText style={styles.section}>⬆️ Category upgrades</IconText>
+            <IconText style={styles.section}>{tr('⬆️ Category upgrades')}</IconText>
             <View style={styles.box}>
               {TYPES.flatMap((t) =>
                 (['see', 'like'] as const)
@@ -39,7 +40,7 @@ export function AlgorithmSheet({ visible, save, onClose }: { visible: boolean; s
                       <ActionChip action={a} small />
                       <TypeChip type={t.id} small />
                       <IconText style={styles.owned}>
-                        Lvl {categoryLevel(save, t.id, a)} · +{categoryLevel(save, t.id, a) * (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel)} 🧠
+                        {tr`Lvl ${categoryLevel(save, t.id, a)}`} · +{categoryLevel(save, t.id, a) * (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel)} 🧠
                       </IconText>
                     </View>
                   )),

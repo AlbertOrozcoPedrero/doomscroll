@@ -8,6 +8,7 @@ import { Animated, PanResponder, Pressable, StyleSheet, Text } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { Icon } from './Icons';
+import { tr } from '../i18n';
 
 interface Props {
   /** The side the phone went to */
@@ -52,7 +53,7 @@ export function LookAround({ side, width: W, height: H, onBack, onMainMenu }: Pr
         testID="look-menu"
       >
         <Icon name="exit" size={18} color={colors.danger} shadow={false} />
-        <Text style={styles.menuText}>Main menu</Text>
+        <Text style={styles.menuText}>{tr('Main menu')}</Text>
       </Pressable>
     </Animated.View>
   );

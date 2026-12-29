@@ -5,6 +5,7 @@
  */
 import type { EventHandlers } from './events';
 import { NightState, Post } from './types';
+import { tr } from '../i18n';
 
 export interface HookState {
   seenCount: number;
@@ -67,7 +68,7 @@ export function applyTraced(
         const r2 = fn(200, post, s) / 200;
         if (Math.abs(r1 - r2) < 1e-9 && Math.abs(r1 - 1) > 1e-9) mult = Math.round(r1 * 100) / 100;
       }
-      steps.push({ source: h.label ?? 'Effect', delta: next - acc, ...(mult !== undefined ? { mult } : {}) });
+      steps.push({ source: h.label ?? tr('Effect'), delta: next - acc, ...(mult !== undefined ? { mult } : {}) });
     }
     acc = next;
   }

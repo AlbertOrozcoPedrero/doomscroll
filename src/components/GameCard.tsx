@@ -25,6 +25,12 @@ export type CardFace = Pick<Choice, 'kind' | 'key' | 'icon' | 'title' | 'rarity'
 /** "Reveal", not "Reveal · Lvl 2/5" */
 export const cardName = (c: Pick<CardFace, 'title'>) => c.title.split(' · ')[0];
 
+/** the name's letter size: smaller when its longest word is long, so no word breaks in two */
+const cardFont = (w: number, name: string) => {
+  const longest = Math.max(...name.split(' ').map((x) => x.length));
+  return Math.max(7, Math.min(18, w * 0.14) * Math.min(1, longest > 7 ? 6 / longest : 1));
+};
+
 export function GameCard({ c, w, mini = false, testID }: { c: CardFace; w: number; mini?: boolean; testID?: string }) {
   const type = cardTypeOf(c.kind, c.key);
   return (
@@ -32,7 +38,7 @@ export function GameCard({ c, w, mini = false, testID }: { c: CardFace; w: numbe
       {mini ? (
         <EffectArt c={c} size={w * 0.75} />
       ) : (
-        <Text style={[styles.name, { color: CARD_LOOK[type].text, fontSize: Math.max(9, Math.min(18, w * 0.14)) }]} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6} testID={testID ? `${testID}-name` : undefined}>
+        <Text style={[styles.name, { color: CARD_LOOK[type].text, fontSize: cardFont(w, cardName(c)) }]} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.6} testID={testID ? `${testID}-name` : undefined}>
           {cardName(c)}
         </Text>
       )}

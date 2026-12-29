@@ -34,6 +34,7 @@ import { ItemPic, STORE_PIC } from './ItemPic';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { sticker, StickerButton } from './Sticker';
 import { ItemTip } from './Tip';
+import { tr } from '../i18n';
 
 export const MAX_FRIENDS = BASE.friends.slots;
 /** the biggest a slot gets (narrow screens get smaller ones, so the whole bar fits on one line) */
@@ -148,7 +149,7 @@ type Held = { kind: 'friend' | 'object'; i: number; over: Zone | null } | null;
 type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor } | null;
 
 export function LoadoutBar(props: Props) {
-  const { friends = [], grown = {}, objects = [], friendSlots = MAX_FRIENDS, objectSlots = BASE.objects.slots, onMoveFriend, onMoveObject, objectWhy, onUseObject, useLabel = 'Use on this post' } = props;
+  const { friends = [], grown = {}, objects = [], friendSlots = MAX_FRIENDS, objectSlots = BASE.objects.slots, onMoveFriend, onMoveObject, objectWhy, onUseObject, useLabel = tr('Use on this post') } = props;
   const { width: W } = useWindowDimensions();
   const { myFriends, myObjects } = inBar(friends, objects, friendSlots, objectSlots);
   const n = friendSlots + objectSlots;
@@ -273,13 +274,13 @@ export function LoadoutBar(props: Props) {
           {zonesOf(held.kind, held.i).map((z) =>
             z === 'sell' ? (
               <View key={z} style={[styles.half, zoneStyles.zone, zoneStyles.sell, held.over === z && zoneStyles.sellOver]} testID="sell-zone">
-                <Text style={zoneStyles.zoneText}>Sell</Text>
+                <Text style={zoneStyles.zoneText}>{tr('Sell')}</Text>
                 <Clout size={20} />
                 <Text style={zoneStyles.zoneText}>{(held.kind === 'friend' ? props.friendSellValue : props.objectSellValue)?.(heldId)}</Text>
               </View>
             ) : (
               <View key={z} style={[styles.half, zoneStyles.zone, zoneStyles.use, held.over === z && !useWhy(held.i) && zoneStyles.useOver]} testID="use-zone">
-                <Text style={zoneStyles.zoneText}>Use</Text>
+                <Text style={zoneStyles.zoneText}>{tr('Use')}</Text>
               </View>
             ),
           )}
@@ -334,7 +335,7 @@ export function LoadoutBar(props: Props) {
               ) : (
                 <StickerButton
                   size="s"
-                  label={needsNoPost(o.gives) ? 'Use' : useLabel}
+                  label={needsNoPost(o.gives) ? tr('Use') : useLabel}
                   onPress={() => {
                     const i = open.i;
                     setOpen(null);
@@ -583,7 +584,7 @@ function Item(p: {
       accessible
       accessibilityRole="button"
       accessibilityLabel={p.label}
-      accessibilityHint="Tap for what it does; drag to move it"
+      accessibilityHint={tr('Tap for what it does; drag to move it')}
       testID={p.testID}
       onLayout={placeMe}
       // (half the gap each side, as a margin: it can be less than 0)

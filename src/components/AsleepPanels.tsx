@@ -8,6 +8,7 @@ import { Animated, Easing, ImageSourcePropType, StyleSheet, View } from 'react-n
 import { OutlinedText } from './AnimeText';
 import { Cut, Ease, Glow, Hand, HANDS, HoldingHand, Num, Panel, Pt, SpeedLines, track, units } from './PickupPanels';
 import { Pic } from './Pic';
+import { tr } from '../i18n';
 
 const SOFT = Easing.bezier(0.45, 0, 0.3, 1);
 const FALL = Easing.bezier(0.7, 0, 1, 0.5);
@@ -184,7 +185,7 @@ export function Bonk({ t: clock, W, H }: { t: Animated.Value; W: number; H: numb
           transform: [{ translateX: shake }, { rotate: '-8deg' }, { scale: track(t, [[HIT + 31, 2.2], [HIT + 190, 1, OUT], [HIT + 800, 1.03]]) }],
         }]}
       >
-        <OutlinedText style={{ fontSize: size, lineHeight: size * 1.15, color: '#ffd23f', letterSpacing: -1 }} ink="#fff" stroke={5} numberOfLines={1}>BONK</OutlinedText>
+        <OutlinedText style={{ fontSize: size, lineHeight: size * 1.15, color: '#ffd23f', letterSpacing: -1 }} ink="#fff" stroke={5} numberOfLines={1}>{tr('BONK')}</OutlinedText>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: track(t, [[HIT - 1, 0], [HIT, 1], [HIT + 110, 0]]) }]} />
     </View>

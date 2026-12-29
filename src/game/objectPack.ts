@@ -35,19 +35,20 @@ import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
 import { DeckCard, NightArt, ObjectPackKind, ObjectPackOffer, ObjectPackSize, OpenObjectPack, SaveData } from './types';
+import { tr } from '../i18n';
 
 export const PACK_SIZES: ObjectPackSize[] = ['1of3', '1of5', '2of5'];
 export const OBJECT_PACK_KINDS: ObjectPackKind[] = ['objects', 'hands', 'dark', 'friends', 'posts'];
 /** What each kind is called, what its objects are for ("Use 1 of 3 objects …"), and its packet's colours */
 export const PACK_KINDS: Record<ObjectPackKind, { name: string; on: string; colors: [string, string, string] }> = {
-  objects: { name: 'Object pack', on: 'on posts from your feed', colors: ['#ffe08a', '#ff7eb3', '#9d7bff'] },
-  hands: { name: 'Algorithm pack', on: '', colors: ['#a8f0ff', '#6ab7ff', '#7b8cff'] },
-  dark: { name: 'Dark web pack', on: 'found nowhere else', colors: ['#8dffb0', '#4fbf8a', '#9a86c9'] },
-  friends: { name: 'Friend pack', on: '', colors: ['#ffd0a8', '#ff8f7a', '#ff5f9e'] },
-  posts: { name: 'Feed pack', on: '', colors: ['#a6fff0', '#3fd9c4', '#1fa7b8'] },
+  objects: { name: tr('Object pack'), on: tr('on posts from your feed'), colors: ['#ffe08a', '#ff7eb3', '#9d7bff'] },
+  hands: { name: tr('Algorithm pack'), on: '', colors: ['#a8f0ff', '#6ab7ff', '#7b8cff'] },
+  dark: { name: tr('Dark web pack'), on: tr('found nowhere else'), colors: ['#8dffb0', '#4fbf8a', '#9a86c9'] },
+  friends: { name: tr('Friend pack'), on: '', colors: ['#ffd0a8', '#ff8f7a', '#ff5f9e'] },
+  posts: { name: tr('Feed pack'), on: '', colors: ['#a6fff0', '#3fd9c4', '#1fa7b8'] },
 };
 /** What a kind of pack lets you do; `of`: how many of how many ("1 of 3") */
-export const packText = (kind: ObjectPackKind, of: string) => (kind === 'friends' ? `Follow ${of} friends` : kind === 'posts' ? `Add ${of} posts to your feed` : kind === 'hands' ? `Pick ${of} kinds of hit to level up` : `Use ${of} objects ${PACK_KINDS[kind].on}`);
+export const packText = (kind: ObjectPackKind, of: string) => (kind === 'friends' ? tr`Follow ${of} friends` : kind === 'posts' ? tr`Add ${of} posts to your feed` : kind === 'hands' ? tr`Pick ${of} kinds of hit to level up` : tr`Use ${of} objects ${PACK_KINDS[kind].on}`);
 export const packKind = (p: { kind?: ObjectPackKind }): ObjectPackKind => p.kind ?? 'objects';
 /** The objects a kind of pack can hold (a friend pack, a feed pack: none) */
 export const packPool = (kind: ObjectPackKind, b: Balance): ObjectDef[] => (kind === 'objects' ? LOOSE_OBJECTS : OBJECTS.filter((o) => o.only === kind)).filter((o) => b.objects.weight[o.tier] > 0);
@@ -89,11 +90,11 @@ export function rollObjectPackOffers(save: SaveData, sets = 0): ObjectPackOffer[
 /** Why this pack can't be bought right now (null = it can) */
 export function buyObjectPackWhy(save: SaveData, offerId: string): string | null {
   const o = save.shop?.objectPacks?.find((x) => x.id === offerId);
-  if (!o) return 'Gone';
-  if (o.sold) return 'Opened';
-  if (save.objectPack) return 'Finish the open pack';
-  if (!(save.deck ?? []).length) return 'Your feed is empty';
-  return save.clout < objectPackCost(save, o.size, o.kind) ? 'Not enough clout' : null;
+  if (!o) return tr('Gone');
+  if (o.sold) return tr('Opened');
+  if (save.objectPack) return tr('Finish the open pack');
+  if (!(save.deck ?? []).length) return tr('Your feed is empty');
+  return save.clout < objectPackCost(save, o.size, o.kind) ? tr('Not enough clout') : null;
 }
 
 /** The pack's objects (different ones, tiers weighted) and the posts it draws from your feed */
@@ -157,32 +158,32 @@ export function packPosts(save: SaveData): DeckCard[] {
 /** Why this object can't change these posts of the open pack (null = it can): the post limits, the posts */
 function postsWhy(save: SaveData, o: ObjectDef, postIds: string[], own = false): string | null {
   if (needsNoPost(o.gives)) {
-    if (o.gives.kind === 'pack' && !packPosts(save).length) return 'No posts here';
+    if (o.gives.kind === 'pack' && !packPosts(save).length) return tr('No posts here');
     return runUseWhy(save, o.gives, own);
   }
-  if (!postIds.length) return packPosts(save).length ? 'Pick a post' : 'No posts here';
+  if (!postIds.length) return packPosts(save).length ? tr('Pick a post') : tr('No posts here');
   const max = maxPosts(o, runBalance(save));
-  if (postIds.length > max) return `${objectLabel(o)} takes ${max === 1 ? '1 post' : `up to ${max}`}`;
+  if (postIds.length > max) return tr`${objectLabel(o)} takes ${max === 1 ? tr('1 post') : tr`up to ${max}`}`;
   const cards = packPosts(save);
   const picked = postIds.map((id) => cards.find((c) => c.id === id));
-  if (picked.some((c) => !c) || new Set(postIds).size !== postIds.length) return 'Not in this pack';
+  if (picked.some((c) => !c) || new Set(postIds).size !== postIds.length) return tr('Not in this pack');
   // a bad post can't be turned into a good one (deleting it is fine)
-  if ((o.gives.kind === 'type' || o.gives.kind === 'layer' || o.gives.kind === 'bonus' || o.gives.kind === 'copy') && picked.some((c) => c!.type === 'ads')) return 'Not on a bad post';
-  if (o.gives.kind === 'delete' && (save.deck ?? []).length - postIds.length < 1) return 'Your feed needs a post';
-  if (picked.every((c) => postHas(o.gives, c!))) return postIds.length === 1 ? 'It has that already' : 'They have that already';
+  if ((o.gives.kind === 'type' || o.gives.kind === 'layer' || o.gives.kind === 'bonus' || o.gives.kind === 'copy') && picked.some((c) => c!.type === 'ads')) return tr('Not on a bad post');
+  if (o.gives.kind === 'delete' && (save.deck ?? []).length - postIds.length < 1) return tr('Your feed needs a post');
+  if (picked.every((c) => postHas(o.gives, c!))) return postIds.length === 1 ? tr('It has that already') : tr('They have that already');
   return null;
 }
 
 /** Why the object at `index` of the open pack can't be used on these posts (null = it can) */
 export function applyPackWhy(save: SaveData, index: number, postIds: string[]): string | null {
   const p = save.objectPack;
-  if (!p) return 'No open pack';
-  if (picksLeft(save) <= 0) return 'All used';
-  if (p.used.includes(index)) return 'Used';
+  if (!p) return tr('No open pack');
+  if (picksLeft(save) <= 0) return tr('All used');
+  if (p.used.includes(index)) return tr('Used');
   if (p.kind === 'friends') return addFriendWhy(save, p.objects[index], runBalance(save));
-  if (p.kind === 'posts') return p.cards?.[index] ? null : 'Pick a post';
+  if (p.kind === 'posts') return p.cards?.[index] ? null : tr('Pick a post');
   const o = OBJECT_MAP[p.objects[index]];
-  if (!o) return 'Pick an object';
+  if (!o) return tr('Pick an object');
   return postsWhy(save, o, postIds);
 }
 
@@ -192,7 +193,7 @@ export function applyPackWhy(save: SaveData, index: number, postIds: string[]): 
  */
 export function applyOwnedWhy(save: SaveData, index: number, postIds: string[]): string | null {
   const o = OBJECT_MAP[(save.objects ?? [])[index]];
-  if (!o) return 'Pick an object';
+  if (!o) return tr('Pick an object');
   return postsWhy(save, o, save.objectPack ? postIds : [], true);
 }
 
@@ -284,25 +285,27 @@ export const closeObjectPack = (save: SaveData): SaveData => (save.objectPack ? 
 export function packObjectText(o: ObjectDef, b: Balance): string {
   const g = o.gives;
   const n = maxPosts(o, b);
-  const picked = n > 1 ? `Up to ${n} posts you pick` : '1 post you pick';
-  const s = n > 1 ? '' : 's';
+  const many = n > 1;
+  const plus = b.objects.typeBonus;
   switch (g.kind) {
     case 'type':
-      return `${picked} become${s} ${n > 1 ? '' : 'a '}${givesText(g)} post${n > 1 ? 's' : ''}${b.objects.typeBonus ? ` and give${s} +${b.objects.typeBonus} dopamine` : ''}`;
+      return many
+        ? tr`Up to ${n} posts you pick become ${givesText(g)} posts${plus ? tr` and give +${plus} Dopamine` : ''}`
+        : tr`1 post you pick becomes a ${givesText(g)} post${plus ? tr` and gives +${plus} Dopamine` : ''}`;
     case 'filter':
-      return `${picked} get${s} the ${givesText(g)} filter`;
+      return many ? tr`Up to ${n} posts you pick get the ${givesText(g)} filter` : tr`1 post you pick gets the ${givesText(g)} filter`;
     case 'seal':
-      return `${picked} get${s} ${givesText(g)}`;
+      return many ? tr`Up to ${n} posts you pick get ${givesText(g)}` : tr`1 post you pick gets ${givesText(g)}`;
     case 'rarity':
-      return `${picked} become${s} ${givesText(g)}`;
+      return many ? tr`Up to ${n} posts you pick become ${givesText(g)}` : tr`1 post you pick becomes ${givesText(g)}`;
     case 'layer':
-      return `${picked} get${s} ${givesText(g)}`;
+      return many ? tr`Up to ${n} posts you pick get ${givesText(g)}` : tr`1 post you pick gets ${givesText(g)}`;
     case 'delete':
-      return `${picked} leave${s} your feed for good`;
+      return many ? tr`Up to ${n} posts you pick leave your feed for good` : tr`1 post you pick leaves your feed for good`;
     case 'bonus':
-      return `${picked} give${s} +${b.objects.bonus} dopamine for the rest of the run`;
+      return many ? tr`Up to ${n} posts you pick give +${b.objects.bonus} Dopamine for the rest of the run` : tr`1 post you pick gives +${b.objects.bonus} Dopamine for the rest of the run`;
     case 'copy':
-      return g.id === 1 ? 'A copy of 1 post you pick joins your feed' : `${g.id} copies of 1 post you pick join your feed`;
+      return g.id === 1 ? tr('A copy of 1 post you pick joins your feed') : tr`${g.id} copies of 1 post you pick join your feed`;
     default:
       return runText(g, b) ?? '';
   }
@@ -311,5 +314,5 @@ export function packObjectText(o: ObjectDef, b: Balance): string {
 /** What an object does where you're neither in a night nor in a pack (shop, Collection): both, if they differ */
 export function objectTexts(o: ObjectDef, b: Balance): { label?: string; text: string }[] {
   if (needsNoPost(o.gives)) return [{ text: objectText(o, b) }];
-  return [{ label: 'In the feed', text: objectText(o, b) }, { label: 'In a pack', text: packObjectText(o, b) }];
+  return [{ label: tr('In the feed'), text: objectText(o, b) }, { label: tr('In a pack'), text: packObjectText(o, b) }];
 }

@@ -13,6 +13,7 @@ import { S, sticker } from '../Sticker';
 import { Block, Boarding, crowdR, newBoarding, Op, steer, stepBoarding } from './boardingLogic';
 import { Actor, AdProps, BH, Board, BW, chibi, extras, Ground, Hand, Hud, picsOf, Poses, sprite, starOf, TheEnd, useBoard, useLoop } from './kit';
 import type { MinigameProps } from './registry';
+import { tr } from '../../i18n';
 
 /** the passengers from behind, in two steps */
 const RUNNER: Record<string, Poses> = {
@@ -82,8 +83,8 @@ export function FinalBoarding({ b, onEnd, player }: MinigameProps) {
       onResponderMove={(e) => steer(g, from.current.was + (at(e).x - from.current.x) / 110)}
     >
       <Stage s={g} who={who} crowd={crowd} />
-      <Hud left={g.since === null ? `Followers: ${g.n}` : `On board: ${g.boarded}`} right={`${g.seats} seats`} testID="boarding-count" />
-      {g.result && over.current > 0.7 && <TheEnd src={CHIBI[who][g.result === 'won' ? 'win' : 'bust']!} label={g.result === 'won' ? 'Full flight!' : 'Missed it!'} color={g.result === 'won' ? S.gold : '#cfc6ef'} age={over.current - 0.7} />}
+      <Hud left={g.since === null ? tr`Followers: ${g.n}` : tr`On board: ${g.boarded}`} right={tr`${g.seats} seats`} testID="boarding-count" />
+      {g.result && over.current > 0.7 && <TheEnd src={CHIBI[who][g.result === 'won' ? 'win' : 'bust']!} label={g.result === 'won' ? tr('Full flight!') : tr('Missed it!')} color={g.result === 'won' ? S.gold : '#cfc6ef'} age={over.current - 0.7} />}
     </View>
   );
 }
@@ -270,7 +271,7 @@ export function BoardingAd({ b, t, still }: AdProps) {
     const s = newBoarding(cfg, rngFor(2, 'boarding-ad'));
     s.n = 24;
     s.z = 20;
-    s.gates[0].ops = [{ kind: 'x', n: 2, why: 'group photo' }, { kind: '/', n: 2, why: 'middle seat' }];
+    s.gates[0].ops = [{ kind: 'x', n: 2, why: tr('group photo') }, { kind: '/', n: 2, why: tr('middle seat') }];
     s.blocks[0] = { z: 45, x: 0.4, kind: 'trolley' };
     for (let k = 0; k < Math.floor(t * 30); k++) {
       if (k > 10) steer(s, 0.6);

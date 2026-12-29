@@ -7,6 +7,7 @@ import { OutlinedText } from './AnimeText';
 import { boxFill } from './boxFill';
 import { Brain, Icon, ICON_COLOR } from './Icons';
 import { CHEVRONS } from './ScrollsLeft';
+import { tr } from '../i18n';
 
 function Stat({ icon, value, color = '#fff', label, testID }: { icon: ReactNode; value: number | string; color?: string; label: string; testID: string }) {
   return (
@@ -21,7 +22,7 @@ function Stat({ icon, value, color = '#fff', label, testID }: { icon: ReactNode;
 export function PostStats({ dopamine, scrolls = 0, likes = 0 }: { dopamine?: number | string; scrolls?: number; likes?: number }) {
   return (
     <>
-      {dopamine !== undefined && <Stat icon={<Brain size={16} />} value={dopamine} color={typeof dopamine === 'number' && dopamine < 0 ? colors.danger : colors.dopamine} label={`${dopamine} dopamine`} testID="chip-seen" />}
+      {dopamine !== undefined && <Stat icon={<Brain size={16} />} value={dopamine} color={typeof dopamine === 'number' && dopamine < 0 ? colors.danger : colors.dopamine} label={tr`${dopamine} Dopamine`} testID="chip-seen" />}
       <Stat
         icon={
           <Svg width={15} height={15} viewBox="0 0 24 24">
@@ -29,10 +30,10 @@ export function PostStats({ dopamine, scrolls = 0, likes = 0 }: { dopamine?: num
           </Svg>
         }
         value={scrolls}
-        label={`Scrolled away ${scrolls} times`}
+        label={tr`Scrolled away ${scrolls} times`}
         testID="chip-scrolled"
       />
-      <Stat icon={<Icon name="heart" size={14} color={ICON_COLOR.heart} fill={ICON_COLOR.heart} shadow={false} />} value={likes} label={`Liked ${likes} times`} testID="chip-liked" />
+      <Stat icon={<Icon name="heart" size={14} color={ICON_COLOR.heart} fill={ICON_COLOR.heart} shadow={false} />} value={likes} label={tr`Liked ${likes} times`} testID="chip-liked" />
     </>
   );
 }

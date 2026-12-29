@@ -7,6 +7,7 @@ import { SaveData } from '../game/types';
 import { SCORE_BLUE, SCORE_RED } from '../theme';
 import { FONT } from './AnimeText';
 import { useCount } from './CountUp';
+import { tr } from '../i18n';
 
 /** `up`: the one picked */
 export function HandLevel({ save, id, up }: { save: SaveData; id: HandId; up?: boolean }) {
@@ -27,7 +28,7 @@ export function HandLevel({ save, id, up }: { save: SaveData; id: HandId; up?: b
   return (
     <Animated.View style={[styles.level, up && styles.up, { transform: [{ scale: flash.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1.05, 1] }) }] }]} testID={`hand-level-${id}`}>
       <Text style={styles.name}>{HAND_NAMES[id]}</Text>
-      <Text style={styles.no}>Lvl {level}</Text>
+      <Text style={styles.no}>{tr`Lvl ${level}`}</Text>
       <Text style={[styles.num, { backgroundColor: SCORE_BLUE }]}>{Math.round(dopamine)}</Text>
       <Text style={[styles.num, { backgroundColor: SCORE_RED }]}>×{rush.toFixed(decimals)}</Text>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flash, { opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.75] }) }]} />

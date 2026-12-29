@@ -19,6 +19,7 @@ import { HAND_IDS, HAND_NAMES, HAND_TEXTS } from './hands';
 import { OBJECT_PACK_KINDS, objectTexts, PACK_KINDS, PACK_SIZES, packSize, packText } from './objectPack';
 import { objectLabel, OBJECTS } from './objects';
 import { TypeId } from './types';
+import { tr } from '../i18n';
 
 export type CollectionTab = 'friends' | 'objects' | 'packs' | 'upgrades' | 'hands' | 'abilities' | 'bosses' | 'layers';
 export type ValueTag = 'see' | 'like';
@@ -49,40 +50,40 @@ export interface GroupDef {
 /** Groups per tab, in display order */
 export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   friends: [
-    { id: 'type', label: 'Category friends' },
-    { id: 'filter', label: 'Filter friends' },
-    { id: 'rarity', label: 'Rarity friends' },
-    { id: 'seal', label: 'Hashtag friends' },
-    { id: 'hand', label: 'Hit friends' },
-    { id: 'night', label: 'Count friends' },
-    { id: 'post', label: 'Post friends' },
-    { id: 'rule', label: 'Rule friends' },
+    { id: 'type', label: tr('Category friends') },
+    { id: 'filter', label: tr('Filter friends') },
+    { id: 'rarity', label: tr('Rarity friends') },
+    { id: 'seal', label: tr('Hashtag friends') },
+    { id: 'hand', label: tr('Hit friends') },
+    { id: 'night', label: tr('Count friends') },
+    { id: 'post', label: tr('Post friends') },
+    { id: 'rule', label: tr('Rule friends') },
   ],
   objects: [
-    { id: 'rarity', label: 'Rarities' },
-    { id: 'seal', label: 'Hashtags' },
-    { id: 'filter', label: 'Filters' },
-    { id: 'type', label: 'Categories' },
-    { id: 'feed', label: 'Your feed' },
-    { id: 'hands', label: 'Algorithm pack' },
-    { id: 'dark', label: 'Dark web pack' },
+    { id: 'rarity', label: tr('Rarities') },
+    { id: 'seal', label: tr('Hashtags') },
+    { id: 'filter', label: tr('Filters') },
+    { id: 'type', label: tr('Categories') },
+    { id: 'feed', label: tr('Your feed') },
+    { id: 'hands', label: tr('Algorithm pack') },
+    { id: 'dark', label: tr('Dark web pack') },
   ],
-  packs: [{ id: 'pack', label: 'Packs' }],
-  hands: [{ id: 'hand', label: 'Hits' }],
+  packs: [{ id: 'pack', label: tr('Packs') }],
+  hands: [{ id: 'hand', label: tr('Hits') }],
   abilities: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
   upgrades: [
-    { id: 'account', label: 'Account' },
-    { id: 'category', label: 'Category upgrades' },
+    { id: 'account', label: tr('Account') },
+    { id: 'category', label: tr('Category upgrades') },
   ],
   bosses: [
-    { id: 'minor', label: 'Minor bosses' },
-    { id: 'major', label: 'Major bosses' },
+    { id: 'minor', label: tr('Minor bosses') },
+    { id: 'major', label: tr('Major bosses') },
   ],
   layers: [
-    { id: 'rarity', label: 'Rarities' },
-    { id: 'filter', label: 'Filters' },
-    { id: 'seal', label: 'Hashtags' },
-    { id: 'bad', label: 'Bad posts' },
+    { id: 'rarity', label: tr('Rarities') },
+    { id: 'filter', label: tr('Filters') },
+    { id: 'seal', label: tr('Hashtags') },
+    { id: 'bad', label: tr('Bad posts') },
   ],
 };
 
@@ -112,18 +113,18 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
     const group = o.only ?? (k === 'rarity' || k === 'seal' || k === 'filter' || k === 'type' ? k : 'feed');
     out.push({ id: o.id, tab: 'objects', name: objectLabel(o), description, lines, rarity: o.tier, group, types: o.gives.kind === 'type' ? [o.gives.id] : [], values: valuesIn(description), look: { kind: 'object', id: o.id } });
   }
-  const sizes = PACK_SIZES.map((s) => `${packSize(s, b).picks} of ${packSize(s, b).objects}`);
+  const sizes = PACK_SIZES.map((s) => tr`${packSize(s, b).picks} of ${packSize(s, b).objects}`);
   for (const k of OBJECT_PACK_KINDS.filter((x) => b.objects.packs.kinds[x] > 0)) {
-    out.push({ id: `pack:${k}`, tab: 'packs', name: PACK_KINDS[k].name, description: packText(k, `${sizes.slice(0, -1).join(', ')} or ${sizes[sizes.length - 1]}`), group: 'pack', types: [], values: [], look: { kind: 'pack', id: k } });
+    out.push({ id: `pack:${k}`, tab: 'packs', name: PACK_KINDS[k].name, description: packText(k, tr`${sizes.slice(0, -1).join(', ')} or ${sizes[sizes.length - 1]}`), group: 'pack', types: [], values: [], look: { kind: 'pack', id: k } });
   }
   for (const id of HAND_IDS) {
     const l = b.hand.perLevel[id];
-    const description = `${HAND_TEXTS[id]}. Starts at ×${b.hand.rush[id]} Rush, each level adds +${l.dopamine} dopamine and +${l.rush} Rush`;
+    const description = tr`${HAND_TEXTS[id]}. Starts at ×${b.hand.rush[id]} Rush, each level adds +${l.dopamine} Dopamine and +${l.rush} Rush`;
     out.push({ id: `hand:${id}`, tab: 'hands', name: HAND_NAMES[id], description, group: 'hand', types: [], values: [], look: { kind: 'hand', id } });
   }
   // the girl and the boy of a pair share theirs
   for (const c of PLAYABLE.filter((x) => x.who === 'girl')) {
-    out.push({ id: `ability:${c.id}`, tab: 'abilities', name: `${c.name} & ${CHARACTER_MAP[c.pair].name}`, description: ABILITIES[c.id as keyof typeof ABILITIES].text, group: c.category, types: [], values: [], look: { kind: 'pair', id: c.id } });
+    out.push({ id: `ability:${c.id}`, tab: 'abilities', name: tr`${c.name} & ${CHARACTER_MAP[c.pair].name}`, description: ABILITIES[c.id as keyof typeof ABILITIES].text, group: c.category, types: [], values: [], look: { kind: 'pair', id: c.id } });
   }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);
@@ -131,15 +132,15 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   }
   // category upgrades are off for now (no offers or skip rewards): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
-    out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
-    out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] Mult per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
+    out.push({ id: `${t.id}:see`, tab: 'upgrades', name: tr`${t.label} Seen`, description: tr`[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
+    out.push({ id: `${t.id}:like`, tab: 'upgrades', name: tr`${t.label} Like`, description: tr`[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] Mult per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
   }
   // the layers a post can have (its look: `<layer>:<id>`), in the game's order
   const e = b.editions;
   const rarities: [string, string, string][] = [
-    ['rare', 'Hyped', `On a post: +${e.hypedChips} dopamine in its hit. On a friend: +${b.friends.buzz.hyped} dopamine every hit`],
-    ['trending', 'Trending', `On a post: +${e.trendingMult} Rush in its hit. On a friend: +${b.friends.buzz.trending} Rush every hit`],
-    ['viral', 'Viral', `On a post: ×${e.viralXMult} Rush in its hit. On a friend: ×${b.friends.buzz.viral} Rush every hit`],
+    ['rare', tr('Hyped'), tr`On a post: +${e.hypedChips} Dopamine in its hit. On a friend: +${b.friends.buzz.hyped} Dopamine every hit`],
+    ['trending', tr('Trending'), tr`On a post: +${e.trendingMult} Rush in its hit. On a friend: +${b.friends.buzz.trending} Rush every hit`],
+    ['viral', tr('Viral'), tr`On a post: ×${e.viralXMult} Rush in its hit. On a friend: ×${b.friends.buzz.viral} Rush every hit`],
   ];
   for (const [id, name, description] of rarities) out.push({ id: `rarity:${id}`, tab: 'layers', name, description, group: 'rarity', types: [], values: valuesIn(description), look: { kind: 'layer', id: `rarity:${id}` } });
   for (const id of FILTER_IDS) {
@@ -172,7 +173,7 @@ export interface CollectionFilter {
 }
 
 const RARITY_ORDER: Record<string, number> = { legend: 0, rare: 1, uncommon: 2, common: 3 };
-export const RARITY_LABEL: Record<string, string> = { legend: 'Legend', rare: 'Rare', uncommon: 'Uncommon', common: 'Common' };
+export const RARITY_LABEL: Record<string, string> = { legend: tr('Legend'), rare: tr('Rare'), uncommon: tr('Uncommon'), common: tr('Common') };
 
 /** Do this tab's entries have a rarity to sort by? */
 export const hasRarity = (all: CollectionEntry[], tab: CollectionTab) => all.some((e) => e.tab === tab && e.rarity);

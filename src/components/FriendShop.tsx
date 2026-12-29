@@ -43,6 +43,7 @@ import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { Burnable } from './Burnable';
 import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
+import { tr } from '../i18n';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -50,7 +51,7 @@ export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: S
       <Text style={[styles.tabText, stage === id && styles.tabTextOn]}>{label}</Text>
     </Pressable>
   );
-  return <View style={styles.tabs}>{[tab('friends', '① Friends'), tab('shop', '② Shop')]}</View>;
+  return <View style={styles.tabs}>{[tab('friends', tr('① Friends')), tab('shop', tr('② Shop'))]}</View>;
 }
 
 /** the app's dark palette (one place, for when the light theme comes) */
@@ -97,13 +98,13 @@ function FriendTicket({ friend: f, buzz, cost, why, gone, onAdd, onTip }: { frie
       onPress={() => tapAnchor(ref, onTip)}
       testID={gone ? undefined : `friend-offer-${f.id}`}
       accessibilityLabel={`${friendHandle(f)}, ${RARITY[f.rarity].label}`}
-      accessibilityHint="Shows what this friend does"
+      accessibilityHint={tr('Shows what this friend does')}
     >
       <StorePic id={f.id} buzz={buzz} style={[styles.pic, gone && { opacity: 0 }]} />
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton size="xs" onPress={() => from(ref, onAdd)} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${f.id}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
-        <Text style={styles.cardBtnText}>{why === 'No room: sell a friend' ? 'Full' : 'Follow'}</Text>
+      <StickerButton size="xs" onPress={() => from(ref, onAdd)} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${f.id}`} accessibilityLabel={tr`Follow ${friendHandle(f)}`}>
+        <Text style={styles.cardBtnText}>{why === tr('No room: sell a friend') ? tr('Full') : tr('Follow')}</Text>
         {cost !== undefined && <Clout size={15} />}
         {cost !== undefined && <Text style={styles.cardBtnText}>{cost}</Text>}
       </StickerButton>
@@ -131,13 +132,13 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
       onPress={() => tapAnchor(ref, onTip)}
       testID={gone ? undefined : `object-offer-${o.object}`}
       accessibilityLabel={`${objectLabel(obj)}, ${RARITY[obj.tier].label}`}
-      accessibilityHint="Shows what this object does"
+      accessibilityHint={tr('Shows what this object does')}
     >
       <StorePic id={obj.id} style={[styles.pic, gone && { opacity: 0 }]} />
       <Text style={[styles.handle, styles.objText]} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton kind="gold" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
-        <Text style={[styles.cardBtnText, styles.objText]}>{why === 'No room: sell an object' ? 'Full' : 'Buy'}</Text>
+      <StickerButton kind="gold" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `buy-${o.object}`} accessibilityLabel={tr`Buy ${objectLabel(obj)}`}>
+        <Text style={[styles.cardBtnText, styles.objText]}>{why === tr('No room: sell an object') ? tr('Full') : tr('Buy')}</Text>
         <Clout size={15} />
         <Text style={[styles.cardBtnText, styles.objText]}>{cost}</Text>
       </StickerButton>
@@ -150,14 +151,14 @@ function BossCard({ id, onTip }: { id: BossId; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
   const boss = BOSS_MAP[id];
   return (
-    <Pressable ref={ref} style={[styles.card, { backgroundColor: BOSS_COLOR[boss.tier] }]} onPress={() => tapAnchor(ref, onTip)} testID="boss-ahead" accessibilityLabel={`Boss: ${boss.name}`} accessibilityHint="Shows what this boss does">
+    <Pressable ref={ref} style={[styles.card, { backgroundColor: BOSS_COLOR[boss.tier] }]} onPress={() => tapAnchor(ref, onTip)} testID="boss-ahead" accessibilityLabel={tr`Boss: ${boss.name}`} accessibilityHint={tr('Shows what this boss does')}>
       <View style={[styles.bossPic, styles.pic]}>
         <BossPic id={id} size={STORE_PIC - 6} />
       </View>
       <Text style={styles.handle} numberOfLines={1}>{boss.name}</Text>
       <View style={{ flex: 1 }} />
       <View style={styles.bossTag}>
-        <Text style={styles.bossWord}>BOSS</Text>
+        <Text style={styles.bossWord}>{tr('BOSS')}</Text>
       </View>
     </Pressable>
   );
@@ -190,7 +191,7 @@ export function VoucherFace({ id, text, children }: { id: string; text: string; 
   const u = UPGRADES.find((x) => x.id === id)!;
   return (
     <View style={[styles.card, { backgroundColor: VOUCHER_COLOR[u.id] }]}>
-      <Text style={styles.voucherWord}>VOUCHER</Text>
+      <Text style={styles.voucherWord}>{tr('VOUCHER')}</Text>
       <VoucherPic id={u.id} size={VOUCHER_PIC} radius={12} style={styles.voucherPic} />
       <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
       <Text style={styles.voucherText} testID="voucher-text">{text}</Text>
@@ -214,7 +215,7 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   if (!o)
     return (
       <View style={[styles.card, styles.voucherNone]} testID="voucher-none">
-        <Text style={styles.voucherNoneText}>New voucher after the boss</Text>
+        <Text style={styles.voucherNoneText}>{tr('New voucher after the boss')}</Text>
       </View>
     );
   const cost = offerCost(save, o);
@@ -222,8 +223,8 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   return (
     <View ref={ref} collapsable={false} testID={`voucher-offer-${o.key}`}>
       <VoucherFace id={o.key} text={voucherText(save, o.key)}>
-        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={`Buy ${u.name}`}>
-          <Text style={styles.cardBtnText}>Buy</Text>
+        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={tr`Buy ${u.name}`}>
+          <Text style={styles.cardBtnText}>{tr('Buy')}</Text>
           <Clout size={15} />
           <Text style={styles.cardBtnText}>{cost ?? ''}</Text>
         </StickerButton>
@@ -246,7 +247,7 @@ export function PackFace({ kind: k, count, children }: { kind: ObjectPackKind; c
       </View>
       <View style={{ flex: 1 }} />
       <Text style={styles.packCount}>{count}</Text>
-      <Text style={styles.packLine}>{packText(k, count.replace('/', ' of '))}</Text>
+      <Text style={styles.packLine}>{packText(k, count.replace('/', tr(' of ')))}</Text>
       {children}
     </View>
   );
@@ -262,8 +263,8 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   return (
     <View ref={ref} collapsable={false} testID={`object-pack-offer-${o.size}`}>
       <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`}>
-      <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
-        <Text style={styles.cardBtnText}>Open</Text>
+      <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={tr`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
+        <Text style={styles.cardBtnText}>{tr('Open')}</Text>
         <Clout size={15} />
         <Text style={styles.cardBtnText}>{objectPackCost(save, o.size, o.kind)}</Text>
       </StickerButton>
@@ -292,8 +293,8 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
   const ears = hasEars(insets.top);
   const labels = (
     <View style={styles.barLabels}>
-      <Text style={styles.label}>Following {save.friends.filter(friendOf).length}/{b.friends.slots}</Text>
-      <Text style={styles.label}>Objects {objects.length}/{b.objects.slots}</Text>
+      <Text style={styles.label}>{tr`Following ${save.friends.filter(friendOf).length}/${b.friends.slots}`}</Text>
+      <Text style={styles.label}>{tr`Objects ${objects.length}/${b.objects.slots}`}</Text>
     </View>
   );
   return (
@@ -459,16 +460,16 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       <Animated.View pointerEvents="none" style={[styles.pull, past && { backgroundColor: S.pink }, !canNewSet && { opacity: 0.45 }, { transform: [{ translateY: pull.interpolate({ inputRange: [0, PULL_MAX], outputRange: [-46, PULL_MAX - 46] }) }] }]} testID="pull-refresh">
         <Text style={styles.footText}>↻</Text>
         <Clout size={15} />
-        <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
+        <Text style={styles.footText}>{setCost === 0 ? tr('free') : setCost}</Text>
       </Animated.View>
       <Animated.View style={{ flex: 1, transform: [{ translateY: pull }] }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" scrollEventThrottle={16} onScroll={(e) => (scrolled.current = e.nativeEvent.contentOffset.y)}>
         {/* two cards, each a friend or an object (the boss first, if it's next) */}
-        <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Suggested for you</OutlinedText>
+        <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>{tr('Suggested for you')}</OutlinedText>
         {offers.length === 0 && !boss ? (
           // (an empty row keeps its cards' height: the screen doesn't jump)
           <View style={styles.empty} testID="friend-cards-empty">
-            <Text style={styles.none}>Sold out.</Text>
+            <Text style={styles.none}>{tr('Sold out.')}</Text>
           </View>
         ) : (
           <Animated.View style={slideStyle}>
@@ -493,7 +494,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         )}
 
         {/* the voucher and two packs, in one row */}
-        <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Amazin' offer</OutlinedText>
+        <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>{tr('Amazin\' offer')}</OutlinedText>
         <Animated.View style={slideStyle}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="offer-cards">
           <VoucherTicket save={save} onBuy={(id, at) => {
@@ -521,16 +522,16 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </Popover>
 
       <Popover anchor={boss ? bossTip : null} onClose={() => setBossTip(null)} prefer="below" testID="boss-tip">
-        {boss && <BossTip id={boss} banned={ctxFromSave(save).b.tonight?.banned} note="Boss" />}
+        {boss && <BossTip id={boss} banned={ctxFromSave(save).b.tonight?.banned} note={tr('Boss')} />}
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
-        <StickerButton kind="dark" size="s" onPress={refresh} disabled={!canNewSet} testID="new-set" accessibilityLabel="Refresh">
-          <Text style={styles.footText}>↻ Refresh</Text>
+        <StickerButton kind="dark" size="s" onPress={refresh} disabled={!canNewSet} testID="new-set" accessibilityLabel={tr('Refresh')}>
+          <Text style={styles.footText}>{tr('↻ Refresh')}</Text>
           <Clout size={15} />
-          <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
+          <Text style={styles.footText}>{setCost === 0 ? tr('free') : setCost}</Text>
         </StickerButton>
-        <StickerButton label="Continue" onPress={onNext} testID="to-shop" accessibilityLabel={boss ? `Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
+        <StickerButton label={tr('Continue')} onPress={onNext} testID="to-shop" accessibilityLabel={boss ? tr`Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
           <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
             <BossPic id={boss} size={36} />
           </View>

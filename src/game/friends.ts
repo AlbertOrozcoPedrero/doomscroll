@@ -32,6 +32,7 @@ import { Balance, BASE } from './balance';
 import { filterLabel } from './deck';
 import { Rng, weightedPick } from './rng';
 import { Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import { tr } from '../i18n';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -255,21 +256,21 @@ export function joinId(friends: string[], id: string): string {
 /** A bar where every friend has an id of its own */
 export const ownIds = (friends: string[]): string[] => friends.reduce<string[]>((out, id) => [...out, out.includes(id) ? joinId([...out, ...friends], id) : id], []);
 
-const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: '[icon:sparkle] Hyped', trending: '[icon:bolt] Trending', viral: '[icon:flame] Viral' };
+const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: tr('[icon:sparkle] Hyped'), trending: tr('[icon:bolt] Trending'), viral: tr('[icon:flame] Viral') };
 
 /** The posts it works on, in token text: "[type:pets] posts", "◐ Black & White posts" */
 export function targetText(t: FriendTarget): string {
   switch (t.kind) {
     case 'type':
-      return `[type:${t.id}] posts`;
+      return tr`[type:${t.id}] posts`;
     case 'filter':
-      return `${filterLabel(t.id)} posts`;
+      return tr`${filterLabel(t.id)} posts`;
     case 'rarity':
-      return `${RARITY_LABEL[t.id]} posts`;
+      return tr`${RARITY_LABEL[t.id]} posts`;
     case 'seal':
-      return `[tag:${t.id}] posts`;
+      return tr`[tag:${t.id}] posts`;
     case 'post':
-      return t.id === 'fifth' ? "A hit's 5th post" : t.id === 'saved' ? 'Posts brought back from your saves' : 'Hyped, Trending and Viral posts';
+      return t.id === 'fifth' ? tr("A hit's 5th post") : t.id === 'saved' ? tr('Posts brought back from your saves') : tr('Hyped, Trending and Viral posts');
     case 'hand':
       return HAS_TEXT[t.id];
     case 'night':
@@ -279,69 +280,69 @@ export function targetText(t: FriendTarget): string {
   }
 }
 const HAS_TEXT: Record<HandHas, string> = {
-  any: 'Every hit',
-  first: 'Your first hit on each target',
-  repeat: 'A kind of hit you already made on this target',
-  twoPair: 'A hit with a Double Double',
-  triple: 'A hit with a Triple',
-  full: 'A Triple Double',
-  four: 'A hit with a Quad',
-  five: 'A Penta',
-  rainbow: 'A hit with 3 or more categories',
-  last: 'Your last hit on each target',
-  noskips: 'Hits with no skips left',
-  layered: `With ${LAYERED} posts in your feed that have a rarity, filter or hashtag`,
+  any: tr('Every hit'),
+  first: tr('Your first hit on each target'),
+  repeat: tr('A kind of hit you already made on this target'),
+  twoPair: tr('A hit with a Double Double'),
+  triple: tr('A hit with a Triple'),
+  full: tr('A Triple Double'),
+  four: tr('A hit with a Quad'),
+  five: tr('A Penta'),
+  rainbow: tr('A hit with 3 or more categories'),
+  last: tr('Your last hit on each target'),
+  noskips: tr('Hits with no skips left'),
+  layered: tr`With ${LAYERED} posts in your feed that have a rarity, filter or hashtag`,
 };
 const COUNT_TEXT: Record<NightCount, string> = {
-  skips: 'For each skip you have left',
-  bad: 'For each bad post seen on this target',
-  thin: 'For each post your feed has lost since the start',
-  clout: 'For each clout you have',
-  clout5: 'For every 5 clout you have',
-  layered: 'For each post in your feed that has a rarity, filter or hashtag',
-  grown: 'Each time it grew',
-  friends: 'For each friend you follow',
-  uncommon: 'For each Uncommon friend you follow',
-  used: 'For each object used this run',
-  joined: 'For each post your feed has gained since the start',
-  levels: 'For each level your hits have gained',
-  made: 'For each time you made this kind of hit this run',
+  skips: tr('For each skip you have left'),
+  bad: tr('For each bad post seen on this target'),
+  thin: tr('For each post your feed has lost since the start'),
+  clout: tr('For each clout you have'),
+  clout5: tr('For every 5 clout you have'),
+  layered: tr('For each post in your feed that has a rarity, filter or hashtag'),
+  grown: tr('Each time it grew'),
+  friends: tr('For each friend you follow'),
+  uncommon: tr('For each Uncommon friend you follow'),
+  used: tr('For each object used this run'),
+  joined: tr('For each post your feed has gained since the start'),
+  levels: tr('For each level your hits have gained'),
+  made: tr('For each time you made this kind of hit this run'),
 };
 function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): string {
   const n = grown?.[f.id] ?? 0;
   switch (r) {
     case 'egg':
-      return `Sells for ${f.add} 👑 more for every target you beat${grown ? ` (currently +${n * f.add!})` : ''}`;
+      return tr`Sells for ${f.add} 👑 more for every target you beat${grown ? tr` (currently +${n * f.add!})` : ''}`;
     case 'object':
-      return 'A random object for every target you beat, if you have room';
+      return tr('A random object for every target you beat, if you have room');
     case 'levelup':
-      return `1 in ${Math.round(1 / BASE.friends.levelChance)} chance that a hit you made gains a level for good`;
+      return tr`1 in ${Math.round(1 / BASE.friends.levelChance)} chance that a hit you made gains a level for good`;
     case 'fullpay':
-      return `+${f.add} 👑 clout for each Triple Double, as it scores`;
+      return tr`+${f.add} 👑 clout for each Triple Double, as it scores`;
     case 'growpay':
-      return `+${f.add} 👑 clout for every target you beat, and +${f.add} more for each boss beaten${grown ? ` (currently +${(n + 1) * f.add!})` : ''}`;
+      return tr`+${f.add} 👑 clout for every target you beat, and +${f.add} more for each boss beaten${grown ? tr` (currently +${(n + 1) * f.add!})` : ''}`;
     case 'noboss':
-      return "Bosses can't do anything to you";
+      return tr("Bosses can't do anything to you");
     case 'saves':
-      return `+${f.add} saves on every target`;
+      return tr`+${f.add} saves on every target`;
     case 'skips':
-      return `+${f.add} skips on every target`;
+      return tr`+${f.add} skips on every target`;
     case 'hands':
-      return `+${f.add! * BASE.hand.size} likes on every target, but no saves`;
+      return tr`+${f.add! * BASE.hand.size} likes on every target, but no saves`;
     case 'pay':
-      return `+${f.add} 👑 clout for every target you beat`;
+      return tr`+${f.add} 👑 clout for every target you beat`;
     case 'badpay':
-      return `+${f.add} 👑 clout for each bad post you see, as it goes by`;
+      return tr`+${f.add} 👑 clout for each bad post you see, as it goes by`;
     case 'again':
-      return `A hit's 5th post scores ${BASE.friends.again} extra times`;
+      return tr`A hit's 5th post scores ${BASE.friends.again} extra times`;
     case 'copy':
-      return 'Does what the friend to its right does';
+      return tr('Does what the friend to its right does');
     case 'clean':
-      return 'The first good post you skip on each target leaves your feed for good';
+      return tr('The first good post you skip on each target leaves your feed for good');
     case 'encore':
-      return 'Another copy of the last object you used for every target you beat, if you have room';
+      return tr('Another copy of the last object you used for every target you beat, if you have room');
     case 'clone':
-      return "For every target you beat, your first hit's 5th post gets a copy in your feed for good";
+      return tr("For every target you beat, your first hit's 5th post gets a copy in your feed for good");
   }
 }
 
@@ -350,14 +351,14 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
   f.target.kind === 'rule'
     ? ruleText(f, f.target.id, grown)
     : f.every
-      ? `Every ${f.every}th hit: ×${f.x} Rush${grown ? ` (currently ${(grown[f.id] ?? 0) % f.every} of ${f.every})` : ''}`
+      ? tr`Every ${f.every}th hit: ×${f.x} Rush${grown ? tr` (currently ${(grown[f.id] ?? 0) % f.every} of ${f.every})` : ''}`
     : f.melts
-      ? `Every hit: +${f.add} dopamine, ${f.melts} less after each one${grown ? ` (currently +${grownAt(f, grown[f.id] ?? 0)})` : ''}. At 0 it unfollows you`
+      ? tr`Every hit: +${f.add} Dopamine, ${f.melts} less after each one${grown ? tr` (currently +${grownAt(f, grown[f.id] ?? 0)})` : ''}. At 0 it unfollows you`
     : f.leaves
-      ? `Every hit: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after each target`
+      ? tr`Every hit: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after each target`
     : f.grows
-      ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Triple Double' : 'hit with a Triple'} scores${grown ? ` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
-      : `${targetText(f.target)}: ${f.xStep ? `×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
+      ? tr`Grows +${f.add} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')} for good each time a ${f.grows === 'full' ? tr('Triple Double') : tr('hit with a Triple')} scores${grown ? tr` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
+      : `${targetText(f.target)}: ${f.xStep ? tr`×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')}`;
 
 /** What a friend that grows (or melts) is at after `n` times */
 export const grownAt = (f: FriendDef, n: number) => (f.melts ? Math.max(0, (f.add ?? 0) - f.melts * n) : n * (f.add ?? 0));
@@ -507,7 +508,7 @@ export function buzzEffect(buzz: Buzz, b: Balance): { to: 'chips' | 'mult'; op: 
 /** The same in token text: "[icon:flame] Viral: every hand ×1.5 Rush" */
 export function buzzText(buzz: Buzz, b: Balance = BASE): string {
   const e = buzzEffect(buzz, b);
-  return `${RARITY_LABEL[buzz]}: every hit ${e.op === 'x' ? '×' : '+'}${e.value} ${e.to === 'chips' ? 'dopamine' : 'Rush'}`;
+  return tr`${RARITY_LABEL[buzz]}: every hit ${e.op === 'x' ? '×' : '+'}${e.value} ${e.to === 'chips' ? tr('Dopamine') : tr('Rush')}`;
 }
 /** Does a friend on offer come with one, and which (Talent Scout: more often) */
 export function rollBuzz(save: Pick<SaveData, 'upgrades'>, b: Balance, rng: Rng): Buzz | undefined {
@@ -545,9 +546,9 @@ export const friendSellValue = (f: FriendDef, b: Balance, grown?: Record<string,
 
 /** Why this friend can't join right now (null = it can) */
 export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Balance): string | null {
-  if (!FRIEND_MAP[id]) return 'Unknown friend';
-  if (follows(save, id)) return 'Already a friend';
-  if (save.friends.length >= b.friends.slots) return 'No room: sell a friend';
+  if (!FRIEND_MAP[id]) return tr('Unknown friend');
+  if (follows(save, id)) return tr('Already a friend');
+  if (save.friends.length >= b.friends.slots) return tr('No room: sell a friend');
   return null;
 }
 

@@ -395,8 +395,8 @@ describe('what an object says it does', () => {
   it('one that changes posts: in the feed and in a pack, with the same number of posts', () => {
     expect(says('make.relatable')).toEqual(['In the feed: The post on screen gets [tag:relatable]', 'In a pack: 1 post you pick gets [tag:relatable]']);
     expect(says('glow.up')).toEqual([
-      'In the feed: The post on screen and the next good one give +20 dopamine for the rest of the run',
-      'In a pack: Up to 2 posts you pick give +20 dopamine for the rest of the run',
+      'In the feed: The post on screen and the next good one give +20 Dopamine for the rest of the run',
+      'In a pack: Up to 2 posts you pick give +20 Dopamine for the rest of the run',
     ]);
   });
 

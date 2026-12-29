@@ -7,6 +7,7 @@ import { abilityOf } from './abilities';
 import { startingDeck } from './deck';
 import { pinDeckArt } from './postArt';
 import { SaveData, TypeId, UpgradeId } from './types';
+import { tr } from '../i18n';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -17,25 +18,23 @@ export interface UpgradeDef {
   maxLevel?: (b: Balance) => number;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'likes', name: 'Extra Likes', emoji: '❤️', describe: (l, b) => `${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per target` },
+  { id: 'likes', name: tr('Extra Likes'), emoji: '❤️', describe: (l, b) => tr`${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per target` },
   {
     id: 'coffee',
-    name: 'Late Coffee',
+    name: tr('Late Coffee'),
     emoji: '☕',
-    describe: (l, b) => `${skipsPerNight(l, b)} skips per target`,
+    describe: (l, b) => tr`${skipsPerNight(l, b)} skips per target`,
   },
   {
     id: 'foresee',
-    name: 'Foresee',
+    name: tr('Foresee'),
     emoji: '🗼',
-    describe: (l, b) => (b.start.foresee + l === 0 ? 'No posts foreseen' : `Foresee the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')}`),
+    describe: (l, b) => (b.start.foresee + l === 0 ? tr('No posts foreseen') : b.start.foresee + l * b.perLevel.foresee === 1 ? tr('Foresee the next 1 post') : tr`Foresee the next ${b.start.foresee + l * b.perLevel.foresee} posts`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
-  { id: 'vip', name: 'VIP List', emoji: '🏆', describe: (_l, b) => `Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
-  { id: 'scout', name: 'Talent Scout', emoji: '✨', describe: (_l, b) => `${b.friends.scout}× Hyped, Trending and Viral friends`, maxLevel: () => 1 },
+  { id: 'vip', name: tr('VIP List'), emoji: '🏆', describe: (_l, b) => tr`Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
+  { id: 'scout', name: tr('Talent Scout'), emoji: '✨', describe: (_l, b) => tr`${b.friends.scout}× Hyped, Trending and Viral friends`, maxLevel: () => 1 },
 ];
 
 export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
@@ -48,7 +47,7 @@ export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.
 export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
 
 /** The one way a level is written everywhere (upgrades): "Lvl 2/5" */
-export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
+export const levelLabel = (level: number, max: number) => tr`Lvl ${level}/${max}`;
 /** Account upgrades that are offered (vouchers, the Account list): all of them */
 export const offeredUpgrades = (_b: Balance) => UPGRADES;
 

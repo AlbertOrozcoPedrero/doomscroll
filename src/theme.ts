@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+
 export const colors = {
   bg: '#0b0b12',
   surface: '#16161f',
@@ -16,10 +18,10 @@ export const colors = {
 
 /** Rarity scale used for pack cards: grey C · green U · blue R · gold L. */
 export const RARITY = {
-  common: { color: '#9aa0b5', letter: 'C', label: 'Common' },
-  uncommon: { color: '#3ddc84', letter: 'U', label: 'Uncommon' },
-  rare: { color: '#4f8cff', letter: 'R', label: 'Rare' },
-  legend: { color: '#ffcc33', letter: 'L', label: 'Legend' },
+  common: { color: '#9aa0b5', letter: 'C', label: tr('Common') },
+  uncommon: { color: '#3ddc84', letter: 'U', label: tr('Uncommon') },
+  rare: { color: '#4f8cff', letter: 'R', label: tr('Rare') },
+  legend: { color: '#ffcc33', letter: 'L', label: tr('Legend') },
 } as const;
 export type RarityName = keyof typeof RARITY;
 

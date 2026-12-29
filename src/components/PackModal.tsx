@@ -16,6 +16,7 @@ import { Aura, PackArt, packAura } from './PackArt';
 
 export type { OpenPack } from '../game/shop';
 import type { OpenPack } from '../game/shop';
+import { tr } from '../i18n';
 
 interface Props {
   open: OpenPack | null;
@@ -28,10 +29,10 @@ const ND = Platform.OS !== 'web';
 /** height of the Take button row under each card */
 const TAKE_H = 58;
 const RARITY: Record<string, { edge: [string, string]; label: string; text: string }> = {
-  common: { edge: ['#3a3a4d', '#24242f'], label: 'COMMON', text: '#b8b8c8' },
-  uncommon: { edge: ['#9bf0bf', '#1f9d57'], label: 'UNCOMMON', text: '#3ddc84' },
-  rare: { edge: ['#9cc0ff', '#2f5fe0'], label: 'RARE', text: '#4f8cff' },
-  legend: { edge: ['#fff1a8', '#ffb300'], label: 'LEGEND', text: '#ffcc33' },
+  common: { edge: ['#3a3a4d', '#24242f'], label: tr('COMMON'), text: '#b8b8c8' },
+  uncommon: { edge: ['#9bf0bf', '#1f9d57'], label: tr('UNCOMMON'), text: '#3ddc84' },
+  rare: { edge: ['#9cc0ff', '#2f5fe0'], label: tr('RARE'), text: '#4f8cff' },
+  legend: { edge: ['#fff1a8', '#ffb300'], label: tr('LEGEND'), text: '#ffcc33' },
 };
 const haptic = (f: () => Promise<void>) => {
   if (Platform.OS !== 'web') f().catch(() => {});
@@ -206,7 +207,7 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
       </Animated.View>
 
       <Animated.Text style={[styles.skipHint, { opacity: fxOp }]} pointerEvents="none">
-        tap to skip
+        {tr('tap to skip')}
       </Animated.Text>
       <Animated.Text style={[styles.revealHint, { opacity: partsOp }, aura && { color: aura.color }]}>
         {aura ? (aura.tier === 'gold' ? '✦ ' : '✧ ') : ''}
@@ -355,7 +356,7 @@ function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
                 style={[styles.takeBtn, done && styles.takeBtnOff]}
                 testID={`pick-${c.key}`}
               >
-                <IconText style={styles.takeText}>{done ? '—' : 'Take'}</IconText>
+                <IconText style={styles.takeText}>{done ? '—' : tr('Take')}</IconText>
               </Pressable>
             </Animated.View>
           );
@@ -381,10 +382,10 @@ function PackFooter({ open, onDone }: { open: OpenPack; onDone: () => void }) {
   return (
     <View style={styles.footer}>
       <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count">
-        <Text style={styles.pickText}>{done ? 'All picked' : open.taken.length ? `${open.picksLeft} left` : `Pick ${open.picksLeft}`}</Text>
+        <Text style={styles.pickText}>{done ? tr('All picked') : open.taken.length ? tr`${open.picksLeft} left` : tr`Pick ${open.picksLeft}`}</Text>
       </View>
       <Pressable onPress={onDone} testID="pack-skip" style={styles.skipBtn}>
-        <Text style={styles.skipText}>{done ? 'Done' : open.taken.length ? 'Skip the rest' : 'Skip'}</Text>
+        <Text style={styles.skipText}>{done ? tr('Done') : open.taken.length ? tr('Skip the rest') : tr('Skip')}</Text>
       </Pressable>
     </View>
   );
@@ -420,7 +421,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
         <View style={{ height: 14 }} />
         {taken && (
           <View style={styles.stamp} pointerEvents="none">
-            <IconText style={styles.stampText}>✓ TAKEN</IconText>
+            <IconText style={styles.stampText}>{tr('✓ TAKEN')}</IconText>
           </View>
         )}
       </View>

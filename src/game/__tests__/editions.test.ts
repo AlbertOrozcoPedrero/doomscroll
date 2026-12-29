@@ -21,7 +21,7 @@ function see(next: Post, o: Parameters<typeof makeNight>[1] = {}) {
 describe('rarities', () => {
   it('numbers: +15 dopamine, +3 Rush, ×2 Rush', () => {
     expect(ed).toEqual({ hypedChips: 15, trendingMult: 3, viralXMult: 2 });
-    expect(['rare', 'trending', 'viral'].map((r) => rarityBonus(r as Post['rarity'], BASE))).toEqual(['+15 dopamine', '+3 Rush', '×2 Rush']);
+    expect(['rare', 'trending', 'viral'].map((r) => rarityBonus(r as Post['rarity'], BASE))).toEqual(['+15 Dopamine', '+3 Rush', '×2 Rush']);
   });
 
   it('they leave the post\'s own Seen and Like alone: they go into the hand with it', () => {

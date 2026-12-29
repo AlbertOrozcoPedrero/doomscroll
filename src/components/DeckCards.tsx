@@ -21,6 +21,7 @@ import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
 import { PostStats } from './PostStats';
 import { S } from './Sticker';
+import { tr } from '../i18n';
 
 /**
  * Your feed: the counts on top (tap one: only that category; again: all), then one grid. Each category starts with
@@ -40,7 +41,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
   const shown = groups.filter((g) => !only || g.type === only);
   const total = deck.length;
   const one = only ? groups.find((g) => g.type === only) : undefined;
-  const sub = one ? `${sectionLabel(one.type)} · ${one.cards.length} posts` : `${total} posts`;
+  const sub = one ? tr`${sectionLabel(one.type)} · ${one.cards.length} posts` : tr`${total} posts`;
   return (
     <View style={{ gap: 12 }} testID={testID}>
       <Text style={styles.sub} testID={testID ? `${testID}-sub` : undefined}>{sub}</Text>
@@ -55,7 +56,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
               onPress={() => setOnly((o) => (o === g.type ? null : g.type))}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${sectionLabel(g.type)}: ${g.cards.length} posts`}
+              accessibilityLabel={tr`${sectionLabel(g.type)}: ${g.cards.length} posts`}
               style={[styles.count, { borderColor: on ? color : 'transparent', opacity: !only || on ? 1 : 0.45 }]}
               testID={testID ? `${testID}-count-${g.type}` : undefined}
             >
@@ -112,7 +113,7 @@ export const FEED_ICON: IconName = 'grid';
 export function FeedSheet({ visible, onClose, deck, save, seen, testID }: { visible: boolean; onClose: () => void; deck: DeckCard[]; save: SaveData; seen?: Set<string>; testID: string }) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID={`${testID}-sheet`}>
-      <Text style={styles.sheetTitle}>Your feed</Text>
+      <Text style={styles.sheetTitle}>{tr('Your feed')}</Text>
       <DeckView deck={deck} save={save} seen={seen} testID={`${testID}-view`} />
     </BottomSheet>
   );
@@ -137,7 +138,7 @@ function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard
   const scale = grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   return (
     // (its tooltip opens next to it)
-    <Pressable ref={ref} collapsable={false} onPress={() => tapAnchor(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : `${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
+    <Pressable ref={ref} collapsable={false} onPress={() => tapAnchor(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : tr`${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
       <Animated.View pointerEvents="none" style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
       <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }} testID={testID}>
         <PostFace card={face} width={size} height={h} testID={testID} />
@@ -157,7 +158,7 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
   const v = postValues(save, card);
   const face: FaceCard = post ?? faceOf(save, card);
   const luck = post?.sparkled;
-  const lucky = [luck?.mult ? `+${runBalance(save).filters.sparkleMult} Rush` : '', luck?.clout ? `+${luck.clout} 👑` : ''].filter(Boolean);
+  const lucky = [luck?.mult ? tr`+${runBalance(save).filters.sparkleMult} Rush` : '', luck?.clout ? `+${luck.clout} 👑` : ''].filter(Boolean);
   const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
   return (
     <View style={{ flexDirection: 'row', gap: 12 }} testID={`post-info-${card.id}`}>
@@ -167,7 +168,7 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           {/* (its hashtag, filter and edition aren't named here: each has its own line below, with what it does) */}
-          <Text style={styles.infoName}>{face.bad ? BAD_POSTS[face.bad].name : `${TYPE_MAP[card.type].label} post`}</Text>
+          <Text style={styles.infoName}>{face.bad ? BAD_POSTS[face.bad].name : tr`${TYPE_MAP[card.type].label} post`}</Text>
         </View>
         {face.bad ? (
           <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={14} />
@@ -179,7 +180,7 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
         {v.extras.map((t) => (
           <RichText key={t} text={t} size={13} color={S.soft} />
         ))}
-        {!!lucky.length && <RichText text={`Lucky: ${lucky.join(', ')}`} size={13} color={S.soft} />}
+        {!!lucky.length && <RichText text={tr`Lucky: ${lucky.join(', ')}`} size={13} color={S.soft} />}
       </View>
     </View>
   );

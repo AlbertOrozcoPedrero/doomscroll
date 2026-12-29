@@ -18,6 +18,7 @@ import { GameCard } from './GameCard';
 import { Crumble } from './Crumble';
 import { ChoiceRow, DragHintLine } from './DetailRows';
 import { Anchor, Popover, tapAnchor } from './Popover';
+import { tr } from '../i18n';
 
 const ND = Platform.OS !== 'web';
 const haptic = (f: () => Promise<void>) => {
@@ -143,7 +144,7 @@ type PackUse = { why: (d: DragPayload) => string | null; drop: (d: DragPayload) 
 let packUseHook: PackUse | null = null;
 /** USE with the open pack: why it can't take `d` now (null: it can), and using it (its animation plays first) */
 export const packUse: PackUse = {
-  why: (d) => (packUseHook ? packUseHook.why(d) : 'No pack open'),
+  why: (d) => (packUseHook ? packUseHook.why(d) : tr('No pack open')),
   drop: (d) => packUseHook?.drop(d),
 };
 
@@ -277,10 +278,10 @@ export function ShopPack({
         <View style={styles.head}>
           <View style={{ alignItems: 'center', flexShrink: 1 }}>
             <Text style={styles.title} numberOfLines={1}>{open.pack.name}</Text>
-            <Text style={styles.sub} testID="shop-pack-picks">{open.picksLeft === 1 ? 'Pick 1' : `Pick ${open.picksLeft}`}</Text>
+            <Text style={styles.sub} testID="shop-pack-picks">{open.picksLeft === 1 ? tr('Pick 1') : tr`Pick ${open.picksLeft}`}</Text>
           </View>
           <Pressable onPress={onSkip} style={styles.skip} testID="pack-skip">
-            <Text style={styles.skipText}>{open.taken.length ? 'Done' : 'Skip'}</Text>
+            <Text style={styles.skipText}>{open.taken.length ? tr('Done') : tr('Skip')}</Text>
           </Pressable>
         </View>
       </View>
@@ -289,7 +290,7 @@ export function ShopPack({
         {detailCard && (
           <>
             <ChoiceRow kind={detailCard.kind} keyId={detailCard.key} save={save} testID={`detail-card-${detailCard.key}`} />
-            <DragHintLine text="Drag it up onto USE to use it" />
+            <DragHintLine text={tr('Drag it up onto USE to use it')} />
           </>
         )}
       </Popover>

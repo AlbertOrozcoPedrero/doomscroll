@@ -16,6 +16,7 @@ import { AD_S, AdProps, AdWords, Player, useLoop } from './kit';
 import { OrderAd, OrderUp } from './OrderUp';
 import type { MinigameProps } from './registry';
 import { SkipBeat, SkipBeatAd } from './SkipBeat';
+import { tr } from '../../i18n';
 
 /** Every game's component, by id (add a new game here and in src/game/minigames.ts), and the ad it opens with */
 export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = { skipBeat: SkipBeat, bath: BathTime, orderUp: OrderUp, boarding: FinalBoarding };
@@ -73,7 +74,7 @@ function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
   // a new key restarts the game (practice: "Play again")
   const [round, setRound] = useState(0);
   if (!def || !Game) return null;
-  const win = `Pick ${b.playables.winPicks} of ${b.playables.winOffers} free offers`;
+  const win = tr`Pick ${b.playables.winPicks} of ${b.playables.winOffers} free offers`;
   const Row = ({ icon, label, text, color }: { icon: IconName; label: string; text: string; color?: string }) => (
     <View style={styles.row}>
       <Icon name={icon} size={20} color={color} />
@@ -100,30 +101,30 @@ function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
                 <RichText text={def.rules(b)} size={16} iconTypes center />
                 {stakes ? (
                   <View style={styles.rows}>
-                    <Row icon="tap" label="Play" text={stakes.play} />
-                    <Row icon="trophy" label="Win" text={win} color={colors.gold} />
-                    <Row icon="skull" label="Lose" text={stakes.lose} color={colors.danger} />
+                    <Row icon="tap" label={tr('Play')} text={stakes.play} />
+                    <Row icon="trophy" label={tr('Win')} text={win} color={colors.gold} />
+                    <Row icon="skull" label={tr('Lose')} text={stakes.lose} color={colors.danger} />
                   </View>
                 ) : (
-                  <Text style={styles.note}>Practice: same rules, nothing at stake.</Text>
+                  <Text style={styles.note}>{tr('Practice: same rules, nothing at stake.')}</Text>
                 )}
                 <Pressable style={styles.btn} onPress={() => setPhase('ad')} testID="game-start">
-                  <Text style={styles.btnText}>Start</Text>
+                  <Text style={styles.btnText}>{tr('Start')}</Text>
                 </Pressable>
                 <Pressable style={styles.link} onPress={() => onDone(null)} testID="game-cancel">
-                  <Text style={styles.linkText}>{stakes ? 'Not now' : 'Back'}</Text>
+                  <Text style={styles.linkText}>{stakes ? tr('Not now') : tr('Back')}</Text>
                 </Pressable>
               </>
             ) : (
               <>
                 <Icon name={phase === 'won' ? 'trophy' : 'skull'} size={64} color={phase === 'won' ? colors.gold : colors.danger} />
                 <Text style={styles.title} testID="game-result">
-                  {phase === 'won' ? 'You won!' : 'You lost'}
+                  {phase === 'won' ? tr('You won!') : tr('You lost')}
                 </Text>
                 {stakes ? (
                   <View style={styles.rows}>
-                    <Row icon="tap" label="Play" text={stakes.play} />
-                    {phase === 'won' ? <Row icon="trophy" label="Win" text={win} color={colors.gold} /> : <Row icon="skull" label="Lose" text={stakes.lose} color={colors.danger} />}
+                    <Row icon="tap" label={tr('Play')} text={stakes.play} />
+                    {phase === 'won' ? <Row icon="trophy" label={tr('Win')} text={win} color={colors.gold} /> : <Row icon="skull" label={tr('Lose')} text={stakes.lose} color={colors.danger} />}
                   </View>
                 ) : null}
                 {!stakes && (
@@ -135,11 +136,11 @@ function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
                     }}
                     testID="game-again"
                   >
-                    <Text style={styles.btnText}>Play again</Text>
+                    <Text style={styles.btnText}>{tr('Play again')}</Text>
                   </Pressable>
                 )}
                 <Pressable style={stakes ? styles.btn : styles.link} onPress={() => onDone(phase === 'won')} testID="game-done">
-                  <Text style={stakes ? styles.btnText : styles.linkText}>{stakes ? (phase === 'won' ? 'Pick your prize' : 'Continue') : 'Back'}</Text>
+                  <Text style={stakes ? styles.btnText : styles.linkText}>{stakes ? (phase === 'won' ? tr('Pick your prize') : tr('Continue')) : tr('Back')}</Text>
                 </Pressable>
               </>
             )}

@@ -30,6 +30,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { holdFactor, MomentProps, Point, RANK_COLOR, withSticker, useScoringSpeed, useSlowHold } from './HandScoreLayer';
 import type { HitGirl } from '../game/hitGirl';
 import { SpeakerSticker } from './HandScoreSpeaker';
+import { byLang, tr } from '../i18n';
 
 const T = { enter: 1100, stagger: 200, stamp: 900, settle: 850, look: 500, open: 800, pop: 760, read: 340, fly: 680, landed: 260, gap: 1000, crash: 850, total: 1300, hold: 2000, leave: 1500 };
 /** a big combo speeds up: it starts at its own pace, each number landed adds this much, up to a top speed */
@@ -520,7 +521,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
                 },
               ]}
             >
-              <OutlinedText style={[s.total, { fontSize: Math.round(64 * L.k) }]} stroke={4} testID="hand-score-total">{hand.total.toLocaleString('en-US')}</OutlinedText>
+              <OutlinedText style={[s.total, { fontSize: Math.round(64 * L.k) }]} stroke={4} testID="hand-score-total">{hand.total.toLocaleString(byLang('en-US', 'es-ES'))}</OutlinedText>
               <Brain size={Math.round(52 * L.k)} />
             </Animated.View>
           </>
@@ -549,7 +550,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
             style={[s.numAt, { left: Math.max(4, Math.min(W - 144, said.at.x - 70)), top: said.at.y - 24, opacity: said.v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ rotate: '-6deg' }, { scale: said.v.interpolate({ inputRange: [0, 0.6, 1, 2], outputRange: [0.3, 1.3, 1, 1] }) }] }]}
             testID="hand-score-again"
           >
-            <OutlinedText style={[s.again, { fontSize: Math.round(32 * L.k) }]} stroke={3} numberOfLines={1}>Again!</OutlinedText>
+            <OutlinedText style={[s.again, { fontSize: Math.round(32 * L.k) }]} stroke={3} numberOfLines={1}>{tr('Again!')}</OutlinedText>
           </Animated.View>
         )}
         {num && (

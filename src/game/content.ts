@@ -3,6 +3,8 @@
  * templates, so you can add variety by adding words, not code.
  */
 import { BASE } from './balance';
+import { byLang, tr } from '../i18n';
+import { TYPES_ES } from '../i18n/es/content';
 import { pick, Rng, rngFor } from './rng';
 import { Channel, PostKind, TagId, TypeId } from './types';
 
@@ -14,25 +16,25 @@ export interface TagDef {
 
 /** (the seal tags use Balatro's seal colours: #relatable red, #motivation gold, #duet purple) */
 export const TAGS: TagDef[] = [
-  { id: 'funny', label: '#funny', color: '#ffb020' },
-  { id: 'cute', label: '#cute', color: '#ff7eb6' },
-  { id: 'wholesome', label: '#wholesome', color: '#7ee081' },
-  { id: 'aesthetic', label: '#aesthetic', color: '#c6a7ff' },
-  { id: 'cozy', label: '#cozy', color: '#4f8cff' },
-  { id: 'chaos', label: '#chaos', color: '#a86bff' },
-  { id: 'spicy', label: '#spicy', color: '#ff7a3d' },
-  { id: 'relatable', label: '#relatable', color: '#ff4d4d' },
-  { id: 'satisfying', label: '#satisfying', color: '#5effd1' },
-  { id: 'motivation', label: '#motivation', color: '#ffcc33' },
-  { id: 'trending', label: '#trending', color: '#ff4dd2' },
-  { id: 'nostalgia', label: '#nostalgia', color: '#d9b38c' },
-  { id: 'duet', label: '#duet', color: '#a259ff' },
+  { id: 'funny', label: tr('#funny'), color: '#ffb020' },
+  { id: 'cute', label: tr('#cute'), color: '#ff7eb6' },
+  { id: 'wholesome', label: tr('#wholesome'), color: '#7ee081' },
+  { id: 'aesthetic', label: tr('#aesthetic'), color: '#c6a7ff' },
+  { id: 'cozy', label: tr('#cozy'), color: '#4f8cff' },
+  { id: 'chaos', label: tr('#chaos'), color: '#a86bff' },
+  { id: 'spicy', label: tr('#spicy'), color: '#ff7a3d' },
+  { id: 'relatable', label: tr('#relatable'), color: '#ff4d4d' },
+  { id: 'satisfying', label: tr('#satisfying'), color: '#5effd1' },
+  { id: 'motivation', label: tr('#motivation'), color: '#ffcc33' },
+  { id: 'trending', label: tr('#trending'), color: '#ff4dd2' },
+  { id: 'nostalgia', label: tr('#nostalgia'), color: '#d9b38c' },
+  { id: 'duet', label: tr('#duet'), color: '#a259ff' },
   // exclusive: each only ever shows on its own category
-  { id: 'floof', label: '#floof', color: '#ffc38a' },
-  { id: 'yummy', label: '#yummy', color: '#ffcf4d' },
-  { id: 'wanderlust', label: '#wanderlust', color: '#6fd3ff' },
-  { id: 'sponsored', label: '#sponsored', color: '#9aa0b5' },
-  { id: 'gains', label: '#gains', color: '#ff6b4a' },
+  { id: 'floof', label: tr('#floof'), color: '#ffc38a' },
+  { id: 'yummy', label: tr('#yummy'), color: '#ffcf4d' },
+  { id: 'wanderlust', label: tr('#wanderlust'), color: '#6fd3ff' },
+  { id: 'sponsored', label: tr('#sponsored'), color: '#9aa0b5' },
+  { id: 'gains', label: tr('#gains'), color: '#ff6b4a' },
 ];
 
 /**
@@ -79,7 +81,7 @@ type Tuned = 'view' | 'like' | 'sleep' | 'baseWeight';
 const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   {
     id: 'pets',
-    label: 'Pets',
+    label: tr('Pets'),
     icon: '🐾',
     emojis: ['🐱', '😺', '🐈', '🐶', '🐕', '🐹', '🐰', '🦜', '🐈‍⬛'],
     // suit colours, one hue each (pets orange · fitness green · food raspberry · travel blue)
@@ -108,7 +110,7 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   },
   {
     id: 'food',
-    label: 'Food',
+    label: tr('Food'),
     icon: '🍜',
     emojis: ['🍜', '🍕', '🍣', '🥐', '🍔', '🧀', '🌮', '🍩', '🥟'],
     colors: [['#ff6b8a', '#e0245e'], ['#ff7a95', '#d6336c'], ['#ff5c7a', '#c2185b']],
@@ -133,7 +135,7 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   },
   {
     id: 'travel',
-    label: 'Travel',
+    label: tr('Travel'),
     icon: '✈️',
     emojis: ['🏝️', '🏔️', '🌅', '✈️', '🗼', '🏕️', '🗺️'],
     colors: [['#5aa9ff', '#2f6bff'], ['#6fb6ff', '#3a5cf0'], ['#4facfe', '#2b59d9']],
@@ -159,7 +161,7 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   },
   {
     id: 'ads',
-    label: 'Ads',
+    label: tr('Ads'),
     icon: '🛒',
     emojis: ['🛒', '💸', '📦', '🧴', '🛏️'],
     colors: [['#d7d2cc', '#304352'], ['#bdc3c7', '#2c3e50']],
@@ -175,7 +177,7 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   },
   {
     id: 'fitness',
-    label: 'Fitness',
+    label: tr('Fitness'),
     icon: '💪',
     emojis: ['💪', '🏋️', '🏃', '🚴', '🥊', '🤸', '🧘'],
     colors: [['#5ee07a', '#1fa35a'], ['#7ee081', '#22b573'], ['#43e97b', '#139a5f']],
@@ -207,7 +209,7 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
 /** Rewards, sleep and frequency per category come from balance.ts → categories. */
 export const TYPES: TypeDef[] = RAW_TYPES.map((t) => {
   const c = BASE.categories[t.id as keyof typeof BASE.categories];
-  return { ...t, view: c.view, like: c.like, sleep: c.sleep, baseWeight: c.weight };
+  return { ...t, ...byLang<Partial<TypeDef>>({}, TYPES_ES[t.id]), view: c.view, like: c.like, sleep: c.sleep, baseWeight: c.weight };
 });
 
 /** Display order for lists and filters: the suits, then ads. (TYPES keeps its own order: the seeded feed rolls over it.) */

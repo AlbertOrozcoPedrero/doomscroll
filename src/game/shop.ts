@@ -13,6 +13,7 @@ import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO, PackKindId } from './packNames';
 import { withFriendStage } from './friendShop';
 import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
+import { tr } from '../i18n';
 
 /** Kinds of cards (what a pack or an offer holds): the shop's offer kinds */
 export type PackKind = ShopOfferKind;
@@ -35,7 +36,7 @@ const tiers = (kind: PackKindId, name: string, icon: string): PackDef[] => {
   const tier = (id: string, title: string, t: (typeof T)['basic']): PackDef => ({
     id, name: title, icon, kind, size: t.size, picks: t.picks, baseCost: k.price * t.priceMult, weight: k.weight * t.weightMult,
   });
-  return [tier(kind, name, T.basic), tier(`${kind}-trending`, `Trending ${name}`, T.trending), tier(`${kind}-viral`, `Viral ${name}`, T.viral)];
+  return [tier(kind, name, T.basic), tier(`${kind}-trending`, tr`Trending ${name}`, T.trending), tier(`${kind}-viral`, tr`Viral ${name}`, T.viral)];
 };
 
 export const PACKS: PackDef[] = PACK_KIND_INFO.flatMap((k) => tiers(k.kind, k.name, k.icon));
@@ -112,7 +113,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     // "Reveal · Lvl 2/5": the level you would get
     return { kind, key, icon: u.emoji, title: `${u.name} · ${levelLabel(lvl + 1, upgradeMaxLevel(u.id, b))}`, description: u.describe(lvl + 1, b) };
   }
-  if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: 'Going Viral', description: 'Every good category: +1 post level', rarity: 'rare' };
+  if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: tr('Going Viral'), description: tr('Every good category: +1 post level'), rarity: 'rare' };
   const { type } = parseCategory(key);
   const t = TYPE_MAP[type];
   const next = postLevel(save, type) + 1;
@@ -121,7 +122,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     kind,
     key,
     icon: t.icon,
-    title: `${t.label} posts · Lvl ${next}`,
+    title: tr`${t.label} posts · Lvl ${next}`,
     // what every post of the category gives on top, at the new level
     description: `[type:${type}] [see] +${next * cp.seenPerLevel} [like] +${next * cp.likePerLevel} 🧠`,
   };
@@ -268,7 +269,7 @@ export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
 }
 
 /** A won playable ad's prize, shown with the pack flow */
-export const PRIZE_PACK: PackDef = { id: 'prize', name: 'You won! Free offers', icon: '📦', kind: 'category', size: 5, picks: 2, baseCost: 0, weight: 0 };
+export const PRIZE_PACK: PackDef = { id: 'prize', name: tr('You won! Free offers'), icon: '📦', kind: 'category', size: 5, picks: 2, baseCost: 0, weight: 0 };
 
 /** Pays for a pack and returns the cards inside. */
 export function openPack(save: SaveData, offerId: string): { save: SaveData; choices: Choice[]; picks: number } | null {
@@ -346,7 +347,7 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
   // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
   const extras: string[] = [];
-  if (card.rarity === 'rare' || card.rarity === 'trending' || card.rarity === 'viral') extras.push(`[post:${card.rarity}] ${rarityBonus(card.rarity, b)} in its hit`);
+  if (card.rarity === 'rare' || card.rarity === 'trending' || card.rarity === 'viral') extras.push(tr`[post:${card.rarity}] ${rarityBonus(card.rarity, b)} in its hit`);
   if (card.filter && FILTERS[card.filter as keyof typeof FILTERS]) {
     const f = FILTERS[card.filter as keyof typeof FILTERS];
     extras.push(`${f.glyph} ${f.name}: ${f.text(b)}`);

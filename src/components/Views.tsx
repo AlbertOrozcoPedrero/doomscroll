@@ -6,10 +6,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Rarity } from '../game/types';
 import { Icon, IconName } from './Icons';
 import { colors } from '../theme';
+import { tr } from '../i18n';
 
 export const VIEWS_COLOR: Record<Rarity, string> = { common: '#ffffff', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' };
 const ICON: Record<Exclude<Rarity, 'common'>, IconName> = { rare: 'sparkle', trending: 'bolt', viral: 'flame' };
-const NAME: Record<Rarity, string> = { common: 'Common', rare: 'Hyped', trending: 'Trending', viral: 'Viral' };
+const NAME: Record<Rarity, string> = { common: tr('Common'), rare: tr('Hyped'), trending: tr('Trending'), viral: tr('Viral') };
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 3 },

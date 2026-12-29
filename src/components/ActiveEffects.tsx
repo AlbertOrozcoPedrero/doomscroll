@@ -12,6 +12,7 @@ import { describeBuff } from '../game/run';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
 import { handWidth, THUMB_H, THUMB_R } from './HandTracker';
+import { tr } from '../i18n';
 
 /** One active effect: who it's from, the full rule, and a short form for the banner. */
 export interface ActiveEffect {
@@ -27,7 +28,7 @@ export function activeEffects(night: NightState): { tonight: ActiveEffect[]; run
   const tonight: ActiveEffect[] = [];
   if (night.boss) {
     const b = BOSS_MAP[night.boss];
-    tonight.push({ source: `${b.icon} ${b.name} · boss`, text: bossText(b.id, night.banned), short: `${b.icon} ${b.name}` });
+    tonight.push({ source: tr`${b.icon} ${b.name} · boss`, text: bossText(b.id, night.banned), short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
   // levels earned tonight (events): already active, kept for the rest of the run
@@ -37,8 +38,8 @@ export function activeEffects(night: NightState): { tonight: ActiveEffect[]; run
     const see = d.catSeen?.[t.id] ?? 0;
     const like = d.catLike?.[t.id] ?? 0;
     const sg = (v: number) => (v > 0 ? `+${v}` : `−${-v}`);
-    if (see) run.push({ source: 'Category upgrade', text: `[see] [type:${t.id}] ${sg(see)} level`, short: `[see] [type:${t.id}] ${sg(see)}` });
-    if (like) run.push({ source: 'Category upgrade', text: `[like] [type:${t.id}] ${sg(like)} level`, short: `[like] [type:${t.id}] ${sg(like)}` });
+    if (see) run.push({ source: tr('Category upgrade'), text: tr`[see] [type:${t.id}] ${sg(see)} level`, short: `[see] [type:${t.id}] ${sg(see)}` });
+    if (like) run.push({ source: tr('Category upgrade'), text: tr`[like] [type:${t.id}] ${sg(like)} level`, short: `[like] [type:${t.id}] ${sg(like)}` });
   }
   // what triggers did tonight, newest first
   const log = (night.eventLog ?? []).slice(-8).reverse().map((e) => ({ source: e.source, text: e.text, short: e.text }));
@@ -76,8 +77,8 @@ export function ActiveTile({ night, width, places }: { night: NightState; width:
   return (
     <View style={{ height: THUMB_H }} pointerEvents="box-none">
       {boss && (
-        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Boss: ${boss.name}`} face={<BossPic id={boss.id} size={THUMB_H} radius={0} />}>
-          <BossTip id={boss.id} banned={night.banned} note="Boss" />
+        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={tr`Boss: ${boss.name}`} face={<BossPic id={boss.id} size={THUMB_H} radius={0} />}>
+          <BossTip id={boss.id} banned={night.banned} note={tr('Boss')} />
         </SquareTip>
       )}
       {(effects.length > 0 || run.length > 0) && (
@@ -86,14 +87,14 @@ export function ActiveTile({ night, width, places }: { night: NightState; width:
           color={BANNER_COLOR}
           testID="active-tile"
           tipTestID="active-effects"
-          label={`${effects.length + run.length} effects on now`}
+          label={tr`${effects.length + run.length} effects on now`}
           count={effects.length + run.length}
           face={<Icon name="moonPlus" size={32} color="#fff" shadow={false} />}
         >
           {effects.length > 0 && <Effects items={effects} prefix="tonight" />}
           {run.length > 0 && (
             <>
-              {effects.length > 0 && <Text style={styles.section}>Earned on this target</Text>}
+              {effects.length > 0 && <Text style={styles.section}>{tr('Earned on this target')}</Text>}
               <Effects items={run} prefix="run" />
             </>
           )}

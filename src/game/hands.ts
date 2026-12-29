@@ -21,19 +21,20 @@ import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
 import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handPays, isHandFriend, buzzEffect, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
+import { tr } from '../i18n';
 
 export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
 export type HandId = (typeof HAND_IDS)[number];
 /** What the player reads: a hand is a "hit", and its kinds count posts (Albert, 2026-12-29: no card game words). In the code it's still a hand. */
-export const HAND_NAMES: Record<HandId, string> = { none: 'Plain hit', twoPair: 'Double Double', triple: 'Triple', full: 'Triple Double', four: 'Quad', five: 'Penta' };
+export const HAND_NAMES: Record<HandId, string> = { none: tr('Plain hit'), twoPair: tr('Double Double'), triple: tr('Triple'), full: tr('Triple Double'), four: tr('Quad'), five: tr('Penta') };
 /** What makes each kind (the Collection) */
 export const HAND_TEXTS: Record<HandId, string> = {
-  none: 'Anything less than a Double Double: its posts score nothing',
-  twoPair: '2 posts of one category and 2 of another',
-  triple: '3 posts of one category',
-  full: '3 posts of one category and 2 of another',
-  four: '4 posts of one category',
-  five: '5 posts of one category',
+  none: tr('Anything less than a Double Double: its posts score nothing'),
+  twoPair: tr('2 posts of one category and 2 of another'),
+  triple: tr('3 posts of one category'),
+  full: tr('3 posts of one category and 2 of another'),
+  four: tr('4 posts of one category'),
+  five: tr('5 posts of one category'),
 };
 
 /** The kinds in friends' and objects' aliases (`tripledouble.like.4`, `level.quad`) */
@@ -263,7 +264,7 @@ function stepSource(s: CardStep, card: string): string {
   const by = s.by;
   const what =
     by.kind === 'seen'
-      ? 'Seen'
+      ? tr('Seen')
       : by.kind === 'hand'
         ? HAND_NAMES[by.id]
         : by.kind === 'layer'
@@ -273,7 +274,7 @@ function stepSource(s: CardStep, card: string): string {
               ? FILTERS[by.part.id as FilterId]?.name ?? by.part.id
               : `[tag:${by.part.id}]`
           : by.kind === 'boss'
-            ? 'Boss'
+            ? tr('Boss')
           : `${by.hit.emoji} @${by.hit.id}`;
   return `${card} ${what}`;
 }
@@ -339,7 +340,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
         delta = r2(v - mult);
         mult = v;
       }
-      steps.push({ source: stepSource(s, `${emojiOf(p.type)} Post ${i + 1}`.trim()), delta, ...(s.op === 'x' ? { mult: s.value } : {}) });
+      steps.push({ source: stepSource(s, tr`${emojiOf(p.type)} Post ${i + 1}`.trim()), delta, ...(s.op === 'x' ? { mult: s.value } : {}) });
       return { ...s, delta, ...(s.by.kind === 'friend' ? { by: { kind: 'friend', hit: { ...s.by.hit, delta } } } : {}) };
     }),
   );
@@ -348,7 +349,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   if (factor !== 1) {
     const v = r2(mult * factor);
     boss = { to: 'mult', op: 'x', value: factor, delta: r2(v - mult), by: { kind: 'boss' } };
-    steps.push({ source: 'Boss', delta: boss.delta, mult: factor });
+    steps.push({ source: tr('Boss'), delta: boss.delta, mult: factor });
     mult = v;
   }
   const total = Math.round(handTotal(b, chips, mult));

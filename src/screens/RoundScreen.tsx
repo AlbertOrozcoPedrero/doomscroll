@@ -22,6 +22,7 @@ import { bossText } from '../game/bosses';
 import { ctxFromSave, nightTarget } from '../game/engine';
 import { BOSS_MAP, bossFor, describeBuff, NIGHTS_PER_ROUND, roundOf, SkipReward, skipRewardFor } from '../game/run';
 import { SaveData } from '../game/types';
+import { byLang, tr } from '../i18n';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the page scrolls in first, then last night's stamp comes down */
@@ -39,7 +40,7 @@ function SkipPay({ reward }: { reward: SkipReward }) {
   return <RichText text={reward.kind === 'category' ? `[type:${reward.type}] +1` : describeBuff(reward.buff)} size={12} color={S.gold} center />;
 }
 
-const STAMP = { played: { text: 'DONE', color: '#ff3d7f' }, skipped: { text: 'SKIP', color: '#4fd1ff' } } as const;
+const STAMP = { played: { text: tr('DONE'), color: '#ff3d7f' }, skipped: { text: tr('SKIP'), color: '#4fd1ff' } } as const;
 /** `wait`: it comes down, after this long; null: it was there */
 function Stamp({ how, wait, testID }: { how: keyof typeof STAMP; wait: number | null; testID: string }) {
   const v = useRef(new Animated.Value(ANIMATE && wait !== null ? 0 : 1)).current;
@@ -67,7 +68,7 @@ function Target({ save, day, onSkip, stampWait }: { save: SaveData; day: number;
     <View style={[styles.target, { backgroundColor: boss ? BOSS_COLOR[BOSS_MAP[boss].tier] : S.dark }, now ? styles.now : styles.notNow]} testID={now ? 'round-now' : `round-day-${day}`}>
       <View style={[styles.line, !!rec && { opacity: 0.45 }]}>
         <Brain size={now ? 34 : 24} />
-        <Text style={[styles.num, now && styles.numNow]} testID={`round-target-${day}`}>{nightTarget(save, day).toLocaleString('en-US')}</Text>
+        <Text style={[styles.num, now && styles.numNow]} testID={`round-target-${day}`}>{nightTarget(save, day).toLocaleString(byLang('en-US', 'es-ES'))}</Text>
         <View style={{ flex: 1 }} />
         {boss && (
           <>
@@ -76,14 +77,14 @@ function Target({ save, day, onSkip, stampWait }: { save: SaveData; day: number;
           </>
         )}
         {reward && now && (
-          <StickerButton kind="light" size="s" onPress={onSkip} accessibilityLabel="Skip" testID="skip-night">
-            <Text style={styles.skipText}>Skip</Text>
+          <StickerButton kind="light" size="s" onPress={onSkip} accessibilityLabel={tr('Skip')} testID="skip-night">
+            <Text style={styles.skipText}>{tr('Skip')}</Text>
             <View style={styles.payBox} testID="skip-pay"><SkipPay reward={reward} /></View>
           </StickerButton>
         )}
         {reward && !now && (
           <View style={styles.later} testID={`skip-later-${day}`}>
-            <Text style={styles.laterText}>Skip</Text>
+            <Text style={styles.laterText}>{tr('Skip')}</Text>
             <SkipPay reward={reward} />
           </View>
         )}
@@ -128,8 +129,8 @@ export function RoundScreen({ save, onPlay, onSkip }: { save: SaveData; onPlay: 
           <Target key={d} save={save} day={d} onSkip={onSkip} stampWait={save.day === came ? STAMP_WAIT : 0} />
         ))}
         <View style={styles.foot}>
-          <StickerButton kind="dark" icon={FEED_ICON} onPress={() => setFeedOpen(true)} accessibilityLabel="Your feed" testID="round-feed" />
-          <StickerButton label="Start scrolling" onPress={onPlay} style={{ flex: 1 }} testID="play-night" />
+          <StickerButton kind="dark" icon={FEED_ICON} onPress={() => setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
+          <StickerButton label={tr('Start scrolling')} onPress={onPlay} style={{ flex: 1 }} testID="play-night" />
         </View>
       </View>
       <FeedSheet visible={feedOpen} onClose={() => setFeedOpen(false)} deck={save.deck ?? []} save={save} testID="round-deck" />

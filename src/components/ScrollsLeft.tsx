@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { FONT } from './AnimeText';
+import { tr } from '../i18n';
 
 /** a button on the post with nothing left (also like and save: PostCard) */
 export const EMPTY_GRAY = '#8f8a99';
@@ -19,7 +20,7 @@ export function ScrollsLeft({ left, size = 34 }: { left: number; size?: number }
     Animated.timing(v, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }, [left, v]);
   return (
-    <View style={styles.box} pointerEvents="none" accessible accessibilityLabel={`${left} scrolls left`} testID="scrolls-left">
+    <View style={styles.box} pointerEvents="none" accessible accessibilityLabel={tr`${left} scrolls left`} testID="scrolls-left">
       <Animated.View style={{ transform: [{ translateY: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, -9, 0] }) }] }}>
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path d={CHEVRONS} stroke="rgba(0,0,0,0.45)" strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />

@@ -13,6 +13,7 @@ import { S, sticker, stickerSm } from '../Sticker';
 import { Actor, AdProps, Board, chibi, extras, Ground, Hand, Hud, picsOf, Poses, Say, sprite, starOf, TheEnd, useBoard, useLoop } from './kit';
 import { Customer, LEAVE_S, newOrder, Order, SLOT_X, stepOrder, Stop, TABLES, tapStop } from './orderLogic';
 import type { MinigameProps } from './registry';
+import { tr } from '../../i18n';
 
 const DISH: Record<string, number> = {
   coffee: require('../../../assets/sprites/dishes/coffee.webp'),
@@ -69,8 +70,8 @@ export function OrderUp({ b, onEnd, player }: MinigameProps) {
       }}
     >
       <Stage s={g} who={who} guests={guests} />
-      <Hud left={`Served ${g.served} of ${cfg.goal}`} right={`${g.angry}/${cfg.maxAngry}   ${Math.ceil(left)} s`} icon="heartBroken" low={left <= 5 || g.angry === cfg.maxAngry - 1} testID="order-served" />
-      {g.result && over.current > 0.8 && <TheEnd src={CHIBI[who][g.result === 'won' ? 'win' : 'bust']!} label={g.result === 'won' ? 'Five stars!' : 'One star…'} color={g.result === 'won' ? S.gold : '#cfc6ef'} age={over.current - 0.8} />}
+      <Hud left={tr`Served ${g.served} of ${cfg.goal}`} right={`${g.angry}/${cfg.maxAngry}   ${Math.ceil(left)} s`} icon="heartBroken" low={left <= 5 || g.angry === cfg.maxAngry - 1} testID="order-served" />
+      {g.result && over.current > 0.8 && <TheEnd src={CHIBI[who][g.result === 'won' ? 'win' : 'bust']!} label={g.result === 'won' ? tr('Five stars!') : tr('One star…')} color={g.result === 'won' ? S.gold : '#cfc6ef'} age={over.current - 0.8} />}
     </View>
   );
 }
@@ -135,7 +136,7 @@ function Stage({ s, who, guests, children }: { s: Order; who: string; guests: st
           </View>
         );
       })}
-      {s.combo.n > 1 && <Say text={`Combo ×${s.combo.n}!`} loud x={180} y={176} age={combo / 1.4} />}
+      {s.combo.n > 1 && <Say text={tr`Combo ×${s.combo.n}!`} loud x={180} y={176} age={combo / 1.4} />}
       {children}
     </Board>
   );
@@ -158,7 +159,7 @@ function Guest({ c, t, id, x, y }: { c: Customer; t: number; id: string; x: numb
 /** Their order in a bubble, and their patience under the table */
 function Wants({ c, t, x, y }: { c: Customer; t: number; x: number; y: number }) {
   const k = Math.max(0, c.left / c.of);
-  if (c.mood !== 'waiting') return <Say text={c.mood === 'happy' ? 'posted!' : 'unfollowed!'} loud={c.mood === 'happy'} u={0.78} x={x} y={y - 146} age={(t - c.at) / LEAVE_S} />;
+  if (c.mood !== 'waiting') return <Say text={c.mood === 'happy' ? tr('posted!') : tr('unfollowed!')} loud={c.mood === 'happy'} u={0.78} x={x} y={y - 146} age={(t - c.at) / LEAVE_S} />;
   const w = 52 * c.wants.length + 12;
   const bx = x < 180 ? x + 8 : x - 8;
   return (
@@ -168,7 +169,7 @@ function Wants({ c, t, x, y }: { c: Customer; t: number; x: number; y: number })
           <Pic key={i} source={DISH[d]} fit="contain" style={{ width: 48, height: 48 }} />
         ))}
       </View>
-      {c.critic && <Text style={[st.critic, { left: x - 60, top: y - 14 }]}>food critic</Text>}
+      {c.critic && <Text style={[st.critic, { left: x - 60, top: y - 14 }]}>{tr('food critic')}</Text>}
       <View style={[st.bar, { left: x - 40, top: y + 34 }]}>
         <View style={{ height: '100%', width: `${k * 100}%`, borderRadius: 5, backgroundColor: k > 0.55 ? '#5ee07a' : k > 0.28 ? S.gold : S.red }} />
       </View>

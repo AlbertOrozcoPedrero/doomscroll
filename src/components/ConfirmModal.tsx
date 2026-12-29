@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 import { FONT, OutlinedText } from './AnimeText';
 import { IconText } from './Icons';
 import { S, sticker, StickerButton } from './Sticker';
+import { tr } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 /** In-app confirmation (same look on iOS and web). */
-export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive, onConfirm, onCancel, children }: Props) {
+export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabel = tr('Cancel'), destructive, onConfirm, onCancel, children }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.bg} onPress={onCancel}>

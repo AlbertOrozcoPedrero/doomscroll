@@ -14,6 +14,7 @@ import { roundPrice } from './balance';
 import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
 import { Buzz, FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
+import { tr } from '../i18n';
 
 /** The slot an offer is in (its id ends with it) */
 const slotOf = (id: string) => Number(id.slice(id.lastIndexOf('-') + 1));
@@ -79,11 +80,11 @@ export function friendCost(save: SaveData, friendId: string, buzz?: Buzz): numbe
 /** Why this offer can't be added right now (null = it can) */
 export function buyFriendWhy(save: SaveData, offerId: string): string | null {
   const o = save.shop?.friends?.find((x) => x.id === offerId);
-  if (!o) return 'Gone';
-  if (o.sold) return 'Added';
+  if (!o) return tr('Gone');
+  if (o.sold) return tr('Added');
   const why = addFriendWhy(save, o.friend, runBalance(save));
   if (why) return why;
-  return save.clout < friendCost(save, o.friend, o.buzz) ? 'Not enough clout' : null;
+  return save.clout < friendCost(save, o.friend, o.buzz) ? tr('Not enough clout') : null;
 }
 
 /** ADD: the friend joins the end of your bar and the offer is marked as added */
@@ -127,11 +128,11 @@ export function objectCost(save: SaveData, objectId: string): number {
 /** Why this object offer can't be bought right now (null = it can) */
 export function buyObjectWhy(save: SaveData, offerId: string): string | null {
   const o = save.shop?.objects?.find((x) => x.id === offerId);
-  if (!o) return 'Gone';
-  if (o.sold) return 'Bought';
+  if (!o) return tr('Gone');
+  if (o.sold) return tr('Bought');
   const why = addObjectWhy(save, o.object, runBalance(save));
   if (why) return why;
-  return save.clout < objectCost(save, o.object) ? 'Not enough clout' : null;
+  return save.clout < objectCost(save, o.object) ? tr('Not enough clout') : null;
 }
 
 /** BUY: the object joins the end of your objects and the offer is marked as bought */

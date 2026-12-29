@@ -20,6 +20,9 @@
  * Adding pictures changes which picture a slot shows, never the posts' values (the sim and tests don't see it).
  */
 import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from './artIds.generated';
+import { byLang } from '../i18n';
+import { BOY_CAPTIONS_ES } from '../i18n/es/boyCaptions';
+import { GIRL_CAPTIONS_ES } from '../i18n/es/girlCaptions';
 import { BOY_CAPTIONS } from './boyCaptions';
 import { CHARACTER_MAP } from './characters';
 import { GIRL_CAPTIONS } from './girlCaptions';
@@ -136,7 +139,7 @@ export function shownPic(pic: string): string {
 /** What a boy wrote for the picture shown (undefined: not a boy's) */
 export function boyCaption(pic: string): string | undefined {
   const o = picOwner(shownPic(pic));
-  return o ? BOY_CAPTIONS[o.girl]?.[o.n - 1] : undefined;
+  return o ? byLang(BOY_CAPTIONS, BOY_CAPTIONS_ES)[o.girl]?.[o.n - 1] : undefined;
 }
 
 /** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet). A boy's: his account and the caption of the picture shown */
@@ -144,7 +147,7 @@ export function picPost(pic: string): { girl: string; name: string; user: string
   const o = picOwner(pic);
   const g = o && CHARACTER_MAP[o.girl];
   if (!o || !g?.handle) return null;
-  return { girl: g.id, name: g.name, user: `@${g.handle}`, caption: GIRL_CAPTIONS[g.id]?.[o.n - 1] ?? boyCaption(pic) };
+  return { girl: g.id, name: g.name, user: `@${g.handle}`, caption: byLang(GIRL_CAPTIONS, GIRL_CAPTIONS_ES)[g.id]?.[o.n - 1] ?? boyCaption(pic) };
 }
 
 /** A picture id from before ids (an index in its category's list): the id, or undefined if there's none */

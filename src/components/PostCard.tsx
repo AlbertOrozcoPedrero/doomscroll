@@ -18,6 +18,7 @@ import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
 import { Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { RichText } from './Chips';
 import { PostWords } from './PostWords';
+import { tr } from '../i18n';
 
 export interface Counts {
   /** posts you can still scroll past */
@@ -99,7 +100,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       delayLongPress={300}
       disabled={disabled && !onLongPress}
       style={styles.railBtn}
-      accessibilityLabel={count === undefined ? label : `${label}, ${count} left`}
+      accessibilityLabel={count === undefined ? label : tr`${label}, ${count} left`}
       testID={testID}
       // the icons stay their size; the finger gets at least 44 x 44 (with the slop)
       hitSlop={{ top: 8, bottom: 8, left: 14, right: 10 }}
@@ -232,24 +233,24 @@ function PostCardBase(p: Props) {
             <View style={styles.stakes}>
               <View style={styles.stakeRow}>
                 <Icon name="tap" size={18} />
-                <Text style={styles.stakeLabel}>Play</Text>
+                <Text style={styles.stakeLabel}>{tr('Play')}</Text>
                 <RichText text={describePlayable(post.playable.play)} size={14} iconTypes />
               </View>
               <View style={styles.stakeRow}>
                 <Icon name="trophy" size={18} color={colors.gold} />
-                <Text style={styles.stakeLabel}>Win</Text>
-                <Text style={styles.stakeText}>Pick {getBalance().playables.winPicks} of {getBalance().playables.winOffers} free offers</Text>
+                <Text style={styles.stakeLabel}>{tr('Win')}</Text>
+                <Text style={styles.stakeText}>{tr`Pick ${getBalance().playables.winPicks} of ${getBalance().playables.winOffers} free offers`}</Text>
               </View>
               <View style={styles.stakeRow}>
                 <Icon name="skull" size={18} color={colors.danger} />
-                <Text style={styles.stakeLabel}>Lose</Text>
+                <Text style={styles.stakeLabel}>{tr('Lose')}</Text>
                 <RichText text={describePlayable(post.playable.lose)} size={14} iconTypes />
               </View>
             </View>
             <Pressable onPress={p.onPlay} disabled={!!post.playable.result} style={[styles.getBtn, styles.playBtn, !!post.playable.result && styles.getBtnDone]} testID="play-ad">
-              <Text style={styles.getText}>{post.playable.result === 'won' ? '✓ Won' : post.playable.result === 'lost' ? 'Lost' : 'PLAY'}</Text>
+              <Text style={styles.getText}>{post.playable.result === 'won' ? tr('✓ Won') : post.playable.result === 'lost' ? tr('Lost') : tr('PLAY')}</Text>
             </Pressable>
-            <Text style={styles.promoNote}>{post.playable.result ? 'One play per ad' : 'No ad to watch: the game is the ad'}</Text>
+            <Text style={styles.promoNote}>{post.playable.result ? tr('One play per ad') : tr('No ad to watch: the game is the ad')}</Text>
           </View>
         ) : null}
 
@@ -258,7 +259,7 @@ function PostCardBase(p: Props) {
       {/* Bottom: avatar + channel, what it is, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
         <PostWords
-          post={{ ...post, user: interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored' }}
+          post={{ ...post, user: interactive ? post.user : post.playable ? tr('Sponsored · Game') : tr('Sponsored') }}
           plain={promo}
           dopamine={interactive ? post.viewReward : null}
           scrolls={p.scrolls}
@@ -327,22 +328,22 @@ export function PostRail(p: RailProps) {
         {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
         {/* (a bad post can't be liked: it's there, off; Rage bait's own has the lock and its number from the start) */}
         <View>
-          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} label="Like" testID="like-button" />
+          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} label={tr('Like')} testID="like-button" />
           {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={p.tries} />}
         </View>
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
           <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label="Save" testID="save-button" />
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label={tr('Save')} testID="save-button" />
           </View>
         )}
-        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
+        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount} disabled={false} onPress={p.onFeed} label={tr('Your feed')} testID="feed-button" /></View>}
         {!promo && p.info && (
           <View ref={infoRef} collapsable={false}>
-            <RailButton icon="info" countNode="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
+            <RailButton icon="info" countNode="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label={tr('About this post')} testID="info-button" />
           </View>
         )}
-        <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
+        <RailButton icon="more" disabled={false} onPress={p.onOptions} label={tr('Options')} testID="options-button" />
       </View>
 
       <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" width={savedWidth(Math.max(1, counts.saved))} testID="saved-popover">
