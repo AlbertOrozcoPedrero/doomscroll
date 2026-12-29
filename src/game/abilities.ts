@@ -2,7 +2,7 @@
  * What each pair of characters can do (Balatro's decks): the girl and the boy of a pair share it. Picked with the
  * character on New run, it lasts the whole run.
  *
- *   balance  changes the run's numbers (locations.ts runBalance: every system reads them there)
+ *   balance  changes the run's numbers (runBalance.ts: every system reads them there)
  *   start    changes the save a run starts with (economy.ts startAs)
  *
  * A run without a character (an old save, the lab's plain runs) has none.

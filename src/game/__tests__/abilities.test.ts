@@ -7,7 +7,7 @@ import { applyResult, ctxFromSave, foreseeCount, handFacts, nextPost, nightTarge
 import { FRIEND_MAP, NO_FACTS } from '../friends';
 import { newFriendSet, newSetCost } from '../friendShop';
 import { scorePot } from '../hands';
-import { runBalance } from '../locations';
+import { runBalance } from '../runBalance';
 import { packKind, rollObjectPackOffers } from '../objectPack';
 import { OBJECT_MAP } from '../objects';
 import { ensureShop } from '../shop';
@@ -165,7 +165,7 @@ describe('travel', () => {
   });
 
   it('priya & pranav: a Rare friend after a boss; no room: what it sells for', () => {
-    const night = (s: SaveData, day: number, passed = true) => applyResult({ ...s, day }, { day, passed, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, comboHits: 0, typeSeen: {}, typeLiked: {}, handsLeft: 0 } as unknown as NightResult);
+    const night = (s: SaveData, day: number, passed = true) => applyResult({ ...s, day }, { day, passed, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, typeSeen: {}, typeLiked: {}, handsLeft: 0 } as unknown as NightResult);
     const s = night(as('priya'), 6);
     expect(s.friends).toHaveLength(1);
     expect(FRIEND_MAP[s.friends[0]].rarity).toBe('rare');

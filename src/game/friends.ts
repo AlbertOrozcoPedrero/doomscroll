@@ -96,10 +96,6 @@ export interface FriendDef {
   name?: string;
   /** its mark in the scoring's texts (its picture: ItemPic) */
   emoji: string;
-  /** what scoring calls it (default: emoji + @handle); a gift's one-night copy says it's a gift */
-  label?: string;
-  /** only on this category's posts too (a gift from a girl: her category) */
-  onlyType?: TypeId;
   rarity: FriendRarity;
   target: FriendTarget;
   /** what it changes in the pot: seen = the dopamine, like = the Rush */
@@ -361,7 +357,7 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
       ? `Every hit: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after each target`
     : f.grows
       ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Triple Double' : 'hit with a Triple'} scores${grown ? ` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
-      : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.xStep ? `×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
+      : `${targetText(f.target)}: ${f.xStep ? `×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
 
 /** What a friend that grows (or melts) is at after `n` times */
 export const grownAt = (f: FriendDef, n: number) => (f.melts ? Math.max(0, (f.add ?? 0) - f.melts * n) : n * (f.add ?? 0));
@@ -491,23 +487,9 @@ export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter
 
 /** The friends that work on this post, in bar order */
 export const friendsOn = (friends: FriendDef[], post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): FriendDef[] =>
-  friends.filter((f) => friendMatches(f.target, post, info) && (!f.onlyType || info.category === f.onlyType));
+  friends.filter((f) => friendMatches(f.target, post, info));
 
 // ——— the save ———
-
-/** A gift: a friend's effect, on one category's posts only (a girl's gift: her category) */
-export function giftDef(friendId: string, onlyType?: TypeId): FriendDef | null {
-  const f = FRIEND_MAP[friendId];
-  if (!f) return null;
-  return { ...f, label: `🎁 ${f.emoji} gift`, ...(onlyType && f.target.kind !== 'type' ? { onlyType } : {}) };
-}
-
-/** Tonight's gifts (next-night buffs holding a friend's effect), as one-night friends after your own */
-export const giftFriends = (buffs: { friend?: string; onlyType?: TypeId }[]): FriendDef[] =>
-  buffs.flatMap((bf) => {
-    const g = bf.friend ? giftDef(bf.friend, bf.onlyType) : null;
-    return g ? [g] : [];
-  });
 
 /** Your friends, in bar order (ids the game no longer has are skipped) */
 export const friendsOf = (save: Pick<SaveData, 'friends' | 'buzz'>): FriendDef[] => (save.friends ?? []).map((id) => friendIn(save, id)).filter((f): f is FriendDef => !!f);

@@ -6,7 +6,7 @@
 import { artSlot, badPic, keepPic, keptPics, nightPics, picFromIndex, picOwner, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from '../postArt';
 import { ART_IDS, BAD_PIC_IDS } from '../artIds.generated';
 import { GIRL_CAPTIONS } from '../girlCaptions';
-import { GIFT_GIRLS } from '../giftShop';
+import { GIFT_GIRLS } from '../girls';
 import { applyObject, applyObjectWhy, applyResult, ctxFromSave, finishNight, nextPost, startNight, upcomingPosts } from '../engine';
 import { BAD_KINDS, BAD_POSTS, badOf, SUITS, startingDeck } from '../deck';
 import { Post } from '../types';

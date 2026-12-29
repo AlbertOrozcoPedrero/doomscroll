@@ -167,12 +167,12 @@ describe('account upgrades as vouchers', () => {
     const { ensureShop, buyVoucher, PACK_MAP } = require('../shop');
     const base = { ...newSave(12), clout: 100000, day: 2 };
     for (let d = 2; d <= 6; d++) {
-      const v = ensureShop({ ...base, day: d, upgradeMode: 'vouchers', shop: null });
+      const v = ensureShop({ ...base, day: d, shop: null });
       expect(v.shop.offers.some((o: { kind: string }) => o.kind === 'phone')).toBe(false);
       expect(v.shop.packs.some((x: { packId: string }) => PACK_MAP[x.packId].kind === 'phone')).toBe(false);
       expect(v.vouchers.offers).toHaveLength(1);
     }
-    let v = ensureShop({ ...base, upgradeMode: 'vouchers' });
+    let v = ensureShop({ ...base });
     const first = v.vouchers.offers[0];
     v = buyVoucher(v, first.id);
     expect(v.upgrades[first.key]).toBe(1);
@@ -189,7 +189,7 @@ describe('account upgrades as vouchers', () => {
 describe('refresh', () => {
   it("re-rolls only the offers: packs and the voucher stay (Balatro)", () => {
     const { ensureShop, reroll } = require('../shop');
-    const s = ensureShop({ ...newSave(21), clout: 100000, day: 2, upgradeMode: 'vouchers' });
+    const s = ensureShop({ ...newSave(21), clout: 100000, day: 2 });
     const r = reroll(s);
     expect(r.shop.packs).toEqual(s.shop.packs);
     expect(r.vouchers).toEqual(s.vouchers);

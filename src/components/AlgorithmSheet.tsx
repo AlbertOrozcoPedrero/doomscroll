@@ -7,7 +7,7 @@ import { ActionChip, RichText, TypeChip } from './Chips';
 import { IconText, UpgradeGlyph } from './Icons';
 import { TYPES } from '../game/content';
 import { categoryLevel, levelLabel, offeredUpgrades, upgradeMaxLevel } from '../game/economy';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 

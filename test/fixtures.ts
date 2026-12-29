@@ -8,7 +8,7 @@
  */
 import { newSave } from '../src/game/economy';
 import { ctxFromSave, startNight } from '../src/game/engine';
-import type { ActiveCombo, ComboMatch, NightState, Post, SaveData, TypeId } from '../src/game/types';
+import type { NightState, Post, SaveData, TypeId } from '../src/game/types';
 import { createNightStore, Fx, NightPhase, NightOverlay, NightStore } from '../src/state/nightStore';
 
 /** A save that has already played its first night (so no tutorial-only rules). */
@@ -37,25 +37,12 @@ export function postOf(o: Partial<Post> & { type: TypeId }): Post {
     viewSteps: [],
     likeSteps: [],
     sleepDelta: 0,
-    combo: null,
-    boost: 1,
     seen: false,
     liked: false,
     ...o,
   };
   return base;
 }
-
-/** An active linked effect ("If the next post is [X] (×remaining)"). */
-export const combo = (match: ComboMatch, remaining: number, o: Partial<ActiveCombo> = {}): ActiveCombo => ({
-  match,
-  mult: 2,
-  window: remaining,
-  remaining,
-  sourceEmoji: '🔥',
-  key: 'fx-combo',
-  ...o,
-});
 
 export type NightOverrides = Partial<NightState> & {
   /** replaces the post on screen (already seen) */
@@ -81,12 +68,12 @@ export const ctxOf = (save: SaveData) => ctxFromSave(save);
 export function makeNightStore(
   save: SaveData,
   o: NightOverrides = {},
-  opts: { phase?: NightPhase; overlay?: NightOverlay; adReady?: boolean } = {},
+  opts: { phase?: NightPhase; overlay?: NightOverlay } = {},
 ): NightStore & { fx: Fx[] } {
   const fx: Fx[] = [];
   const store = createNightStore(
     save,
-    { fx: (e) => fx.push(e), adReady: () => !!opts.adReady },
+    { fx: (e) => fx.push(e) },
     { night: makeNight(save, o), phase: opts.phase ?? 'playing', overlay: opts.overlay ?? null },
   );
   return Object.assign(store, { fx });

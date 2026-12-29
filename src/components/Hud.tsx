@@ -120,5 +120,4 @@ const styles = StyleSheet.create({
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontSize: 18, fontVariant: ['tabular-nums'] },
-  chips: { marginTop: 6, minHeight: 28, zIndex: 10, marginHorizontal: -6 },
 });

@@ -75,7 +75,7 @@ export function friendWidths(total: number, off: boolean[], wide: number | null,
 }
 
 /** the friends of the bar that fire in this hand */
-export const firingFriends = (h: Pick<HandScore, 'cards' | 'pays'>) => new Set(h.cards.flat().flatMap((st) => [...(st.by.kind === 'friend' && !st.by.hit.gift ? [st.by.hit.id] : []), ...(st.again && 'friend' in st.again ? [st.again.friend] : [])]).concat((h.pays ?? []).flatMap((p) => p.friend ?? [])));
+export const firingFriends = (h: Pick<HandScore, 'cards' | 'pays'>) => new Set(h.cards.flat().flatMap((st) => [...(st.by.kind === 'friend' ? [st.by.hit.id] : []), ...(st.again && 'friend' in st.again ? [st.again.friend] : [])]).concat((h.pays ?? []).flatMap((p) => p.friend ?? [])));
 
 type Num = { key: number; text: string; to: CardStep['to']; from: Point; rise: number; dest: Point; v: Animated.Value };
 
@@ -314,7 +314,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
               void sayAgain({ x: b.x + b.w / 2, y: b.y + b.h - 26 * L.k });
             } else void sayAgain({ x: boxes[k].x + boxes[k].w / 2, y: L.cardTop + L.cardH * 0.45 });
           }
-          const f = by.kind === 'friend' && !by.hit.gift ? ids.indexOf(by.hit.id) : -1;
+          const f = by.kind === 'friend' ? ids.indexOf(by.hit.id) : -1;
           if (f >= 0) {
             await openFriend(f);
             if (!alive) return;

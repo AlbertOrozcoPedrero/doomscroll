@@ -2,7 +2,7 @@
 import type { TypeId } from './types';
 
 /**
- * The girls who bring the gifts: each works for a category (the posts she's in). Their cut-outs are
+ * The girls: each works for a category (the posts she's in). Their cut-outs are
  * assets/girls/<id>.png (scripts/girl-cutouts.ts). Add a girl here as her pictures are made.
  */
 export const GIFT_GIRLS = [

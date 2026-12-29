@@ -28,7 +28,7 @@
  */
 import type { Balance } from './balance';
 import { randomPost } from './deck';
-import { runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { addFriend, addFriendWhy, drawFriends, friendPool, rollBuzz } from './friends';
 import { countUse, giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, resolveGives, runText, objectOdds, useUp } from './objects';
 import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
@@ -54,9 +54,6 @@ export const packPool = (kind: ObjectPackKind, b: Balance): ObjectDef[] => (kind
 
 /** A size's rules: how many objects you can use, out of how many, its price */
 export const packSize = (size: ObjectPackSize, b: Balance) => b.objects.packs.sizes[size];
-
-/** What a pack says on its packet: "1/3", "2/5" */
-export const packLabel = (size: ObjectPackSize, b: Balance) => `${packSize(size, b).picks}/${packSize(size, b).objects}`;
 
 /** How many posts this object can change at once (0: it takes none) */
 export const maxPosts = (o: Pick<ObjectDef, 'gives'>, b: Balance) => {

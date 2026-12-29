@@ -7,7 +7,7 @@
  * Refresh ("New set") rolls the two suggestions and the two packs again for clout (+1 more each time this morning); the
  * voucher stays. Everything is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
-import { runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { addFriend, addFriendWhy, drawFriends, FRIEND_MAP, friendPool, friendPrice, rollBuzz, sellFriend } from './friends';
 import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellObject, objectOdds } from './objects';
 import { roundPrice } from './balance';
@@ -62,7 +62,7 @@ export function withFriendStage(save: SaveData, shop: ShopState): ShopState {
   return { ...shop, ...rollSuggestions(save, 0), objectPacks, friendSets: 0, stage: 'friends' };
 }
 
-export const shopStage = (save: Pick<SaveData, 'shop'>): ShopStage => save.shop?.stage ?? 'friends';
+export const shopStage = (save: Pick<SaveData, 'shop'>): ShopStage => (save.shop?.stage === 'shop' ? 'shop' : 'friends');
 
 export function setShopStage(save: SaveData, stage: ShopStage): SaveData {
   if (!save.shop || shopStage(save) === stage) return save;

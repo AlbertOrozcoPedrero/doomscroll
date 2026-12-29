@@ -8,7 +8,7 @@
  * check (scripts/post-art-prompt.md, "Every new girl goes everywhere the girls are listed"). If the clips come back, each voice
  * needs its credit, `VOICEVOX:<voice>`, where players can find it.
  */
-import type { GiftGirl } from './giftShop';
+import type { GiftGirl } from './girls';
 
 export const VOICE_SLOTS = ['greeting', 'tease', 'win', 'jackpot', 'bust', 'gift', 'flirty', 'night'] as const;
 export type VoiceSlot = (typeof VOICE_SLOTS)[number];

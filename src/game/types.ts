@@ -36,26 +36,6 @@ export type Buzz = Exclude<Rarity, 'common'>;
 /** How a night ends: target: you reached it · hands: your last hand scored · asleep: (old; the fuzz) you fell asleep */
 export type NightEnd = 'asleep' | 'hands' | 'target';
 
-export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId };
-
-export interface Combo {
-  match: ComboMatch;
-  /** Multiplier on the matching post (1 = none) */
-  mult: number;
-  /** Flat 🧠 added to the matching post's Seen value (0 = none) */
-  add?: number;
-  /** How many upcoming posts it waits for (1 = strictly the next one) */
-  window: number;
-  /** "The next [X] post": waits (tonight) until a post of that category shows up, however long that takes, then it's used up */
-  untilHit?: boolean;
-}
-
-export interface ActiveCombo extends Combo {
-  key: string;
-  remaining: number;
-  sourceEmoji: string;
-}
-
 /** One line of a post's value breakdown: "+2 · 📸 Snappy", "×2 · Rare"… */
 export interface Step {
   source: string;
@@ -72,10 +52,6 @@ export interface NightBuff {
   /** Added to the base Seen value of matching posts */
   seenAdd?: number;
   likes?: number;
-  /** a friend's effect, for that one night (a gift from the shop: friends.ts id) */
-  friend?: string;
-  /** …on this category's posts only (the girl who gave it works for that category) */
-  onlyType?: TypeId;
 }
 
 /** Major bosses, then minor (easier) ones */
@@ -94,8 +70,8 @@ export interface Channel {
 }
 
 /**
- * One post of your deck (deck.ts): what the post IS. Everything else (channel, caption, values, the combo
- * on its like) is rolled when it's shown.
+ * One post of your deck (deck.ts): what the post IS. Everything else (channel, caption, values)
+ * is rolled when it's shown.
  */
 /** Tonight's pictures, decided when the night starts: each category's picture ids in tonight's order (postArt.ts) */
 export type NightArt = Partial<Record<TypeId, string[]>>;
@@ -169,15 +145,7 @@ export interface Post {
   sleepDelta: number;
   /** Sleepiness scrolling past it costs (all modifiers included) */
   sleepGain?: number;
-  combo: Combo | null;
-  /** Active combos that landed on this post when it was seen */
-  hitCombos?: Combo[];
-  /** Combo that starts when the post is seen (rare; from effects with seenComboChance) */
-  seenCombo?: Combo | null;
-  /** Combo multiplier that landed on this post when it was seen */
-  boost: number;
-  /** What the post itself gives (its base plus its category's post upgrades): what the effects box shows.
-   *  Combos and bosses change what you actually get, but aren't shown on the post. */
+  /** What the post itself gives (its base plus its category's post upgrades), without what a boss changes */
   ownView?: number;
   ownLike?: number;
   /** Playable ad: a minigame instead of a Seen value */
@@ -198,10 +166,6 @@ export interface Post {
   girl?: string;
   /** Sparkle: what the luck gave when it was seen */
   sparkled?: { mult?: boolean; clout?: number };
-  /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */
-  streak?: number;
-  /** Like streak: liking it makes it the Nth like of its category in a row (already in its Like value; missing = no streak) */
-  likeStreak?: number;
 }
 
 export interface Upgrades {
@@ -220,7 +184,6 @@ export interface Stats {
   nights: number;
   postsSeen: number;
   likes: number;
-  combos: number;
   /** Seen hands scored this run */
   hands?: number;
   fellAsleep: number;
@@ -300,31 +263,10 @@ export interface ShopState {
   objectPacks?: ObjectPackOffer[];
   /** how many times "New set" was bought this morning */
   friendSets?: number;
-  /** the stage on screen: Friends first, then the Gift, then the old shop grid (missing = Friends) */
+  /** the stage on screen: Friends, or the old shop grid (missing = Friends) */
   stage?: ShopStage;
-  /** Stage 2, Gift: the boxes on offer this morning (giftShop.ts) */
-  gift?: GiftState;
 }
-export type ShopStage = 'friends' | 'gift' | 'shop';
-/** A wrapped box: inside, a friend's effect for your next night */
-export interface GiftBox {
-  id: string;
-  /** friends.ts id: whose effect it holds */
-  friend: string;
-  /** on this category's posts only: the category of the girl who brought it */
-  type: TypeId;
-  opened: boolean;
-}
-export interface GiftState {
-  boxes: GiftBox[];
-  /** how many you've opened this morning (the first is free) */
-  opened: number;
-  /** which of the 3 answers you sent to her "good morning" (missing: not answered yet: she waits) */
-  reply?: number;
-  /** you double-tapped her selfie */
-  liked?: boolean;
-}
-
+export type ShopStage = 'friends' | 'shop';
 export interface MetaStats {
   runs: number;
   bestDay: number;
@@ -336,8 +278,6 @@ export interface MetaStats {
 export interface PostSpec {
   type?: TypeId;
   rarity?: Rarity;
-  /** null = no combo; leave out to roll */
-  combo?: Combo | null;
   /** A playable ad with this minigame */
   playable?: string;
   /** Base values (before rarity) */
@@ -349,7 +289,7 @@ export interface PostSpec {
   seal?: SealId;
   /** A deck card's filter */
   filter?: FilterId;
-  /** Dealt from this deck card: the rest (combo, seen-combo, values) is rolled as for any post */
+  /** Dealt from this deck card: the rest is rolled as for any post */
   card?: string;
 }
 
@@ -361,13 +301,9 @@ export interface SaveData {
   version: 8;
   /** Your deck (deck.ts): the posts every night deals, shuffled */
   deck: DeckCard[];
-  /** Practice (main menu → Try an event): this location event happens on the first post */
-  practiceEvent?: string;
   seed: number;
   day: number;
   difficulty: Difficulty;
-  /** Where this run happens (bed, bathroom, bus…); missing on old saves = bed. See locations.ts */
-  location?: import('./locations').LocationId;
   /** Who you play as (characters.ts ids); missing on old saves = Freya */
   character?: string;
   /** Whose posts your feed shows (Settings); missing = the girls' */
@@ -418,8 +354,6 @@ export interface SaveData {
   /** Totals per category since the last boss — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
-  /** (old: a setting for where account upgrades come from; they're always vouchers now) */
-  upgradeMode?: 'packs' | 'vouchers';
   /** The voucher (account upgrade) on offer: rolled once a round, kept until bought. `week`: its round */
   vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked by category over the whole run (for "most seen…" effects later) */
@@ -447,19 +381,10 @@ export interface NightState {
   index: number;
   seenCount: number;
   likedCount: number;
-  comboHits: number;
   typeSeen: Partial<Record<TypeId, number>>;
-  activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
   ended: NightEnd | null;
   target: number;
-  revivesLeft: number;
-  /** Tonight's location event: which one, the post it starts on, how it went, and the gift it gave (won) */
-  locEvent?: { id: string; at: number; result?: 'won' | 'lost'; gift?: { pack?: string } };
-  /** Free packs won tonight that haven't been opened yet (they open as soon as nothing else is on screen) */
-  pendingPacks?: { id: string; packId: string }[];
-  /** Free packs won tonight (gives each one its own id) */
-  packSeq?: number;
   /** Feed indices of tonight's playable ads (older saved nights have none) */
   playableSlots?: number[];
   /** Seconds the night has been running (for the time ramp) */
@@ -477,16 +402,10 @@ export interface NightState {
   eventActions: number;
   /** Events dispatched tonight (seeds each event's dice) */
   eventSeq: number;
-  /** Combos started by event actions tonight (unique keys) */
-  comboSeq?: number;
   /** Tonight's copy of your deck (saved when the night is banked). None: the old random feed */
   deck?: DeckCard[];
   /** Clout paid right away tonight: hands that scored (#motivation, a friend), bad posts seen (a friend) (engine.ts paySeals) */
   sealBank?: number;
-  /** Tonight's streak: posts of the same category seen in a row (an ad resets it; promos and playable ads don't count) */
-  streak?: { type: TypeId; count: number };
-  /** Tonight's like streak: likes of the same category in a row (liking another category resets it) */
-  likeStreak?: { type: TypeId; count: number };
   /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
   /** The hand you're filling (hands.ts): the posts liked since the last one scored; and the hands scored so far */
@@ -543,7 +462,6 @@ export interface NightResult {
   total: number;
   postsSeen: number;
   liked: number;
-  comboHits: number;
   /** Seen hands scored tonight (incl. the ones the night's end scored) */
   hands?: HandScore[];
   bestPost: NightState['bestPost'];

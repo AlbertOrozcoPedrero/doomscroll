@@ -20,7 +20,6 @@ const WHITE = 232; // a pixel this light in every channel counts as background (
 const SPECK = 40; // a drawn patch smaller than this (in pixels) is a speck, not part of her
 const BORDER = 12; // the sticker's white border, in sheet pixels
 const PAD = BORDER + 10; // room around the chibi for the border and its shadow
-const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
 /**
  * A sticker: a thick white border around the drawing (its shape grown by BORDER, from a distance map, with a

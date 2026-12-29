@@ -1,8 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { GameLogo } from '../components/GameLogo';
-import { EventsScreen } from './EventsScreen';
-import { nightTarget } from '../game/engine';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { useEffect, useState } from 'react';
 import { preloadFromMenu } from '../components/preloads';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -30,14 +28,10 @@ interface Props {
   onNewRun: (character: string) => void;
   /** End the current run without starting a new night */
   onAbandon: () => void;
-  /** Practice a location event (a throwaway night where it happens right away) */
-  onPracticeEvent?: (id: string) => void;
-  /** Coming back from a practice night: open the Events screen on this event ('' = the first) */
-  openEvents?: string;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onPracticeEvent, openEvents }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon }: Props) {
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -48,7 +42,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   // every picture in the game, by category and girl
   const [gallery, setGallery] = useState(false);
   const [games, setGames] = useState(false);
-  const [events, setEvents] = useState(openEvents !== undefined);
   const { height: H } = useWindowDimensions();
   // a sticker is in your hand (drawn over the buttons)
   const [holding, setHolding] = useState(false);
@@ -68,7 +61,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       colors={['#1b1030', colors.bg, colors.bg]}
       style={[styles.root, { paddingTop: insets.top + (H < 740 ? 12 : 40), paddingBottom: insets.bottom + (H < 740 ? 12 : 28) }]}
     >
-      <MenuWall paused={picking || events || games || collection || gallery || settings} />
+      <MenuWall paused={picking || games || collection || gallery || settings} />
       <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
         <GameLogo size={46} layout="stacked" />
         <MenuStickers key={drawn.feed} ids={drawn.ids} onHold={setHolding} />
@@ -86,7 +79,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <StickerButton kind="dark" size="s" icon="gamepad" label="Minigames" onPress={() => setGames(true)} style={{ flex: 1 }} testID="menu-minigames" />
           <StickerButton kind="dark" size="s" icon="gear" label="Settings" onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
         </View>
-        {/* hidden for now (the screen is still here): Events (EventsScreen; a practice night comes back to it) */}
       </View>
 
       {settings && <SettingsScreen save={save} canAbandon={canContinue} onAbandon={() => setAbandonAsk(true)} onBack={() => setSettings(false)} />}
@@ -117,18 +109,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         }}
       />
 
-      {events && (
-        <EventsScreen
-          b={runBalance(save)}
-          target={nightTarget(save, save.day)}
-          initial={openEvents || undefined}
-          onBack={() => setEvents(false)}
-          onPlay={(id) => {
-            setEvents(false);
-            onPracticeEvent?.(id);
-          }}
-        />
-      )}
       {games && <MinigamesScreen b={runBalance(save)} player={save} onBack={() => setGames(false)} />}
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}

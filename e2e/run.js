@@ -1,7 +1,7 @@
 // End-to-end flows on the web build (Playwright). Cross-platform (Windows / macOS / Linux).
 // First time: npx playwright install chromium
 //   npm run e2e                 build (if the source changed) + all flows
-//   npm run e2e -- events       only flows whose file name matches
+//   npm run e2e -- shop         only flows whose file name matches
 //   E2E_REBUILD=1 npm run e2e   force a fresh web build
 //   E2E_PORT=8791 npm run e2e -- shop   another port, to run flows side by side (build first)
 // What lives here: things only a real browser shows (gestures, screen wiring, persistence across a reload,

@@ -1,7 +1,7 @@
 /** Every girl says her cash out line with her chibi: her win and jackpot ones are in the game (src/components/characterArt.generated.ts) */
 import { existsSync } from 'fs';
 import path from 'path';
-import { GIFT_GIRLS } from '../giftShop';
+import { GIFT_GIRLS } from '../girls';
 import { CHIBI } from '../../components/characterArt.generated';
 
 it('every girl in GIFT_GIRLS has her win and jackpot chibis, and their files exist', () => {

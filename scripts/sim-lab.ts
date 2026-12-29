@@ -8,18 +8,16 @@
  *        as run-<n>-<date>_<time>.json (the note can come from SIM_NOTE too: SIM_NOTE="…" npm run sim:lab)
  *        (--snapshot=file.json: use that snapshot instead of the current code's, e.g. for an old baseline)
  *
- * Experiments: bots (every bot, Normal / Bed) · matrix (difficulty × location, random + careful + planner)
- *              lift (planner with each component switched off) · sens (minigame / event win rates)
+ * Experiments: bots (every bot, Normal) · matrix (every difficulty, random + careful + planner)
+ *              lift (planner with each component switched off) · sens (minigame win rates)
  */
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { DIFFICULTIES as DIFF_DEFS, getBalance } from '../src/game/balance';
+import { DIFFICULTIES as DIFF_DEFS } from '../src/game/balance';
 import { BOTS, SMART_RULES } from '../src/game/sim/bots';
 import { COMPONENT_LABEL, DEFAULT_PARAMS } from '../src/game/sim/core';
-import { DIFFICULTIES, expBots, expLift, expMatrix, expSensitivity, LOCATION_IDS, seedsFrom } from '../src/game/sim/lab';
-import { LOCATION_MAP } from '../src/game/locations';
-import { eventsFor } from '../src/game/locationEvents';
+import { DIFFICULTIES, expBots, expLift, expMatrix, expSensitivity, seedsFrom } from '../src/game/sim/lab';
 import { totalNights } from '../src/game/run';
 import { balanceSnapshot, catalog } from '../src/game/sim/snapshot';
 import { describeChoice } from '../src/game/shop';
@@ -41,7 +39,7 @@ const run = (name: string) => {
   if (name === 'bots') save('bots', expBots(seeds));
   if (name === 'matrix') save('matrix', expMatrix(seedsFrom(5000, N), ['random', 'careful', 'planner']));
   if (name === 'lift') save('lift', expLift(seedsFrom(9000, N), 'planner'));
-  if (name === 'sens') save('sens', expSensitivity(seedsFrom(13000, N), 'planner', LOCATION_IDS.filter((l) => eventsFor(l).length)));
+  if (name === 'sens') save('sens', expSensitivity(seedsFrom(13000, N), 'planner'));
 };
 if (exp) (exp === 'all' ? ['bots', 'matrix', 'lift', 'sens'] : exp.split(',')).forEach(run);
 
@@ -82,9 +80,6 @@ if (arg('merge')) {
     seeds: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v?.seeds ?? 0])),
     labels: {
       difficulties: Object.fromEntries(DIFFICULTIES.map((d) => [d, DIFF_DEFS[d].label])),
-      locations: Object.fromEntries(LOCATION_IDS.map((l) => [l, LOCATION_MAP[l].name ?? l])),
-      // (0 everywhere while events are switched off)
-      locationEvents: Object.fromEntries(LOCATION_IDS.map((l) => [l, getBalance('normal').locationEvents.chance > 0 ? eventsFor(l).length : 0])),
       bots: Object.fromEntries(BOTS.map((b) => [b.id, b.label])),
       botAbout: Object.fromEntries(BOTS.map((b) => [b.id, b.about ?? ''])),
       botRules: SMART_RULES,

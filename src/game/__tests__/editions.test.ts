@@ -10,11 +10,11 @@ import { Post } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 const ed = BASE.editions;
-/** See `next` right after a food post (so no streak), with these night overrides */
+/** See `next` right after a food post, with these night overrides */
 function see(next: Post, o: Parameters<typeof makeNight>[1] = {}) {
   const save = makeSave();
   const ctx = ctxFromSave(save);
-  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next, streak: { type: 'food', count: 1 }, ...o });
+  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next, ...o });
   return nextPost(ctx, night);
 }
 

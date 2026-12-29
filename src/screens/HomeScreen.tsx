@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { totalNights } from '../game/run';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { nightTarget } from '../game/engine';
 import { offerCost, packCost, PACK_MAP, refreshesLeft, rerollCost } from '../game/shop';
 import { SaveData } from '../game/types';
@@ -19,7 +19,6 @@ import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
 import { packUse, ShopPack } from '../components/ShopPack';
 import { PackReveal } from '../components/PackModal';
-import { GiftShop } from '../components/GiftShop';
 import { FriendShop, StageTabs } from '../components/FriendShop';
 import { shopStage } from '../game/friendShop';
 import { moveFriend } from '../game/friends';
@@ -49,9 +48,7 @@ export function HomeScreen({ save, onStart }: Props) {
   // a tile you tapped: its details in a popover pointing at it
   const [detail, setDetail] = useState<{ kind: 'offer' | 'pack'; id: string; anchor: Anchor | null } | null>(null);
   const shop = save.shop;
-  const giftOn = runBalance(save).gift.on;
-  // (a save left in the gift chat, now switched off, is back at Friends)
-  const stage = shopStage(save) === 'gift' && !giftOn ? 'friends' : shopStage(save);
+  const stage = shopStage(save);
 
   // a pack you just opened: its opening plays first, then its cards come in where the grid was
   const [opening, setOpening] = useState<string | null>(null);
@@ -127,17 +124,7 @@ export function HomeScreen({ save, onStart }: Props) {
         onBuyVoucher={(id) => run().buyVoucher(id)}
         onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
         onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
-        onNext={() => (giftOn ? run().setShopStage('gift') : onStart())}
-      />
-    );
-  }
-  // stage 2, Gift: one of the girls brings wrapped boxes
-  if (shop && !pack && stage === 'gift') {
-    return (
-      <GiftShop
-        save={save}
-        onOpen={(id) => run().openGift(id)} onReply={(k) => run().giftReply(k)} onLike={() => run().giftLike()}
-        onNight={onStart}
+        onNext={onStart}
       />
     );
   }

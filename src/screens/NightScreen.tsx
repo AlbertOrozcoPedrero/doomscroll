@@ -1,21 +1,14 @@
 import { FONT } from '../components/AnimeText';
 import { ConfirmModal } from '../components/ConfirmModal';
-import { IconText } from '../components/Icons';
-import { RichText } from '../components/Chips';
-import { isPagerScrollLocked } from '../components/scrollLock';
 import { NightOptions } from '../components/NightOptions';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ads } from '../ads/AdService';
-import { weatherFor } from '../components/BedroomScene';
-import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { roomOf } from '../components/scenes/RoomScene';
-import { BOSS_MAP, bossText } from '../game/bosses';
 import { characterOf } from '../game/characters';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
@@ -34,18 +27,14 @@ import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
 import { barSpot, FxEvent, PAID_MS, playFx, useFx, rectOf, useStagePlace } from '../state/fx';
 import { useFriendPulse } from '../state/friendPulse';
-import { Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
-import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
-import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, projectedTotal, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
-import { locationOf } from '../game/locations';
 import type { SkImage } from '@shopify/react-native-skia';
 import { RevealLayer, RevealMode, revealFor, snapshot } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
@@ -68,12 +57,12 @@ interface Props {
   onFinish: (result: NightResult) => void;
   /** Leave to the main menu (tonight restarts on Continue) */
   onExit: () => void;
-  /** Practice nights (main menu → Events): play the same event again / go back to the Events screen */
-  onPracticeAgain?: () => void;
-  onBackToEvents?: () => void;
   /** tests: drive a pre-seeded night store */
   store?: NightStore;
 }
+
+/** Said when you fall asleep */
+const ASLEEP_QUIPS = ['You drifted off mid-scroll. The phone landed on your face. Worth it.', 'Out like a light. The algorithm will miss you.', 'Sleep won. For now.'];
 
 /** a swipe this long opens or closes your enlarged bar */
 const BAR_SWIPE = 40;
@@ -128,35 +117,9 @@ const HAPTIC: Record<HapticKind, () => Promise<void>> = {
 /**
  * The night: renders from the night store and calls its actions. All rules live in the store
  * and the engine; this file only owns layout, the swipe pager (native-driven animation) and side
- * effects (ads, haptics, floating rewards).
+ * effects (haptics, floating rewards).
  */
-/** "Hold on, it's a game": shown while a fast swipe landed on a game post and swiping is locked. */
-function SwipeLockHint({ store, top }: { store: NightStore; top: number }) {
-  const lock = useStore(store, (s) => s.swipeLock);
-  const fill = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!lock) return;
-    fill.setValue(Math.max(0, 1 - (lock.until - Date.now()) / lock.ms));
-    Animated.timing(fill, { toValue: 1, duration: Math.max(0, lock.until - Date.now()), easing: Easing.linear, useNativeDriver: false }).start();
-  }, [lock, fill]);
-  if (!lock) return null;
-  return (
-    <View style={[lockStyles.pill, { top }]} pointerEvents="none" testID="swipe-lock">
-      <IconText style={lockStyles.text}>🎮 A game! Take a look</IconText>
-      <View style={lockStyles.track}>
-        <Animated.View style={[lockStyles.bar, { width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-      </View>
-    </View>
-  );
-}
-const lockStyles = StyleSheet.create({
-  pill: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(16,14,28,0.92)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  text: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
-  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
-  bar: { height: 4, borderRadius: 2, backgroundColor: '#ffd23f' },
-});
-
-export function NightScreen({ save, intro = true, here = true, onFinish, onExit, onPracticeAgain, onBackToEvents, store: injected }: Props) {
+export function NightScreen({ save, intro = true, here = true, onFinish, onExit, store: injected }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
 
@@ -195,7 +158,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     else haptic(HAPTIC[e.kind]);
   };
 
-  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }, intro ? undefined : { phase: 'playing' }));
+  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), editSave: (fn) => run().apply(fn) }, intro ? undefined : { phase: 'playing' }));
   const A = store.getState; // actions always see the latest state
   const night = useStore(store, (s) => s.night);
   // everything tonight can show was decided when it started: load its pictures now (cached ones cost nothing)
@@ -204,7 +167,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   }, [night.seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = useStore(store, (s) => s.ctx);
   const phase = useStore(store, (s) => s.phase);
-  const prompt = useStore(store, (s) => s.prompt);
   const overlay = useStore(store, (s) => s.overlay);
   const lookDir = useStore(store, (s) => s.lookDir);
   const [menuFromLook, setMenuFromLook] = useState<'left' | 'right' | null>(null);
@@ -216,14 +178,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   }, [save, A]);
 
   const [quip] = useState(() => Math.random());
-  // tonight's weather outside the window (seeded, so it's the same if the night restarts)
-  const weather = useMemo(() => {
-    // web testing: ?weather=rainy forces it
-    const forced = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('weather') : null;
-    return forced === 'clear' || forced === 'cloudy' || forced === 'rainy' || forced === 'stormy' ? forced : weatherFor(rngFor(night.seed, 'weather')());
-  }, [night.seed]);
-  const halfOpen = useRef(new Animated.Value(0.3)).current;
-
   // ---- swipe pager (up = next post) ----
   // One continuous scroll offset (= −index·H + drag). Every *slot* (index) sits at its own fixed
   // position (index·H) for its whole life, so nothing is swapped or reset after a swipe — even when
@@ -271,7 +225,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // a hand scoring holds the feed still (no swiping on, no looking away) until its moment has landed
   const scoring = useRef(false);
   // (nor while an object flies to be used on this post)
-  const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !useFx.getState().using && !isPagerScrollLocked();
+  const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !useFx.getState().using;
 
   // ---- your bar enlarged: a swipe down on the post opens it, a swipe up closes it (the feed stays) ----
   const [barOpen, setBarOpen] = useState(false);
@@ -487,36 +441,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     A().begin();
   }, [here]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- location events (boss nights) ----
-  const event = useStore(store, (s) => s.event);
-  const eventToast = useStore(store, (s) => s.eventToast);
-  const lastEvent = useStore(store, (s) => s.lastEvent);
-  useEffect(() => {
-    if (!event) return;
-    const id = setInterval(() => A().eventCheck(), 100);
-    return () => clearInterval(id);
-  }, [event?.id, A]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Practice (main menu → Events): the event starts right after the first post shows, no matter what
-  const practice = save.practiceEvent;
-  // practice: when it's over, an overlay offers Play again / Back to events / Main menu (real runs just go on)
-  const practiceDone = !!practice && !!night.locEvent?.result;
-  const lastToast = useRef(eventToast);
-  if (eventToast) lastToast.current = eventToast;
-  useEffect(() => {
-    if (!practice || phase !== 'playing') return;
-    const t = setTimeout(() => A().forceEvent(practice), 700);
-    return () => clearTimeout(t);
-  }, [practice, phase, A]);
-  useEffect(() => {
-    if (!eventToast) return;
-    const id = setTimeout(() => A().clearEventToast(), 2800);
-    return () => clearTimeout(id);
-  }, [eventToast, A]);
-
   // ---- playable ads ----
   const prize = useStore(store, (s) => s.prize);
-  // a free pack right after a sheet closed: iOS can't present a modal while another is
-  // dismissing, so the pack opens a moment later (one pack after another stays on screen: no wait)
   const [shownPrize, setShownPrize] = useState<typeof prize>(null);
   useEffect(() => {
     if (!prize) return setShownPrize(null);
@@ -534,12 +460,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       A().endGame(won);
       setGameHidden(false);
     }, Platform.OS === 'ios' ? 450 : 0);
-  };
-
-  // ---- stay awake (rewarded ad) when the night ends below the target ----
-  const watchToStayAwake = async () => {
-    const ok = await ads.showRewarded('stay_awake');
-    A().stayAwake(ok);
   };
 
   // Options → "Main menu": open the confirm only once the options sheet has really closed
@@ -561,7 +481,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   }, [liked, night.index, night.ended, phase, overlay, handQ.length, goNext]);
 
   const current = night.posts[night.index];
-  // what's on tonight (boss, gifts…): either side of your hand
+  // what's on tonight (boss, buffs…): either side of your hand
   const activeTile = useMemo(() => <ActiveTile night={night} width={W} places={ctx.b.hand.size} />, [night, W, ctx]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
@@ -701,7 +621,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
   topRef.current = topOffset + (barIsOpen ? barExtra : 0);
-  const total = projectedTotal(ctx, night);
   // new hands (a night store handed in with hands already scored doesn't replay them)
   useEffect(() => {
     const all = night.hands ?? [];
@@ -801,7 +720,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     else if (!handsPending) setOutroGo(true);
   }, [sleeping, handsPending]);
   // the bedroom animation keeps its outro pose while the end card is up
-  const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'prompt' || phase === 'beaten' ? 'playing' : phase;
+  const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'beaten' ? 'playing' : phase;
 
   // ---- an object used on the post on screen: its old look goes away over its new one, as in the object packs
   // (RevealLayer: a category burns, a filter wipes on, a rarity draws its frame; a hashtag pops on by itself, in
@@ -869,11 +788,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       </Animated.View>
     );
 
-  // Falling asleep / the phone dying happens where you are (with that place's lines); going to sleep on
-  // purpose means you went home to bed: the outro shows the bed and has its own lines.
-  const place = locationOf(save);
-  const quips = place.quips.asleep;
-  const stageLocation = place.id;
   // Main menu pressed while looking around: the phone stays down behind the "Leave tonight?" confirm
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 
@@ -881,7 +795,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     // (a finger held anywhere on the screen slows the scoring moment down; the touch still goes where it was going)
     <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={() => holdScoring(true)} onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)} onTouchCancel={() => holdScoring(false)} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} room={roomOf(characterOf(save).id)} who={characterOf(save).who} feed={current && postArt(current)} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? { ...BOSS_MAP[night.boss], description: bossText(night.boss, night.banned) } : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
+      <BedroomStage width={W} height={H} phase={stagePhase} room={roomOf(characterOf(save).id)} who={characterOf(save).who} feed={current && postArt(current)} peek={lookPeek} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -981,36 +895,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         onNext={() => setHandQ((q) => q.slice(1))}
       />
       {wellDone && <WellDone id={characterOf(save).id} go={wellDone === 'go'} />}
-      {/* practice night: say so (and which event is coming) until it starts */}
-      {practice && !event && !night.locEvent?.result && phase === 'playing' && overlay !== 'look' && (
-        <View pointerEvents="none" style={[styles.practicePill, { top: topOffset + 6 }]} testID="practice-pill">
-          <Text style={styles.practiceText}>PRACTICE · {LOCATION_EVENT_MAP[practice]?.name ?? practice} · starting…</Text>
-        </View>
-      )}
-      {/* location event: the warning while you're on the phone, and how it went */}
-      {event && overlay !== 'look' && phase === 'playing' && LOCATION_EVENT_MAP[event.id] && <EventCue key={event.id} def={LOCATION_EVENT_MAP[event.id]} event={event} top={topOffset + 6} />}
-      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} event={event && LOCATION_EVENT_MAP[event.id] ? { def: LOCATION_EVENT_MAP[event.id], state: event, onTap: () => A().eventTap(), onLift: () => A().eventLift() } : null} onBack={() => A().close()} onMainMenu={() => {
+      {overlay === 'look' && <LookAround side={lookDir} width={W} height={H} onBack={() => A().close()} onMainMenu={() => {
         setMenuFromLook(lookDir);
         A().close();
         A().open('exitAsk');
       }} />}
       {/* scrolled fast onto a game: it holds for a moment, with a bar that fills */}
-      <SwipeLockHint store={store} top={topOffset + 6} />
-      {/* how the event went: over everything (when looking around, under the place's card) */}
-      {eventToast && !practiceDone && <EventToastView key={`${eventToast.won}${eventToast.text}`} toast={eventToast} top={overlay === 'look' ? insets.top + 200 : topOffset + 6} />}
-      {/* practice only: once the event is over, play it again, go back to the Events screen or to the main menu */}
-      {practiceDone && (
-        <PracticeDone
-          won={night.locEvent?.result === 'won'}
-          name={LOCATION_EVENT_MAP[practice!]?.name ?? ''}
-          toast={eventToast ?? lastToast.current}
-          menuSide={lookDir === 'left' ? 'right' : 'left'}
-          onAgain={() => onPracticeAgain?.()}
-          onEvents={() => onBackToEvents?.()}
-          onMenu={onExit}
-        />
-      )}
-
       <FeedSheet visible={overlay === 'feed'} onClose={() => A().close()} deck={night.deck ?? save.deck} save={save} seen={dealtThisPass(night)} testID="night-feed" />
       <NightOptions
         visible={overlay === 'options'}
@@ -1055,38 +945,17 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         onDone={onGameDone}
       />
       <PackModal
-        open={shownPrize ? { ...shownPrize, pack: shownPrize.queued ? { ...shownPrize.pack, name: `${shownPrize.pack.name} · ${shownPrize.queued} more after this` } : shownPrize.pack } : null}
+        open={shownPrize}
         save={save}
         onPick={(c) => A().pickPrize(c.key)}
         onDone={() => A().closePrize()}
       />
 
 
-
-
-      {phase === 'prompt' && prompt && (
-        <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
-          <Eyelids width={W} height={H} openness={halfOpen} />
-          <View style={styles.promptBox}>
-            <IconText style={styles.promptEmoji}>😪</IconText>
-            <Text style={styles.promptTitle}>You’re dozing off…</Text>
-            <RichText center color="#ddd" size={15} text={`The target is 🧠 ${night.target} and you have 🧠 ${total}. Miss it and the run is over.`} />
-            <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
-              <IconText style={styles.watchText}>
-                📺 Watch an ad · stay awake (−{ctx.b.monetization.reviveSleep}% sleep)
-              </IconText>
-            </Pressable>
-            <Pressable onPress={() => A().giveUp()} testID="give-up">
-              <Text style={styles.giveUp}>Let me sleep</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-
       {phase === 'end' && night.ended && !runOver && (
         <View style={styles.endOverlay} testID="night-end">
           <Text style={styles.endTitle}>You fell asleep</Text>
-          <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
+          <Text style={styles.endQuip}>{ASLEEP_QUIPS[Math.floor(quip * ASLEEP_QUIPS.length)]}</Text>
           {/* on: full width at the bottom, in the "go on" gradient, where every screen's next step is */}
           <GradientButton onPress={() => onFinish(A().finish())} style={[styles.wakeBtn, { bottom: insets.bottom + 12 }]} testID="wake-button" label="Wake up">
             <Text style={styles.wakeText}>Wake up</Text>
@@ -1102,8 +971,6 @@ const styles = StyleSheet.create({
   hand: { alignItems: 'center' },
   // (over the hand's own line)
   handSides: { position: 'absolute', left: 0, right: 0, top: 0 },
-  practicePill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111', borderRadius: 12, borderWidth: 1.5, borderColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 5 },
-  practiceText: { color: colors.dopamine, fontFamily: FONT.black, fontSize: 12, letterSpacing: 1 },
   /** a post on its way into the save button, or out of it: a card */
   // (big: it's seen as small as the post is by then)
   flying: { borderRadius: 46, overflow: 'hidden', boxShadow: '30px 60px 60px 12px rgba(0,0,0,0.55)' },
@@ -1113,10 +980,4 @@ const styles = StyleSheet.create({
   endQuip: { color: '#ddd', fontSize: 16, textAlign: 'center', marginTop: 16, lineHeight: 22 },
   wakeBtn: { position: 'absolute', left: 20, right: 20 },
   wakeText: { color: '#fff', fontFamily: FONT.black, fontSize: 18 },
-  promptBox: { position: 'absolute', left: 24, right: 24, top: '30%', alignItems: 'center', gap: 10 },
-  promptEmoji: { fontSize: 64 },
-  promptTitle: { color: '#fff', fontSize: 26, fontFamily: FONT.black },
-  watchBtn: { marginTop: 10, backgroundColor: colors.dopamine, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26 },
-  watchText: { color: '#1a1a1a', fontFamily: FONT.black, fontSize: 15 },
-  giveUp: { color: 'rgba(255,255,255,0.7)', paddingVertical: 10, textDecorationLine: 'underline' },
 });

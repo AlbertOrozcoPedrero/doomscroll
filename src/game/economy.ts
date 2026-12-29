@@ -1,8 +1,5 @@
+import { runBalance } from './runBalance';
 import { Balance, BASE as BASE_BALANCE, roundPrice } from './balance';
-
-/** Clout (the shop's money) in texts: drawn as its icon by IconText / RichText */
-export const CLOUT = '👑';
-import { DEFAULT_LOCATION, runBalance } from './locations';
 import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { newPlayerSeed, rngFor } from './rng';
@@ -96,7 +93,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     version: 8,
     deck: pinDeckArt(startingDeck(seed), seed),
     seed,
-    location: DEFAULT_LOCATION,
     day: 1,
     difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
@@ -111,7 +107,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
       nights: 0,
       postsSeen: 0,
       likes: 0,
-      combos: 0,
       fellAsleep: 0,
       bestNight: 0,
     },
@@ -147,5 +142,5 @@ export function startAs(save: SaveData, character: string | undefined): SaveData
  */
 export function newRun(save: SaveData): SaveData {
   const s = { ...newSave(), difficulty: save.difficulty === 'test' ? 'test' : 'normal' } as SaveData;
-  return { ...startAs(s, save.character), ...(save.feed ? { feed: save.feed } : {}), upgradeMode: save.upgradeMode, meta: save.meta, firstNightDone: true };
+  return { ...startAs(s, save.character), ...(save.feed ? { feed: save.feed } : {}), meta: save.meta, firstNightDone: true };
 }

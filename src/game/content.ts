@@ -276,4 +276,3 @@ function buildChannels(): Channel[] {
 export const CHANNELS = buildChannels();
 export const channelsOfType = (type: TypeId) => CHANNELS.filter((c) => c.type === type);
 
-// End-of-night lines live with each location now (locations.ts: quips).

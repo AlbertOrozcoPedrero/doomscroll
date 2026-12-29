@@ -14,11 +14,10 @@ import { CHARACTER_MAP, characterOf } from '../game/characters';
 import { friendBase } from '../game/friends';
 import { packKind } from '../game/objectPack';
 import { bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
-import type { BossId, SaveData } from '../game/types';
-import type { TimeOfDay } from './BedroomScene';
+import type { SaveData } from '../game/types';
 import { CHIBI, ChibiMood, FACES, PORTRAITS, TILES } from './characterArt.generated';
 import { FRIEND_ART, OBJECT_ART } from './friendArt.generated';
-import { BOSS_ART, MORNING_ART, PACK_ART, ROOM_ART, VOUCHER_ART } from './gameArt.generated';
+import { BOSS_ART, PACK_ART, ROOM_ART, VOUCHER_ART } from './gameArt.generated';
 import { preloadNextNight, preloadPics } from './Pic';
 import { Hand, HANDS } from './PickupPanels';
 import { randomPic } from './randomPic';
@@ -29,10 +28,10 @@ type Pics = (number | undefined)[];
 const stickers = (id: string, moods: ChibiMood[]): Pics => moods.map((m) => CHIBI[id]?.[m]);
 const itemPic = (id: string) => FRIEND_ART[friendBase(id)]?.on ?? OBJECT_ART[id];
 
-/** Picking up the phone (BedroomStage): the room, the hands, and the boss it comes up on */
-export function stagePics({ room, who, time = 'night', boss }: { room: string | null; who: Hand; time?: TimeOfDay; boss?: BossId }): Pics {
+/** Picking up the phone (BedroomStage): the room and the hands */
+export function stagePics({ room, who }: { room: string; who: Hand }): Pics {
   const h = HANDS[who];
-  return [room ? (time === 'morning' ? MORNING_ART[room] : undefined) ?? ROOM_ART[room] : undefined, h.grab, h.turn, h.hold, boss && BOSS_ART[boss]];
+  return [ROOM_ART[room], h.grab, h.turn, h.hold];
 }
 
 /** What the shop shows: what's on offer, what you have, the round's boss */

@@ -10,7 +10,7 @@
  *
  * Pure and deterministic: same seed + policy + params → same result.
  */
-import { LocationId, runBalance } from '../locations';
+import { runBalance } from '../runBalance';
 import { Difficulty } from '../balance';
 import { upgradeCost } from '../economy';
 import { friendsNow,
@@ -22,7 +22,6 @@ import { friendsNow,
   handFacts,
   applyResult,
   nextPost,
-  resolveLocationEvent,
   startNight,
   tick,
 } from '../engine';
@@ -39,7 +38,6 @@ import {
   Choice,
   closePack,
   ensureShop,
-  giftPack,
   offerCost,
   PACK_MAP,
   packCost,
@@ -52,7 +50,6 @@ import {
 } from '../shop';
 import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriendSet, newSetCost, objectCost, sellFriendAt } from '../friendShop';
 import { friendIn, friendSellValue } from '../friends';
-import { giftCost, openGift, openGiftWhy } from '../giftShop';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
 import { applyObject, applyObjectWhy, likeCurrent, mustStay, paySeals } from '../engine';
 import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
@@ -70,7 +67,6 @@ export const COMPONENTS = [
   'likes',
   'friends',
   'objects',
-  'gift',
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
@@ -83,19 +79,16 @@ export const COMPONENT_LABEL: Record<Component, string> = {
   likes: 'Likes',
   friends: 'Friends',
   objects: "Objects & object packs (Amazin' offer)",
-  gift: 'Gift boxes',
 };
 
 export interface SimParams {
   difficulty: Difficulty;
-  location: LocationId;
   /** Who plays (abilities.ts); missing: nobody, no ability */
   character?: string;
   /** Seconds a player spends per post (matters where sleepiness grows with time) */
   secondsPerPost: number;
-  /** Chance to win a playable ad / a location event */
+  /** Chance to win a playable ad */
   minigameWin: number;
-  eventWin: number;
   /** Components the bot never uses */
   off: Component[];
   /** The run starts with these: friends, and posts with a layer (what one thing is worth, whoever buys it) */
@@ -108,7 +101,7 @@ export interface SimParams {
 
 /** The old shop grid (boosts, their packs, its refresh): its code is there, but players can't open it */
 export const OLD_SHOP: Component[] = ['boosts', 'packs', 'refresh'];
-export const DEFAULT_PARAMS: SimParams = { difficulty: 'normal', location: 'bed', secondsPerPost: 3, minigameWin: 0.6, eventWin: 0.7, off: OLD_SHOP };
+export const DEFAULT_PARAMS: SimParams = { difficulty: 'normal', secondsPerPost: 3, minigameWin: 0.6, off: OLD_SHOP };
 
 // ---------- decisions (same shape as future telemetry) ----------
 export type DecisionType =
@@ -118,7 +111,6 @@ export type DecisionType =
   | 'shop.refresh'
   | 'pack.pick'
   | 'prize.pick'
-  | 'gift.pick'
   | 'night.skip'
   | 'night.play'
   | 'minigame'
@@ -126,7 +118,6 @@ export type DecisionType =
   | 'shop.sell'
   | 'shop.object'
   | 'shop.objectPack'
-  | 'shop.gift'
   | 'shop.newSet'
   | 'object.use'
   | 'objectPack.use'
@@ -147,8 +138,8 @@ export interface Decision {
 /** A buyable thing in the morning */
 export interface ShopOption {
   id: string;
-  type: 'offer' | 'pack' | 'voucher' | 'refresh' | 'friend' | 'object' | 'objectPack' | 'gift' | 'newSet';
-  /** offer / card kind (category, phone), pack kind, or friend / object / objectPack / gift / newSet */
+  type: 'offer' | 'pack' | 'voucher' | 'refresh' | 'friend' | 'object' | 'objectPack' | 'newSet';
+  /** offer / card kind (category, phone), pack kind, or friend / object / objectPack / newSet */
   kind: string;
   key: string;
   cost: number;
@@ -214,7 +205,6 @@ export interface NightRecord {
   reason: string;
   posts: number;
   liked: number;
-  combos: number;
   /** Hands scored, and the 🧠 they added */
   hands?: number;
   handBrains?: number;
@@ -317,8 +307,6 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
     for (const o of s.shop.objects ?? []) if (!buyObjectWhy(s, o.id)) out.push({ id: o.id, type: 'object', kind: 'object', key: o.object, cost: objectCost(s, o.object) });
     for (const o of s.shop.objectPacks ?? []) if (!buyObjectPackWhy(s, o.id)) out.push({ id: o.id, type: 'objectPack', kind: 'objectPack', key: `${packKind(o)}.${o.size}`, cost: objectPackCost(s, o.size, o.kind) });
   }
-  if (!off.has('gift'))
-    for (const g of s.shop.gift?.boxes ?? []) if (!openGiftWhy(s, g.id)) out.push({ id: g.id, type: 'gift', kind: 'gift', key: g.friend, cost: giftCost(s) });
   if ((!off.has('friends') || !off.has('objects')) && newSetCost(s) <= s.clout) out.push({ id: 'newSet', type: 'newSet', kind: 'newSet', key: 'newSet', cost: newSetCost(s) });
   return out;
 }
@@ -346,18 +334,6 @@ function takeCards(ctx: Ctx, n: NightState, save: SaveData, choices: Choice[], p
   return { night: n, save };
 }
 
-function openGifts(ctx: Ctx, n: NightState, save: SaveData, policy: Policy, env: Env, log?: Decision[]): NightOut {
-  let guard = 0;
-  while (n.pendingPacks?.length && guard++ < 20) {
-    const [first, ...rest] = n.pendingPacks;
-    n = { ...n, pendingPacks: rest };
-    const open = giftPack(save, first.packId, first.id);
-    if (!open) continue;
-    ({ night: n, save } = takeCards(ctx, n, save, open.choices, open.picksLeft, policy, env, 'gift.pick', log));
-  }
-  return { night: n, save };
-}
-
 /**
  * Plays one night. `log` collects decisions (left out in rollouts).
  * Returns the ended night and the save (upgrades taken mid-night land in it right away).
@@ -370,11 +346,6 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
   env = { ...env, inNight: true };
   const st: NightPlay = { hands: 0, handBrains: 0, kinds: {}, endLostBrains: 0, rush: 0, biggest: 0, skipped: 0, putBack: 0, handsLeft: 0, objectsUsed: 0, friends: ctx.friends.length, layers: {} };
   while (!n.ended && guard++ < 800) {
-    // the location event starts on its post
-    const ev = n.locEvent;
-    if (ev && !ev.result && n.index >= ev.at) n = resolveLocationEvent(ctx, n, env.rng() < env.p.eventWin);
-    ({ night: n, save } = openGifts(ctx, n, save, policy, env, log));
-    if (n.ended) break;
     // a playable ad
     if (canPlay(n) && !off.has('minigames') && (policy.play?.(ctx, n, env) ?? true)) {
       const post = n.posts[n.index];
@@ -402,8 +373,6 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     }
     if (n.ended) break;
     n = policy.onPost(ctx, n, env, save);
-    ({ night: n, save } = openGifts(ctx, n, save, policy, env, log));
-    if (n.ended) break;
     n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
     // no skips left: it has to like it
@@ -455,7 +424,6 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
     else if (o.type === 'refresh') s = reroll(s);
     else if (o.type === 'friend') s = buyFriend(s, o.id);
     else if (o.type === 'object') s = buyObject(s, o.id);
-    else if (o.type === 'gift') s = openGift(s, o.id);
     else if (o.type === 'newSet') s = newFriendSet(s);
     else if (o.type === 'objectPack') {
       s = buyObjectPack(s, o.id);
@@ -507,7 +475,7 @@ function giveStart(save: SaveData, g: NonNullable<SimParams['give']>): SaveData 
 export function simulateRun(seed: number, policy: Policy, params: Partial<SimParams> = {}): RunRecord {
   const p: SimParams = { ...DEFAULT_PARAMS, ...params };
   const env: Env = { p, rng: rngFor('sim', seed, policy.id), off: new Set(p.off), nightsLeft: 0, memo: new Map() };
-  let save: SaveData = startAs({ ...newSave(seed), difficulty: p.difficulty, location: p.location, firstNightDone: true }, p.character);
+  let save: SaveData = startAs({ ...newSave(seed), difficulty: p.difficulty, firstNightDone: true }, p.character);
   if (p.give) save = giveStart(save, p.give);
   const total = Math.min(p.maxNights ?? Infinity, totalNights(save));
   const nights: NightRecord[] = [];
@@ -524,7 +492,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       const r = skipRewardFor(save);
       save = skipNight(save);
       decisions.push({ t: 'night.skip', day, key: r.kind });
-      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, combos: 0, bank: save.clout, levels: levelsOf(save) });
+      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, bank: save.clout, levels: levelsOf(save) });
       continue;
     }
     const played = playNight(save, policy, env, decisions);
@@ -542,7 +510,6 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       reason: r.reason,
       posts: r.postsSeen,
       liked: r.liked,
-      combos: r.comboHits,
       hands: (r.hands ?? []).length,
       handBrains: (r.hands ?? []).reduce((a, h) => a + h.extra, 0),
       bank: save.clout,

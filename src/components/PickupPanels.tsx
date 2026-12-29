@@ -190,11 +190,11 @@ export function Glow({ id, x, y, w, h = w, stops }: { id: string; x: number; y: 
 const SCREEN_LIGHT: [number, string, number][] = [[0, '#ffd08a', 1], [0.38, '#ff5fa2', 0.67], [0.65, '#a855f7', 0.33], [1, '#a855f7', 0]];
 
 /** The phone face down on the table: it buzzes, its light leaking out from under it */
-function RestingPhone({ t, x, y, w, flat }: { t: Num; x: number; y: number; w: number; flat: boolean }) {
+function RestingPhone({ t, x, y, w }: { t: Num; x: number; y: number; w: number }) {
   const h = w * 1.9;
   const buzz: [number, number][] = Array.from({ length: 12 }, (_, i) => [(i * T1) / 12, i % 2 ? 1.5 : -1.5]);
   return (
-    <Animated.View style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: track(t, [[T1 + 60, 1], [T1 + 140, 0]]), transform: [{ translateX: track(t, [...buzz, [T1, 0]]) }, { scaleY: flat ? 0.5 : 1 }, { rotate: '-24deg' }] }}>
+    <Animated.View style={{ position: 'absolute', left: x - w / 2, top: y - h / 2, width: w, height: h, opacity: track(t, [[T1 + 60, 1], [T1 + 140, 0]]), transform: [{ translateX: track(t, [...buzz, [T1, 0]]) }, { scaleY: 0.5 }, { rotate: '-24deg' }] }}>
       <Animated.View style={{ opacity: track(t, [[0, 0], [T1 * 0.3, 1], [T1 * 0.6, 0.4], [T1, 1]]) }}>
         <Glow id="pickup-leak" x={w / 2} y={h / 2} w={w * 3.4} h={h * 2.4} stops={[[0, '#ff5fa2', 1], [0.45, '#ff5fa2', 0.75], [0.7, '#a855f7', 0.35], [1, '#a855f7', 0]]} />
       </Animated.View>
@@ -215,8 +215,8 @@ interface Props {
   W: number;
   H: number;
   who: Hand;
-  /** Where the phone lies, on the screen, how wide, and whether it lies flat on a table seen from the side */
-  rest: { x: number; y: number; w: number; flat: boolean };
+  /** Where the phone lies, on the screen (flat on a table seen from the side), and how wide */
+  rest: { x: number; y: number; w: number };
   /** Draws the place, still: it's the panels' background too */
   scene: () => ReactNode;
 }

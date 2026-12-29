@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import { CHARACTER_MAP } from '../game/characters';
 import { TYPE_MAP } from '../game/content';
-import { GiftGirl } from '../game/giftShop';
+import { GiftGirl } from '../game/girls';
 import { TypeId } from '../game/types';
 import { CHIBI, ChibiMood, FACES, PORTRAITS, TILES } from './characterArt.generated';
 import { Face, GIRL_CUT } from './GirlFace';

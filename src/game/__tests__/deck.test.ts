@@ -2,7 +2,7 @@
  * The deck (deck.ts): a fixed set of posts, shuffled every night, looped when the night outlasts it.
  */
 import { BASE } from '../balance';
-import { deckBySuit, deckCardAt, deckOrder, deckPosition, deckRarities, dealtThisPass, startingDeck, SUITS } from '../deck';
+import { deckBySuit, deckCardAt, deckOrder, deckPosition, dealtThisPass, startingDeck, SUITS } from '../deck';
 import { applyResult, ctxFromSave, finishNight, startNight, upcomingPosts } from '../engine';
 import { newSave } from '../economy';
 import { migrateSave, SAVE_VERSION } from '../storage';
@@ -90,28 +90,6 @@ describe('dealing a night', () => {
     }
   });
 
-  it('combos are off (Seen hands took their place): no post carries one', () => {
-    const save = makeSave();
-    const ctx = ctxFromSave(save);
-    expect(ctx.b.combo.chance).toBe(0);
-    expect(upcomingPosts(ctx, startNight(save, 4321, ctx), 200).some((p) => p.combo)).toBe(false);
-  });
-
-  it('switched back on, combos are rolled when shown (not part of the card) and always target the post\'s own category', () => {
-    const save = makeSave();
-    const base = ctxFromSave(save);
-    const ctx = { ...base, b: { ...base.b, combo: { ...base.b.combo, chance: 0.3 } } };
-    const night = startNight(save, 4321, ctx);
-    const feed = upcomingPosts(ctx, night, 200).filter((p) => p.card);
-    const withCombo = feed.filter((p) => p.combo);
-    expect(withCombo.length).toBeGreaterThan(0);
-    for (const p of withCombo) expect(p.combo!.match).toEqual({ kind: 'type', id: p.type });
-    // the same card shows up with and without a combo on different passes
-    const byCard = new Map<string, boolean[]>();
-    for (const p of feed) byCard.set(p.card!, [...(byCard.get(p.card!) ?? []), !!p.combo]);
-    expect([...byCard.values()].some((v) => v.includes(true) && v.includes(false))).toBe(true);
-  });
-
   it('a night without a deck falls back to the old random feed', () => {
     const save = makeSave({ deck: [] });
     const night = startNight(save, 1);
@@ -150,7 +128,7 @@ describe('the deck view', () => {
 
   it('counts the cards of each rarity (ads not counted)', () => {
     const deck = startingDeck(9).map((c, i) => (i === 0 ? { ...c, rarity: 'viral' as const } : c));
-    expect(deckRarities(deck)).toEqual({ common: 47, rare: 0, trending: 0, viral: 1 });
+    expect(deck.filter((c) => c.type !== 'ads' && c.rarity !== 'common').map((c) => c.rarity)).toEqual(['viral']);
   });
 });
 

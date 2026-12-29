@@ -32,7 +32,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TYPE_MAP } from '../game/content';
 import { FILTERS } from '../game/deck';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { withObjectNow } from '../game/currently';
@@ -612,6 +612,5 @@ const styles = StyleSheet.create({
   postDim: { opacity: 0.4 },
   postOn: { boxShadow: '0px 0px 0px 3px #ffd23f, 0px 0px 14px 5px rgba(255,210,63,0.7)' },
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
-  postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
 
 });

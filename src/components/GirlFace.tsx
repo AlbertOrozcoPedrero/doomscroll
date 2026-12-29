@@ -1,7 +1,7 @@
-/** The gift girls' cut-outs (assets/girls, scripts/girl-cutouts.ts) and their faces cropped from them. */
+/** The girls' cut-outs (assets/girls, scripts/girl-cutouts.ts) and their faces cropped from them. */
 import { View } from 'react-native';
 import { Pic } from './Pic';
-import { GiftGirl } from '../game/giftShop';
+import { GiftGirl } from '../game/girls';
 
 /** each girl's cut-out (width / height) and where her face is on it (centre x, y and its width, in file px) */
 export const GIRL_CUT: Record<GiftGirl, { img: number; aspect: number; face: [number, number, number] }> = {

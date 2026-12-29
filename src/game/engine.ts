@@ -1,29 +1,23 @@
-import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, friendHandle, friendOf, badPays, friendPays, hasRule, grownAt, handHas, runFacts, withCopies, withRules, join } from './friends';
+import { FriendDef, friendSellValue, friendsOf, HandFacts, friendHandle, friendOf, badPays, friendPays, hasRule, grownAt, handHas, runFacts, withCopies, withRules, join } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
-import { locationHooks, locationOf, runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { bossFor, bossTier, roundOf, totalNights } from './run';
 import { bossEffect } from './bosses';
 import { Balance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
-import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { sleepMultiplier } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
-import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, postIs, SEALS, isTonightBad, tonightBad } from './deck';
-import { rollGiftPack } from './shop';
+import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, SEALS, isTonightBad, tonightBad } from './deck';
 import { ChainPost, handCats, handFull, HandId, HandScore, potAdd, scorePot, withHandLevels } from './hands';
-import { retriggerOps, runStages, ScoreOp, streakOps } from './scoring';
+import { retriggerOps, runStages, ScoreOp } from './scoring';
 import { feedPic, girlPic } from './characters';
 import { artSlot, badPic, boyCaption, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
-  ActiveCombo,
-  Combo,
-  ComboMatch,
   DeckCard,
-  NightEnd,
   NightResult,
   RunCounts,
   NightState,
@@ -47,7 +41,7 @@ export interface Ctx {
   /** Category upgrade levels (Seen / Like) */
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
-  /** The location's hooks, then tonight's boss. They also listen to events (`on`). */
+  /** Tonight's boss's hooks. They also listen to events (`on`). */
   hooks: Hooks[];
   /** Tonight's boss, if any (its effect is already in `hooks`) */
   boss: BossId | null;
@@ -75,11 +69,9 @@ export const ctxFromSave = (save: SaveData): Ctx => {
     upgrades: save.upgrades,
     catSeen: save.catSeen,
     catLike: save.catLike,
-    // the location's always-on effects (none yet) run first, then tonight's boss
-    hooks: [...locationHooks(save), ...(boss.hooks ? [boss.hooks] : [])],
+    hooks: boss.hooks ? [boss.hooks] : [],
     boss: activeBoss(save),
-    // your friends, then tonight's gifts (a friend's effect for this night only)
-    friends: [...own, ...giftFriends(save.nextNightBuffs ?? [])],
+    friends: own,
     run: runFacts(save, base),
   };
 };
@@ -93,7 +85,7 @@ export function targetFor(b: Balance, day: number): number {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Tonight's target for a save */
-export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location' | 'character'>, day: number) => targetFor(runBalance(save), day);
+export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'character'>, day: number) => targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -144,9 +136,8 @@ export function generatePost(
   const kind = weightedPick(rng, KINDS, def.kinds);
   const odds = b.rarity;
   const rRoll = rng();
+  // (it works on the hand the post scores in: hands.ts)
   const rarity: Rarity = spec?.rarity ?? (!def.positive ? 'common' : rRoll < odds.viral ? 'viral' : rRoll < odds.viral + odds.rare ? 'rare' : 'common');
-  // rarities (rare / trending / viral) work on the hand the post scores in (hands.ts)
-  const rMult = 1;
 
   // 3. Tags (0..max, configurable)
   // Ads never carry tags.
@@ -172,15 +163,10 @@ export function generatePost(
   const rolledLike = randInt(rng, def.like[0], def.like[1]);
   const baseView = spec?.view ?? rolledView;
   const baseLike = spec?.like ?? rolledLike;
-  // Rarity and difficulty are the first steps of the breakdown.
+  // Difficulty is the first step of the breakdown.
   const scaleTraced = (v: number) => {
     const steps: Step[] = [];
     let cur = v;
-    if (v > 0 && rMult !== 1) {
-      const next = Math.round(cur * rMult);
-      steps.push({ source: rarity === 'viral' ? '[icon:flame] Viral' : '[icon:sparkle] Hyped', delta: next - cur, mult: rMult });
-      cur = next;
-    }
     const dm = v > 0 ? b.rewards.positiveMult : b.rewards.negativeMult;
     if (v !== 0 && dm !== 1) {
       const next = Math.round(cur * dm);
@@ -193,31 +179,7 @@ export function generatePost(
   const sl = scaleTraced(baseLike);
   const viewReward = sv.value;
 
-
-  // 5. Combo (on the like). A like that carries a combo gives less 🧠.
-  const rollCombo = (r: () => number): Combo => {
-    let match: ComboMatch;
-    const m = r();
-    // tags are flavour only: combos always target a category. Deck redesign: always the post's own
-    // (the old pair partners left the deck). The roll stays so the rest of the post doesn't shift.
-    void m;
-    match = { kind: 'type', id: def.id };
-    const isAdd = r() < b.combo.addChance;
-    return isAdd ? { match, mult: 1, add: pick(r, b.combo.adds), window: pick(r, b.combo.windows) } : { match, mult: pick(r, b.combo.mults), window: pick(r, b.combo.windows) };
-  };
-  let combo: Combo | null = null;
-  if (def.positive && rng() < b.combo.chance) combo = rollCombo(rng);
-  if (spec && 'combo' in spec) combo = spec.combo ?? null;
-  let likeBase = baseLike;
-  let sl2 = sl;
-  if (combo && baseLike > 0) {
-    likeBase = Math.max(1, Math.round(baseLike * b.combo.likeFactor));
-    sl2 = scaleTraced(likeBase);
-  }
-  // Seen-combo: off by default; effects with seenComboChance give good posts a small chance of one.
-  const seenChance = def.positive ? sum(ctx.hooks, 'seenComboChance') : 0;
-  const sr = rngFor(feed.seed, 'seencombo', index);
-  const seenCombo = (!spec || !!spec.card) && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
+  if (def.positive) rng(); // (a spare roll, kept so existing feeds don't shift)
 
   return {
     id: `n${feed.seed}-p${index}`,
@@ -233,15 +195,12 @@ export function generatePost(
     colors: pick(rng, def.colors),
     rarity,
     viewReward,
-    likeReward: sl2.value,
+    likeReward: sl.value,
     baseView,
-    baseLike: likeBase,
+    baseLike,
     viewSteps: sv.steps,
-    likeSteps: sl2.steps,
+    likeSteps: sl.steps,
     sleepDelta: def.sleep,
-    combo,
-    seenCombo,
-    boost: 1,
     ...(spec?.card ? { card: spec.card } : {}),
     ...(spec?.seal ? { seal: spec.seal } : {}),
     ...(spec?.filter ? { filter: spec.filter } : {}),
@@ -296,51 +255,10 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     viewSteps: [],
     likeSteps: [],
     sleepDelta: 0,
-    combo: null,
-    boost: 1,
     playable: { game: game.id, play: rollPlayable(rng, pb.play, target), lose: rollPlayable(rng, pb.lose, target) },
     seen: false,
     liked: false,
   };
-}
-
-/** A reward / penalty as a roll (dopamine: a share of tonight's target, keeping its sign: + gives, − takes) */
-export function eventRoll(e: PlayableEffect, target: number): PlayableRoll {
-  if (e.kind === 'dopamine') return { kind: 'dopamine', amount: Math.sign(e.targetPct) * Math.max(1, Math.round(target * Math.abs(e.targetPct))) };
-  return { kind: e.kind, amount: e.amount };
-}
-
-/** A location event's gift when won: a free pack (by chance), or nothing. Deterministic. */
-export function locationGift(ctx: Pick<Ctx, 'b'>, seed: number, id: string): { pack?: string } {
-  const t = ctx.b.locationEvents.events[id];
-  if (!t) return {};
-  const r = rngFor(seed, 'locgift', id);
-  if (r() < t.gift.pack) return { pack: rollGiftPack(ctx.b, r) };
-  return {};
-}
-
-/** What winning an event gives, as token text: "[+12] + a free pack (25%)" */
-export function describeEventReward(b: Balance, id: string, target: number): string {
-  const t = b.locationEvents.events[id];
-  if (!t) return '';
-  const parts = t.reward.map((e) => describePlayable(eventRoll(e, target)));
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  const gift = t.gift.pack > 0 ? `a free pack (${pct(t.gift.pack)})` : '';
-  return [parts.join(', '), gift].filter(Boolean).join(' + ');
-}
-
-/** Tonight's location event ended: apply its reward + gift (won) or penalty (lost). Once. Can end the night. */
-export function resolveLocationEvent(ctx: Ctx, night: NightState, won: boolean): NightState {
-  const ev = night.locEvent;
-  if (!ev || ev.result || night.ended) return night;
-  const t = ctx.b.locationEvents.events[ev.id];
-  if (!t) return { ...night, locEvent: { ...ev, result: won ? 'won' : 'lost' } };
-  const gift = won ? locationGift(ctx, night.seed, ev.id) : {};
-  const n: NightState = { ...night, locEvent: { ...ev, result: won ? 'won' : 'lost', ...(won ? { gift } : {}) } };
-  const actions: Action[] = won
-    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target))), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
-    : [playableAction(eventRoll(t.penalty, night.target))];
-  return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { log: false }), ctx.b.hand.endAtTarget);
 }
 
 /** Can the post on screen be played (a playable ad not played yet)? */
@@ -363,10 +281,6 @@ export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): Night
   const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? 'Playable ad'}`, { log: false });
   return checkEnd(n, ctx.b.hand.endAtTarget);
 }
-
-// (tag combos are no longer created; old saved posts may still carry one)
-export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'> & Partial<Pick<Post, 'filter'>>) =>
-  match.kind === 'type' ? postIs(post, match.id) : post.tags.includes(match.id);
 
 function checkEnd(n: NightState, endAtTarget: boolean): NightState {
   // always keep the sleep bar in range
@@ -430,17 +344,13 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     // (a post's Seen pays only through its hand; a negative Seen costs right away)
     earned: night.earned + (seen.viewReward < 0 ? seen.viewReward : 0),
     seenCount: night.seenCount + 1,
-    comboHits: night.comboHits + v.hits,
     typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
-    ...(v.streak ? { streak: v.streak } : {}),
     ...(seen.sparkled?.clout ? { filterClout: (night.filterClout ?? 0) + seen.sparkled.clout } : {}),
-    activeCombos: post.seenCombo ? [...v.stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : v.stillActive,
     bestPost: trackBest(night, seen, seen.viewReward),
   };
   if (!isSponsored(post)) {
     if (post.type === 'ads') next = badPost(ctx, payBad(ctx, next), post);
     // Events (before the next post is generated, so feed changes already apply to it).
-    if (v.hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits: v.hits });
     next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 });
   }
   return withNext(ctx, checkEnd(next, ctx.b.hand.endAtTarget));
@@ -448,7 +358,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
 /**
  * What a post gives tonight, worked out as it's seen (`night`: before it counts): its Seen and Like after every
- * effect, its filter's luck, the combos that land on it.
+ * effect, and its filter's luck.
  */
 function valuePost(ctx: Ctx, night: NightState, post: Post) {
   const { b } = ctx;
@@ -457,17 +367,6 @@ function valuePost(ctx: Ctx, night: NightState, post: Post) {
   const edited = !isSponsored(post) && isInteractive(post);
   const filt = edited ? post.filter : undefined;
   const fdef = filt ? FILTERS[filt] : undefined;
-  // Streak: the Nth post of the same category in a row (an ad resets it; promos / playable ads are skipped over)
-  const streak = isSponsored(post)
-    ? night.streak
-    : post.type === 'ads'
-      ? { type: post.type, count: 0 }
-      : { type: post.type, count: night.streak && night.streak.count > 0 && postIs({ type: post.type, filter: filt }, night.streak.type) ? night.streak.count + 1 : 1 };
-  const streakMult = b.streak.on && edited && streak && streak.count > 1 ? Math.min(b.streak.seen.maxMult, (streak.count - 1) * b.streak.seen.perPost) : 0;
-  // Like streak: liking this post would make it the Nth like of its category in a row. Only the post on screen
-  // can be liked, so this is known now and already goes in its Like value (the night's count moves on the like).
-  const likeCount = !edited ? 0 : night.likeStreak && night.likeStreak.type === post.type ? night.likeStreak.count + 1 : 1;
-  const likeStreakMult = b.streak.on && likeCount > 1 ? Math.min(b.streak.like.maxMult, (likeCount - 1) * b.streak.like.perPost) : 0;
   // A filter's luck (Sparkle), rolled once when it's seen: its own dice (its +Mult scores in its hand)
   const luck = b.tonight?.noLayers ? undefined : fdef?.luck?.(b);
   const sr = luck ? rngFor(night.seed, filt!, post.id) : null;
@@ -475,55 +374,23 @@ function valuePost(ctx: Ctx, night: NightState, post: Post) {
   const sparkleClout = sr && luck && sr() < luck.cloutChance ? luck.clout : 0;
   const seenBefore = night.typeSeen[post.type] ?? 0;
 
-  // Combos waiting for this post.
-  const comboBonus = sum(ctx.hooks, 'comboBonus');
-  let boost = 1;
-  let comboAdd = 0;
-  let hits = 0;
-  const hitCombos: Combo[] = [];
-  const stillActive: ActiveCombo[] = [];
-  for (const c of night.activeCombos) {
-    // "the next [X] post": waits, however long, for a post of that category; used up when it lands
-    if (c.untilHit && !comboMatches(c.match, post)) {
-      stillActive.push(c);
-      continue;
-    }
-    if (comboMatches(c.match, post)) {
-      // record the multiplier actually applied (comboBonus hooks add to it), so "tap to see why" matches
-      hitCombos.push({ match: c.match, mult: c.add ? c.mult : c.mult + comboBonus, add: c.add, window: c.window, ...(c.untilHit ? { untilHit: true } : {}) });
-      if (c.add) comboAdd += c.add;
-      else boost *= c.mult + comboBonus;
-      hits++;
-    }
-    // ×N = the next N posts: hit or miss, the combo keeps going until its window runs out
-    if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
-  }
-
-  const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night };
-  // Tolerance: repeated types lose punch (positive values only). Off by default (decay 1).
-  const tol = isSponsored(post) ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
+  const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, firstOfType: seenBefore === 0, night };
   // Category upgrades (incl. levels earned tonight)
   const upgraded = !isSponsored(post);
   const catLabel = TYPE_MAP[post.type].label;
   const ops: ScoreOp[] = [
     // +Points
     ...night.buffs.filter((bf) => bf.seenAdd && bf.type && bf.type === post.type).map((bf): ScoreOp => ({ stage: 'points', side: 'seen', kind: 'add', value: bf.seenAdd!, label: bf.source })),
-    { stage: 'points', side: 'both', kind: 'x', value: tol, label: `😑 ${catLabel} seen ${seenBefore}× on this target` },
     ...(upgraded
       ? ([
           { stage: 'points', side: 'seen', kind: 'add', value: catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, label: `[icon:eye] ${catLabel} upgrade`, own: true },
           { stage: 'points', side: 'like', kind: 'add', value: isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0, label: `[icon:heart] ${catLabel} upgrade`, own: true },
         ] as ScoreOp[])
       : []),
-    { stage: 'points', side: 'seen', kind: 'add', value: comboAdd, label: '🔗 Combo' },
-    // +Mult pool (streaks)
-    ...streakOps(streakMult, streak?.count ?? 0, likeStreakMult, likeCount),
-    // ×Mult: combos
-    ...(boost > 1 ? [{ stage: 'xmult', side: 'both', kind: 'x', value: boost, label: '🔗 Combo' } as ScoreOp] : []),
     // retriggers (hooks)
     ...(isSponsored(post) ? [] : retriggerOps(ctx.hooks, post, st)),
   ];
-  // the location, then tonight's boss (bosses.ts): between ×Mult and retriggers
+  // the location, then tonight's boss (bosses.ts): between +Points and retriggers
   const start = { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps };
   const hookOn = isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st };
   const scored = runStages(b, start, ops, hookOn);
@@ -534,10 +401,10 @@ function valuePost(ctx: Ctx, night: NightState, post: Post) {
   const ownView = scored.ownView;
   const ownLike = scored.ownLike;
 
-  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), viewReward, likeReward, ownView, ownLike, viewSteps, likeSteps };
   // what scrolling past it costs
   seen.sleepGain = Math.round(skipCost(ctx, post) * 10) / 10;
-  return { seen, seenBefore, streak, hits, stillActive };
+  return { seen, seenBefore };
 }
 
 const runEmoji = (t: TypeId) => TYPE_MAP[t].icon;
@@ -645,7 +512,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   const { viewReward, likeReward, viewSteps, likeSteps } = feedPost(ctx, withCards(night, deck), was.index, was.slot);
   const fresh: Post = { ...raw, viewReward, likeReward, viewSteps, likeSteps };
   delete fresh.sparkled;
-  const v = valuePost(ctx, { ...night, typeSeen: seenOf, activeCombos: [] }, fresh);
+  const v = valuePost(ctx, { ...night, typeSeen: seenOf }, fresh);
   const luck = (v.seen.sparkled?.clout ?? 0) - (was.sparkled?.clout ?? 0);
   const next = setPost(
     {
@@ -754,13 +621,11 @@ const countKinds = (night: Pick<NightState, 'hands'>): Partial<Record<HandId, nu
 
 /** How many of your friends (from the end of your bar) tonight's boss has switched off for this hand */
 export const friendsOff = (ctx: Pick<Ctx, 'b'>, night: Pick<NightState, 'hands'>): number => (ctx.b.tonight?.friendsOff === undefined ? 0 : ctx.b.tonight.friendsOff + (night.hands?.length ?? 0));
-/** The friends that score in this hand: all of them, but the ones a boss has switched off (tonight's gifts stay) */
+/** The friends that score in this hand: all of them, but the ones a boss has switched off */
 export function friendsNow(ctx: Pick<Ctx, 'b' | 'friends'>, night: Pick<NightState, 'hands'>): FriendDef[] {
   const off = friendsOff(ctx, night);
   if (!off) return ctx.friends;
-  const own = ctx.friends.filter((f) => !f.label);
-  const on = new Set(own.slice(0, Math.max(0, own.length - off)));
-  return ctx.friends.filter((f) => f.label || on.has(f));
+  return ctx.friends.slice(0, Math.max(0, ctx.friends.length - off));
 }
 
 /** A full hand scores: it's added to the night's 🧠, listed, an event; it uses up one of your hands */
@@ -771,7 +636,7 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   const friends = friendsNow(ctx, night);
   const h = scorePot(ctx.b, pot, night.seenCount, runEmoji, friends, facts, kindsMade(night));
   // the friends that grow with this kind of hand (it has counted already)
-  const grew = friends.filter((f) => f.grows && !f.of && !f.label && handHas(f.grows, h.id, handCats(pot.posts), facts));
+  const grew = friends.filter((f) => f.grows && !f.of && handHas(f.grows, h.id, handCats(pot.posts), facts));
   if (grew.length) night = { ...night, grown: addCounts(night.grown ?? {}, Object.fromEntries(grew.map((f) => [f.id, 1]))) };
   let n: NightState = { ...night, pot: undefined, handsLeft: Math.max(0, night.handsLeft - 1), earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
   // (tonight's first hand: rule.clone copies its 5th post)
@@ -832,13 +697,10 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     index: 0,
     seenCount: 0,
     likedCount: 0,
-    comboHits: 0,
     typeSeen: {},
-    activeCombos: [],
     bestPost: null,
     ended: null,
     target: nightTarget(save, save.day),
-    revivesLeft: b.monetization.revivesPerNight,
     playableSlots: [],
     elapsed: 0,
     buffs: [...save.nextNightBuffs],
@@ -859,9 +721,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   for (const bf of save.nextNightBuffs) {
     if (bf.likes) base.handsLeft += bf.likes;
   }
-  // Boss nights: something happens where you are (practice: on the very first post)
-  const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
-  if (ev) base.locEvent = ev;
   // Playable ads: their own slots (none while the minigames are switched off)
   if (b.playables.on) {
     const r = rngFor(seed, 'playables');
@@ -998,11 +857,6 @@ export function withPic(post: Post, pic: string): Post {
   return { ...post, pic, girl: who.girl, user: who.user, ...(who.caption ? { caption: who.caption } : {}) };
 }
 
-function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {
-  if (!combo) return n.activeCombos;
-  return [...n.activeCombos, { ...combo, remaining: combo.window, sourceEmoji, key }];
-}
-
 const current = (n: NightState) => n.posts[n.index];
 
 /** Can the post on screen be liked now */
@@ -1024,23 +878,11 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     pot: potAdd(base.pot, card),
     likedCount: night.likedCount + 1,
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
-    likeStreak: { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
-    activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
   n = countOn(n, post, 'likes');
   n = dispatch(ctx, ctx.hooks, n, { type: 'like', post, firstOfType: !night.typeLiked[post.type] });
   return checkEnd(scoreIfFull(ctx, n), ctx.b.hand.endAtTarget);
-}
-
-/** What happens once a night has ended: offer "stay awake" (rewarded ad) or go straight to the outro. */
-export type EndOutcome = { kind: 'prompt'; reason: NightEnd } | { kind: 'outro'; reason: NightEnd };
-export function endOutcome(ctx: Ctx, night: NightState, adReady: boolean): EndOutcome | null {
-  if (!night.ended) return null;
-  const short = projectedTotal(ctx, night) < night.target;
-  // (staying awake only helps when you fell asleep, not when your likes ran out)
-  if (short && night.ended === 'asleep' && night.revivesLeft > 0 && adReady) return { kind: 'prompt', reason: night.ended };
-  return { kind: 'outro', reason: night.ended };
 }
 
 /** Idle drowsiness while the app is open. */
@@ -1068,13 +910,6 @@ export function projectedTotal(ctx: Ctx, night: NightState): number {
   return night.earned + endBonusTotal(ctx, night);
 }
 
-/** Rewarded ad "stay awake": undo the ending a little. */
-export function revive(ctx: Ctx, night: NightState): NightState {
-  if (!night.ended || night.revivesLeft <= 0) return night;
-  const m = ctx.b.monetization;
-  return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, sleepiness: 100 - m.reviveSleep };
-}
-
 /** The clout your friends pay for this night, if you pass it */
 export const nightPays = (ctx: Ctx, night: NightState) => friendPays(ctx.friends, ctx.run.grown);
 
@@ -1098,7 +933,6 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     postsSeen: night.seenCount,
     liked: night.likedCount,
     handsLeft: night.handsLeft,
-    comboHits: night.comboHits,
     ...(night.hands?.length ? { hands: night.hands } : {}),
     bestPost: night.bestPost,
     target: night.target,
@@ -1179,7 +1013,6 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,
       likes: s.likes + r.liked,
-      combos: s.combos + r.comboHits,
       hands: (s.hands ?? 0) + (r.hands?.length ?? 0),
       fellAsleep: s.fellAsleep + (r.reason === 'asleep' ? 1 : 0),
       bestNight: Math.max(s.bestNight, r.total),

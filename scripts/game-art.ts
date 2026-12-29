@@ -17,7 +17,6 @@ const VOUCHER_FILE: Record<string, string> = { likes: 'hand', foresee: 'reveal' 
 
 const SETS = [
   { name: 'ROOM_ART', doc: "each pair's bedroom at night, by the girl's id", dir: 'rooms', w: 1024, h: 1536, ids: PLAYABLE.filter((c) => c.who === 'girl').map((c) => c.id), file: (id: string) => `room-${id}` },
-  { name: 'MORNING_ART', doc: 'the same bedrooms in the morning', dir: 'mornings', w: 1024, h: 1536, ids: PLAYABLE.filter((c) => c.who === 'girl').map((c) => c.id), file: (id: string) => `morning-${id}` },
   { name: 'BOSS_ART', doc: 'the bosses', dir: 'bosses', w: 480, h: 480, ids: BOSSES.map((b) => b.id as string), file: (id: string) => `boss-${id}` },
   { name: 'VOUCHER_ART', doc: 'the vouchers', dir: 'vouchers', w: 360, h: 360, ids: UPGRADES.map((u) => u.id as string), file: (id: string) => `voucher-${VOUCHER_FILE[id] ?? id}` },
   { name: 'PACK_ART', doc: 'the packs, by kind', dir: 'packs', w: 640, h: 640, ids: OBJECT_PACK_KINDS as string[], file: (id: string) => `pack-${id}` },

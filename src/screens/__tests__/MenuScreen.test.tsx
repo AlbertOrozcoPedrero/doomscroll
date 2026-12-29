@@ -162,31 +162,6 @@ describe('practice minigames', () => {
   });
 });
 
-describe('practice events', () => {
-  it('Events → pick one (its place behind) → Play starts the practice night', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const onPracticeEvent = jest.fn();
-    await render(<MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} onPracticeEvent={onPracticeEvent} openEvents="" />);
-    await flush();
-    // (the Events button is hidden for now: the menu opens on it as when coming back from a practice night)
-    expect(screen.getByTestId('events-screen')).toBeTruthy();
-    expect(screen.getByTestId('scene-bathroom')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('event-bathroom.legs'));
-    await fireEvent.press(screen.getByTestId('play-event'));
-    expect(onPracticeEvent).toHaveBeenCalledWith('bathroom.legs');
-  });
-});
-
-describe('back from a practice night', () => {
-  it('opens straight on the Events screen, on that event', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    await render(<MenuScreen save={makeSave()} canContinue={false} onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} openEvents="bathroom.legs" />);
-    await flush();
-    expect(screen.getByTestId('events-screen')).toBeTruthy();
-    expect(screen.getByTestId('play-event')).toHaveTextContent(/Numb legs/);
-  });
-});
-
 describe('Collection screen', () => {
   it('opens from the menu, filters by group, switches tabs and folds sections', async () => {
     const onBack = jest.fn();

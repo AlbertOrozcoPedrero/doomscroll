@@ -1,5 +1,5 @@
 /**
- * A friend's or an object's picture, by its alias, everywhere it's shown small (your bar, the store, the gift boxes, object
+ * A friend's or an object's picture, by its alias, everywhere it's shown small (your bar, the store, object
  * packs, tooltips). None made yet (scripts/friend-panels.ts): its emoji. `radius`: its corners (a friend: half its size).
  */
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';

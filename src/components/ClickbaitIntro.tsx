@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import type { HandScore } from '../game/hands';
 import { FONT, OutlinedText } from './AnimeText';
-import { BurningCard } from './BurningIcon';
+import { BurningCard } from './BurningCard';
 import { holdFactor, Lit } from './HandScoreLayer';
 
 /** its stages, in ms at speed 1 */

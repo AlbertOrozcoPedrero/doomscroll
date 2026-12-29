@@ -2,7 +2,7 @@
  * Event triggers. Effects can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
- *   event (seen / like / combo / hand / nightStart)
+ *   event (seen / like / hand / nightStart)
  *     → handlers on hooks, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
@@ -16,21 +16,18 @@
 import { BASE, type Balance } from './balance';
 import { HandId } from './hands';
 import { TYPE_MAP } from './content';
-import { PACK_NAMES } from './packNames';
 import { rngFor, Rng } from './rng';
-import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
+import { NightBuff, NightState, Post, RunDelta, TypeId } from './types';
 
 export type GameEvent =
   | { type: 'nightStart' }
   | { type: 'seen'; post: Post; firstOfType: boolean }
   | { type: 'like'; post: Post; firstOfType: boolean }
-  /** One or more combos landed on a post */
-  | { type: 'combo'; post: Post; hits: number }
   /** A hand scored (hands.ts): its kind, its runs' categories, its posts, dopamine × Rush = total; extra = what it added */
   | { type: 'hand'; id: HandId; types: TypeId[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'hand'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'hand'];
 
 /** likes: hands (5 likes each) */
 export type Charge = 'likes';
@@ -42,14 +39,10 @@ export type Action =
   /** ± sleepiness points */
   | { kind: 'sleep'; amount: number }
   | { kind: 'charges'; charge: Charge; amount: number }
-  /** Starts a combo on the next `window` posts of that category (`untilHit`: on the next post of that category, whenever it comes) */
-  | { kind: 'combo'; type: TypeId; mult?: number; add?: number; window: number; emoji?: string; untilHit?: boolean }
   /** + base Seen 🧠 on that category tonight */
   | { kind: 'buff'; type: TypeId; seenAdd: number }
   /** run: category upgrade levels */
   | { kind: 'categoryLevel'; type: TypeId; action: 'see' | 'like'; amount: number }
-  /** A free pack: it opens as soon as nothing else is on screen */
-  | { kind: 'pack'; packId: string }
   /** + a share of tonight's target, in 🧠 */
   | { kind: 'dopamineTarget'; pct: number }
   /** The post on screen becomes rare / viral (its Seen gets the difference now, its Like when you like it) */
@@ -57,7 +50,7 @@ export type Action =
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
   | { kind: 'doubleEarned'; max: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'combo', 'buff', 'categoryLevel', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'buff', 'categoryLevel', 'doubleEarned', 'dopamineTarget', 'postRarity'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -115,15 +108,10 @@ export function describeAction(a: Action): string {
       return `${signed(a.amount)}% sleepiness`;
     case 'charges':
       return `${signed(a.amount * BASE.hand.size)} likes on this target`;
-    case 'combo':
-      if (a.untilHit) return `Next ${a.add ? '[see]' : '[both]'} [type:${a.type}] post: ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
-      return `If next is [type:${a.type}]${a.window === 1 ? '' : ` (×${a.window})`}: ${a.add ? `[see] [+${a.add}]` : `[both] [mult:${a.mult ?? 1}]`}`;
     case 'buff':
       return `[see] [type:${a.type}] [+${a.seenAdd}] on this target`;
     case 'categoryLevel':
       return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
-    case 'pack':
-      return `Got a free ${PACK_NAMES[a.packId] ?? 'pack'}`;
     case 'dopamineTarget':
       return `+${Math.round(a.pct * 100)}% of the target 🧠`;
     case 'postRarity':
@@ -171,16 +159,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (a.charge === 'likes') n = { ...night, handsLeft: Math.max(0, night.handsLeft + v) };
       break;
     }
-    case 'combo': {
-      if (!feedType(a.type) || !ok(a.window)) break;
-      const window = clamp(Math.round(a.window), 1, 10);
-      const add = ok(a.add) && a.add > 0 ? Math.round(a.add) : undefined;
-      const mult = add ? 1 : ok(a.mult) ? clamp(a.mult, 1, 10) : 1;
-      if (!add && mult === 1) break;
-      const combo: ActiveCombo = { match: { kind: 'type', id: a.type }, mult, ...(add ? { add } : {}), window: a.untilHit ? 1 : window, remaining: a.untilHit ? 1 : window, ...(a.untilHit ? { untilHit: true } : {}), sourceEmoji: a.emoji ?? '⚡', key: `ev-${night.eventSeq}-${(night.comboSeq ?? 0)}` };
-      n = { ...night, activeCombos: [...night.activeCombos, combo], comboSeq: (night.comboSeq ?? 0) + 1 };
-      break;
-    }
     case 'buff':
       if (feedType(a.type) && amt(a.seenAdd)) n = { ...night, buffs: [...night.buffs, { source, type: a.type, seenAdd: Math.round(a.seenAdd) } as NightBuff] };
       break;
@@ -195,14 +173,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (!ok(a.max) || a.max <= 0) break;
       const add = Math.min(Math.round(a.max), Math.max(0, night.earned));
       n = { ...night, earned: night.earned + add };
-      break;
-    }
-    case 'pack': {
-      if (typeof a.packId !== 'string') break;
-      const packId = a.packId;
-      if (!(packId in PACK_NAMES)) break;
-      const queue = night.pendingPacks ?? [];
-      n = { ...night, pendingPacks: [...queue, { id: `gift-${night.seed}-${night.packSeq ?? 0}`, packId }], packSeq: (night.packSeq ?? 0) + 1 };
       break;
     }
     case 'dopamineTarget':

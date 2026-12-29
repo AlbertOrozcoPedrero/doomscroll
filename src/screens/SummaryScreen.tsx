@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { CLOUT_COLOR, ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
 import { FONT, OutlinedText } from '../components/AnimeText';
@@ -12,7 +12,6 @@ import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { likesLeftText } from '../game/engine';
 import { colors, fmt } from '../theme';
-import { combosOn } from '../game/balance';
 import { HAND_NAMES, handRuns, multText } from '../game/hands';
 import { HandChips } from '../components/HandChips';
 
@@ -118,7 +117,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Row key={e.source} label={`${e.source} (at the end)`} value={fmt(e.amount)} color={colors.dopamine} />
         ))}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
-        {combosOn(runBalance(save)) && <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />}
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
       </View>
 

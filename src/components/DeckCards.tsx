@@ -9,7 +9,7 @@ import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 import { TYPE_MAP } from '../game/content';
 import { BAD_KINDS, BAD_POSTS, BadKind, badOf, deckBySuit, FILTERS, isWild } from '../game/deck';
 import { DeckCard, Post, SaveData, TypeId } from '../game/types';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { badPic, isPlain } from '../game/postArt';
 import { nightSeed } from '../game/rng';
 import { FaceCard, PostFace } from './PostFace';

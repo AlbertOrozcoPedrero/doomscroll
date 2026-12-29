@@ -10,7 +10,7 @@ import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { IconText } from './Icons';
 import { PackArt } from './PackArt';
 import { categoryLevel } from '../game/economy';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { describeChange, describeChoice, PackDef, PackKind, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';

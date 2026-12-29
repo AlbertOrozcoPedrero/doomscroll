@@ -1,27 +1,22 @@
-import { boxFill } from './boxFill';
 import { getBalance } from '../game/balance';
-import { Children, memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, GestureResponderEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { memo, ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PICS } from './postArt.generated';
 import { FEED_ICON } from './DeckCards';
-import { lockPagerScroll } from './scrollLock';
-import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
-import { StreakBadge } from './StreakFire';
 import { BadBanner } from './BadBanner';
 import { shownPic } from '../game/postArt';
 import { FeedLook } from './FeedLook';
 import { FILTER_LOOK, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
-import { Combo, Post } from '../game/types';
+import { Post } from '../game/types';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { savedWidth } from './SavedPosts';
-import { colors, fmt } from '../theme';
+import { colors } from '../theme';
 import { LikeLock } from './LikeLock';
 import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
-import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
-import { ComboText, RichText } from './Chips';
-import { FONT, OutlinedText } from './AnimeText';
+import { Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
+import { RichText } from './Chips';
 import { PostWords } from './PostWords';
 
 export interface Counts {
@@ -57,8 +52,6 @@ interface Props {
   likes?: number;
   /** Playable ad: open its minigame */
   onPlay?: () => void;
-  /** Rendered right under the effects box (e.g. the active-combo pile) */
-  footer?: React.ReactNode;
 }
 
 interface RailProps {
@@ -140,49 +133,9 @@ function RageCount({ n }: { n: number }) {
   );
 }
 
-/** The Seen / Like boxes with their maths and extras: hidden for now (small chips instead, StatChip) */
-const SHOW_BENTO = false;
-
-/**
- * One box of the effects bento (Seen / Like): tinted in its action's colour, on one line the icon and name,
- * a linked effect it starts (its combo, the share's next post), and the 🧠 on the right. A combo that
- * landed: a bolt after the name. Under the line: its own extras.
- */
-function StatBox({
-  icon, label, value, done, tint, hits = [], link, children, testID, tilt = 0,
-}: {
-  icon: IconName; label: string; value: number; done: boolean; tint: string; hits?: Combo[]; link?: React.ReactNode;
-  /** a sticker's slight tilt (deg) */
-  tilt?: number;
-  children?: React.ReactNode; testID?: string;
-}) {
-  return (
-    <View style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: done ? '#ffffff' : 'rgba(255,255,255,0.78)', transform: [{ rotate: `${tilt}deg` }] }]} testID={testID}>
-      <View style={styles.statLine} pointerEvents="none">
-        <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
-        <Text style={[styles.statLabel, { color: tint }]} numberOfLines={1}>{label}</Text>
-        {hits.length > 0 && (
-          <View style={styles.statHit} testID={`${testID}-hit`}>
-            {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
-            <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
-          </View>
-        )}
-        <View style={{ flex: 1 }} />
-        <OutlinedText style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} stroke={2}>{fmt(value)}</OutlinedText>
-        <Brain size={17} />
-      </View>
-      {/* the linked effect it starts, in full, on its own line */}
-      {!!link && <View style={styles.statLinkLine} pointerEvents="none">{link}</View>}
-      {/* its extras (only when there are some: an empty one would add a gap at the bottom) */}
-      {Children.toArray(children).length > 0 && <View pointerEvents="box-none">{children}</View>}
-    </View>
-  );
-}
-
 /** Full-screen post, Instagram Reels layout. */
 function PostCardBase(p: Props) {
   const { post, width, height, topOffset, bottomInset, counts } = p;
-  const def = TYPE_MAP[post.type];
   const interactive = isInteractive(post);
   const game = post.playable ? MINIGAME_MAP[post.playable.game] : null;
   // playable ads have their own body (no art, no effects box)
@@ -204,13 +157,6 @@ function PostCardBase(p: Props) {
   useEffect(() => {
     sealWas.current = { id: post.id, seal: post.seal };
   });
-  const [footerH, setFooterH] = useState(0);
-  const [boxContentH, setBoxContentH] = useState(0);
-  const boxMax = Math.max(140, height - (topOffset + 14) - footerH - 16);
-  const [boxViewH, setBoxViewH] = useState(0);
-  // Scroll only when the content is taller than the visible scroll area.
-  const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
-
   const { canLike, locked } = likeState(post, counts);
   // liked (its button, or a double tap): the heart pops, where it was tapped
   const tapAt = useRef<{ x: number; y: number } | null>(null);
@@ -249,35 +195,6 @@ function PostCardBase(p: Props) {
   };
 
 
-  // Linked lines sit right under the row they belong to (Seen / Like). What its filter, hashtag and rarity do: the info button.
-  type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
-  const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} iconTypes />;
-  const seenExtras: Extra[] = [];
-  const likeExtras: Extra[] = [];
-  // (linked effects, a combo the post starts, sit on their box's line)
-  // (streaks: shown as badges beside the post's big icon, see StreakFire)
-  // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
-  // only when it actually moves the bar by 1 or more (posts never lower it below +0)
-  const gain = post.sleepGain ?? def.sleep;
-  if (!promo && Math.abs(def.sleep) >= getBalance().sleep.showEffectAt && Math.abs(gain) >= 1) {
-    seenExtras.push({ icon: 'zzz', node: line(`Sleepiness ${gain > 0 ? '+' : '−'}${Math.abs(gain)}%`) });
-  }
-  // a plain function, not a component: a component made inside render is a new type on every render,
-  // so React would remount its chips each tick and close any open tooltip
-  const extras = (list: Extra[], sub?: boolean) =>
-    list.length ? (
-      <View style={sub ? styles.subExtras : styles.extras}>
-        {list.map((x, i) => (
-          <View key={i} style={styles.extraRow}>
-            <View style={sub ? styles.subIcon : styles.extraIcon}>
-              <Icon name={x.icon} size={sub ? 15 : 17} color={x.color} fill={x.fill} />
-            </View>
-            <View style={{ flex: 1 }}>{x.node}</View>
-          </View>
-        ))}
-      </View>
-    ) : null;
-
   return (
     <Pressable ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
       <FeedLook art={art} colors={post.colors} rarity={post.rarity} filter={post.filter} width={width} height={height} shadeTop={topOffset + 40} shadeBottom={200 + bottomInset} />
@@ -285,12 +202,7 @@ function PostCardBase(p: Props) {
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!promo && (
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
-          {/* the post's big icon (none on a post with a picture: its art and colour say the category), with the
-              Seen streak on its left and the Like streak on its right (on fire from 2 in a row) */}
-          <View style={styles.iconRow}>
-            <View style={styles.streakSlot}>
-              {getBalance().streak.on && <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />}
-            </View>
+          {/* the post's big icon (none on a post with a picture: its art and colour say the category) */}
             {art === undefined && (
             <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]} testID="post-big-icon">
               {/* Gold Hour: a halo bigger than the icon, centred on it */}
@@ -298,11 +210,6 @@ function PostCardBase(p: Props) {
               <TypeIcon type={post.type} bad={post.bad} size={iconSize} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
             </View>
             )}
-            <View style={styles.streakSlot}>
-              {/* the like streak liking it makes: dim until you like it */}
-              {getBalance().streak.on && <StreakBadge kind="like" count={post.likeStreak ?? 0} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />}
-            </View>
-          </View>
         </View>
       )}
 
@@ -346,61 +253,6 @@ function PostCardBase(p: Props) {
           </View>
         ) : null}
 
-        {!promo && (
-          // The box never grows past the right-column buttons: past that its content scrolls
-          // (a drag that starts on it then scrolls it instead of swiping to the next post).
-          <View style={[styles.effects, styles.effectsBare, { width: width - 24, maxHeight: boxMax }]}>
-          <ScrollView
-            // flexShrink lets the ScrollView be squeezed by the box's maxHeight (otherwise it
-            // grows to its content, gets clipped, and has nothing to scroll)
-            style={{ flexGrow: 0, flexShrink: 1 }}
-            onLayout={(e) => setBoxViewH(e.nativeEvent.layout.height)}
-            nestedScrollEnabled
-            scrollEnabled={boxOverflows}
-            showsVerticalScrollIndicator={boxOverflows}
-            onContentSizeChange={(_, h) => setBoxContentH(h)}
-            onTouchStart={() => boxOverflows && lockPagerScroll(true)}
-            onTouchEnd={() => lockPagerScroll(false)}
-            onTouchCancel={() => lockPagerScroll(false)}
-            onScrollEndDrag={() => lockPagerScroll(false)}
-          >
-          {/* what the post itself gives (Balatro-style: combos aren't added in; the number that pops up is what you got) */}
-          <View style={styles.effectsInner} testID="effects">
-            {(() => {
-              const hits = post.hitCombos ?? [];
-              const likeHits = hits.filter((c) => !c.add);
-              // what the post itself gives (the maths behind what you actually get isn't shown)
-              const seenVal = post.ownView ?? post.viewReward;
-              const likeVal = post.ownLike ?? post.likeReward;
-              const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
-                // for now: no boxes (small Seen / Like chips at the bottom left instead). As tall as your hand: what's under it stays clear of it
-                if (!SHOW_BENTO) return <View style={[styles.bento, { minHeight: 92 }]} />;
-                return (
-                  <View style={styles.bento}>
-                    {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
-                    <View style={styles.statRow}>
-                      <View style={styles.statHalf}>
-                        <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} testID="box-seen">
-                          {extras(seenExtras, true)}
-                        </StatBox>
-                      </View>
-                      {interactive && (
-                        <View style={styles.statHalf}>
-                          <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} done={post.liked} hits={likeHits} link={comboLink(post.combo)} testID="box-like">
-                            {extras(likeExtras, true)}
-                          </StatBox>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-                );
-            })()}
-          </View>
-          </ScrollView>
-          </View>
-        )}
-        {/* active linked effects (combo pile) right under the box */}
-        {!promo && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
       </View>
 
       {/* Bottom: avatar + channel, what it is, then a one-line description */}
@@ -408,7 +260,7 @@ function PostCardBase(p: Props) {
         <PostWords
           post={{ ...post, user: interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored' }}
           plain={promo}
-          dopamine={!SHOW_BENTO && interactive ? post.viewReward : null}
+          dopamine={interactive ? post.viewReward : null}
           scrolls={p.scrolls}
           likes={p.likes}
           sealAdded={sealAdded}
@@ -515,41 +367,8 @@ const styles = StyleSheet.create({
   railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railTagText: { fontSize: 14, lineHeight: 18 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
-  extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
-  subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 0 },
-  extraRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, minHeight: 22 },
   bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
   bigIcon: { opacity: 0.85 },
-  iconRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  streakSlot: { width: 76, alignItems: 'center' },
-  effectsInner: { gap: 6 },
-  // the bento: no grey box around it (its boxes are enough)
-  effectsBare: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0, shadowOpacity: 0 },
-  statLinkLine: { paddingLeft: 2 },
-  bento: { gap: 6 },
-  statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  statHalf: { flex: 1, minWidth: 0 },
-  // a sticker: thick white border, round corners, a hard drop shadow
-  statBox: { borderRadius: 14, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 3, gap: 4, justifyContent: 'center' },
-  statLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statLabel: { fontSize: 13.5, fontFamily: FONT.heavy, flexShrink: 1 },
-  statHit: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-  statNum: { fontSize: 17, fontVariant: ['tabular-nums'] },
-  effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
-  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  effectIcon: { width: 24, alignItems: 'center' },
-  subIcon: { width: 24, height: 22, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 1 },
-  extraIcon: { width: 24, height: 22, alignItems: 'center', justifyContent: 'center' },
-  effectLabel: { color: '#fff', fontSize: 17, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
-  leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
-  baseValue: { color: 'rgba(255,255,255,0.6)', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
-  hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
-  // starts where the linked-effect icons start (so ⚡ and 🔗 line up)
-  hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },
-  valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   stakes: { alignSelf: 'stretch', gap: 8, marginTop: 6, backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 16, padding: 12 },
   stakeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stakeLabel: { color: '#fff', fontWeight: '800', fontSize: 14, width: 38 },

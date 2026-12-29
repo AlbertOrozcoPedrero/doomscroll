@@ -6,7 +6,7 @@
  * Used by src/game/__tests__/fuzz.test.ts (a few seeds) and `npm run fuzz` (many seeds).
  */
 import { Hooks } from '../hooks';
-import { runBalance } from '../locations';
+import { runBalance } from '../runBalance';
 import { Difficulty } from '../balance';
 import { TYPES } from '../content';
 import { buyUpgrade, newSave, startAs } from '../economy';
@@ -19,7 +19,6 @@ import {
   nextPost,
   putBack,
   toggleSave,
-  revive,
   startNight,
   tick,
 } from '../engine';
@@ -96,9 +95,6 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   if (!n.ended && !n.posts[n.index]) fail('no post on screen', where);
   if (n.posts.some((p, i) => p.index !== i)) fail('post indices out of order', where);
   for (const p of n.posts) if (!Number.isInteger(p.viewReward) || !Number.isInteger(p.likeReward)) fail(`post ${p.id} reward not integer`, where);
-  for (const c of n.activeCombos) if (c.remaining < 1 || c.mult < 1) fail(`combo ${c.key} remaining ${c.remaining} mult ${c.mult}`, where);
-  const keys = new Set(n.activeCombos.map((c) => c.key));
-  if (keys.size !== n.activeCombos.length) fail(`duplicate combo keys ${n.activeCombos.map((c) => c.key).join(',')}`, where);
   // effective run levels (save + tonight) stay in range, and so does the stored delta
   for (const t of TYPES) {
     for (const w of ['see', 'like'] as const) {
@@ -153,14 +149,10 @@ function randomAction(r: Rng): Action {
       return { kind, amount: r() < 0.2 ? amt + r() : amt };
     case 'charges':
       return { kind, charge: pick(r, CHARGES), amount: Math.round((r() - 0.3) * 4) };
-    case 'combo':
-      return r() < 0.5 ? { kind, type: t, mult: 1 + Math.floor(r() * 3), window: 1 + Math.floor(r() * 3) } : { kind, type: t, add: 1 + Math.floor(r() * 10), window: 1 + Math.floor(r() * 3) };
     case 'buff':
       return { kind, type: t, seenAdd: amt };
     case 'categoryLevel':
       return { kind, type: t, action: r() < 0.5 ? 'see' : 'like', amount: Math.round((r() - 0.4) * 4) };
-    case 'pack':
-      return { kind, packId: r() < 0.8 ? pick(r, ['category', 'category-trending', 'category-viral']) : 'nope' };
     case 'doubleEarned':
       return { kind, max: Math.floor(r() * 100) };
     case 'dopamineTarget':
@@ -182,9 +174,7 @@ export function chaosListeners(count = 2): Hooks[] {
         if (s.rng() < 0.05)
           out.push(
             { kind: 'dopamine', amount: NaN } as Action,
-            { kind: 'combo', type: 'pets', mult: 1e9, window: -4 },
             { kind: 'charges', charge: 'likes' } as unknown as Action,
-            { kind: 'pack', packId: 'tagboost:cute' },
             { kind: 'buff', type: 'nope' as TypeId, seenAdd: 3 },
             null as unknown as Action,
           );
@@ -215,10 +205,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
   let n = deepFreeze(startNight(save, undefined, ctx));
   checkNight(n, ctx, `night ${save.day} start`);
   for (let step = 0; step < maxSteps; step++) {
-    if (n.ended) {
-      if (n.revivesLeft > 0 && r() < 0.5) n = revive(ctx, n);
-      else break;
-    }
+    if (n.ended) break;
     const roll = r();
     const before = n;
     if (roll < 0.45) n = nextPost(ctx, n);

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { HAND_NAMES, HandId, withHandLevels } from '../game/hands';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
 import { SCORE_BLUE, SCORE_RED } from '../theme';
 import { FONT } from './AnimeText';

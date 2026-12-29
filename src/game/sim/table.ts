@@ -51,7 +51,7 @@ function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
+    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
     specials.set(fr, s);
   }
   return s;
@@ -282,7 +282,7 @@ const seenOf = (ctx: Ctx, type: TypeId, night: Partial<Pick<NightState, 'runDelt
   const buff = (night.buffs ?? []).reduce((a, x) => a + (x.seenAdd && x.type === type ? x.seenAdd : 0), 0);
   if (!ctx.hooks.length) return base + buff;
   const n = { typeSeen: {}, typeLiked: {}, ...night } as NightState;
-  return applySeen(ctx.hooks, base + buff, { type } as Post, { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n } as HookState);
+  return applySeen(ctx.hooks, base + buff, { type } as Post, { seenCount: 0, likedCount: 0, firstOfType: false, night: n } as HookState);
 };
 
 /** A deck's cards for this night: what each would score. `lucky`: the same with Sparkle's luck (the others: the same card) */

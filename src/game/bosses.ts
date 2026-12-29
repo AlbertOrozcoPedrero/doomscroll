@@ -29,8 +29,6 @@ export interface BossDef {
   description: string;
   /** Its effect on tonight (`b`: the run's balance, `save`: the run, for bosses that remember what you did) */
   effect: (b: Balance, save: SaveData) => BossEffect;
-  /** What it remembers: posts seen / liked per category since the last boss */
-  memory?: 'seen' | 'liked';
 }
 
 // Numbers live in balance.ts → bosses (descriptions are built from them).
@@ -49,7 +47,7 @@ export function topLiked(save: Pick<SaveData, 'weekLiked' | 'deck'>): TypeId {
 
 export const BOSSES: BossDef[] = [
   // Major
-  { id: 'shadowban', tier: 'major', name: 'Shadowban', icon: '🔇', memory: 'liked', description: 'The category you liked most since the last boss scores nothing',
+  { id: 'shadowban', tier: 'major', name: 'Shadowban', icon: '🔇', description: 'The category you liked most since the last boss scores nothing',
     effect: (_b, save) => rules({ banned: topLiked(save) }) },
   { id: 'nofilter', tier: 'major', name: 'No Filter', icon: '📸', description: 'Rarities, filters and hashtags do nothing',
     effect: () => rules({ noLayers: true }) },

@@ -3,7 +3,7 @@
  * Offer kinds: Account upgrades (id 'phone': the vouchers) and category upgrades.
  * Packs (Balatro's): Boost. Open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
-import { runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { FILTERS, rarityBonus, SEALS, SUITS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP } from './content';
@@ -11,15 +11,11 @@ import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkC
 import { roundOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO, PackKindId } from './packNames';
-import { withGift } from './giftShop';
 import { withFriendStage } from './friendShop';
 import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 /** Kinds of cards (what a pack or an offer holds): the shop's offer kinds */
 export type PackKind = ShopOfferKind;
-
-/** What each kind is called in the UI ('phone' is the Account) */
-export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', category: 'Boost' };
 
 export interface PackDef {
   id: string;
@@ -47,7 +43,6 @@ export type PackTier = 'basic' | 'trending' | 'viral';
 /** Tier of a pack, for its look (silver = Trending: more cards, gold = Viral: keep more) */
 export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
   p.picks > BASE.packs.tiers.basic.picks ? 'viral' : p.size > BASE.packs.tiers.basic.size ? 'trending' : 'basic';
-export const PACK_KINDS: PackKindId[] = PACK_KIND_INFO.map((k) => k.kind);
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -184,12 +179,12 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
 
 export function ensureShop(save: SaveData): SaveData {
   const s = ensureVouchers(save);
-  // (a shop from before the stages gets its Friends stage, one from before the Gift its boxes)
+  // (a shop from before the stages gets its Friends stage)
   if (s.shop && s.shop.day === s.day) {
     const shop = withFriendStage(s, s.shop);
-    return withGift(shop === s.shop ? s : { ...s, shop });
+    return shop === s.shop ? s : { ...s, shop };
   }
-  return withGift({ ...s, shop: withFriendStage(s, generateShop(s)) });
+  return { ...s, shop: withFriendStage(s, generateShop(s)) };
 }
 
 /** Vouchers mode: this round's account upgrade (rolled when a new round starts, after a boss; refreshing the shop doesn't change them) */
@@ -270,24 +265,6 @@ export function packCost(save: SaveData, packId: string): number {
 export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
   const b = runBalance(save);
   return sample(rng, categoryKeys(save), pack.size, categoryWeight(b));
-}
-
-/** A free pack (won at night: events, prizes): its cards, ready to open. Same contents and odds as the shop's. */
-export function giftPack(save: SaveData, packId: string, key: string): OpenPack | null {
-  const pack = PACK_MAP[packId];
-  if (!pack) return null;
-  const choices = packKeys(save, pack, rngFor(save.seed, 'giftpack', save.day, key)).map((k) => describeChoice(pack.kind, k, save));
-  if (!choices.length) return null;
-  return { id: key, pack: { ...pack, name: `Free ${pack.name}` }, choices, picksLeft: Math.min(pack.picks, choices.length), taken: [] };
-}
-
-/** Which free pack: kinds as often as in the shop, tiers by `giftPacks.tierWeights` (mostly basic). */
-export function rollGiftPack(b: ReturnType<typeof getBalance>, rng: Rng): string {
-  const kinds = PACK_KIND_INFO.map((k) => k.kind).filter((k) => b.packs.kinds[k].weight > 0);
-  const kind = weightedPick(rng, kinds, kinds.map((k) => b.packs.kinds[k].weight));
-  const tw = b.giftPacks.tierWeights;
-  const tier = weightedPick(rng, ['basic', 'trending', 'viral'] as const, [tw.basic, tw.trending, tw.viral]);
-  return tier === 'basic' ? kind : `${kind}-${tier}`;
 }
 
 /** A won playable ad's prize, shown with the pack flow */

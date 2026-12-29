@@ -341,7 +341,7 @@ function writeRegistry() {
   const lines: string[] = [];
   const idLines: string[] = [];
   const picLines: string[] = [];
-  // each girl's pictures (<girl>-<n>.jpg), wherever they are: her selfies in the shop's gift chat
+  // each girl's pictures (<girl>-<n>.jpg), wherever they are
   const byGirl: Record<string, string[]> = {};
   for (const type of [...new Set(Object.values(SETS).map((x) => x.type))]) {
     const dir = path.join(OUT, type);

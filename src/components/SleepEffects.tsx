@@ -1,47 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet } from 'react-native';
-import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-
-/**
- * Drowsy vignette: dark at the edges, fading to clear toward the center.
- * It pulses like heavy blinking, stronger above `veryAt`.
- */
-export function DrowsyOverlay({ width, height, sleepiness, at, veryAt }: { width: number; height: number; sleepiness: number; at: number; veryAt: number }) {
-  const level = sleepiness >= veryAt ? 2 : sleepiness >= at ? 1 : 0;
-  const pulse = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (!level) return;
-    const half = level === 2 ? 900 : 1300;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [level, pulse]);
-
-  if (!level) return null;
-  // Kept subtle: a soft breathing shadow at the edges, a bit stronger above `veryAt`.
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: level === 2 ? [0.3, 0.65] : [0.1, 0.4] });
-  const clear = level === 2 ? 0.45 : 0.6; // radius where darkening starts
-  return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]} testID={`drowsy-${level}`}>
-      <Svg width={width} height={height}>
-        <Defs>
-          <RadialGradient id="drowsy" cx="50%" cy="50%" rx="70%" ry="62%" fx="50%" fy="50%">
-            <Stop offset={String(clear)} stopColor="#000" stopOpacity="0" />
-            <Stop offset="0.85" stopColor="#000" stopOpacity={level === 2 ? '0.6' : '0.45'} />
-            <Stop offset="1" stopColor="#000" stopOpacity={level === 2 ? '0.75' : '0.6'} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width={width} height={height} fill="url(#drowsy)" />
-      </Svg>
-    </Animated.View>
-  );
-}
+import { useEffect, useState } from 'react';
+import { Animated, StyleSheet } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 /** Almond-shaped opening; everything outside is black. openness 1 = fully open, 0 = closed. */
 function eyePath(W: number, H: number, openness: number, grow = 0) {

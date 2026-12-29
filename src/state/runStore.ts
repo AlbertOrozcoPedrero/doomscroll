@@ -15,18 +15,12 @@ import {
   startPack,
   buyVoucher } from '../game/shop';
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt, setShopStage } from '../game/friendShop';
-import { likeGift, openGift, replyGift } from '../game/giftShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
-import { LOCATION_EVENT_MAP } from '../game/locationEvents';
-import { NIGHTS_PER_ROUND, skipNight } from '../game/run';
-
-/** Practice events happen on the first boss's night */
-const PRACTICE_DAY = NIGHTS_PER_ROUND;
+import { skipNight } from '../game/run';
 import { NightResult, SaveData, ShopStage } from '../game/types';
 
 export type Screen =
-  /** `events`: open the Events screen on this event (coming back from a practice night) */
-  | { name: 'menu'; events?: string }
+  | { name: 'menu' }
   /** the shop */
   | { name: 'home' }
   /** right after a batch you beat: what it paid, then the shop */
@@ -40,12 +34,6 @@ export type Screen =
 export interface RunState {
   save: SaveData | null;
   screen: Screen;
-  /** A practice night is running: `save` is the practice one (in memory only) and this is your real run */
-  realSave: SaveData | null;
-  /** Practice a location event: a throwaway night at its place where it happens on the first post (your run is kept aside) */
-  practiceEvent(id: string): void;
-  /** Leave a practice night: your real run comes back */
-  endPractice(): void;
 
   /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
   hydrate(loaded: SaveData): void;
@@ -56,8 +44,6 @@ export interface RunState {
   canContinue(): boolean;
   resume(): void;
   toMenu(): void;
-  /** Leave a practice night back to the main menu's Events screen (on that event) */
-  backToEvents(): void;
   toHome(): void;
   toRound(): void;
   /** The next batch of posts (`intro` false: straight on from the round's screen) */
@@ -86,12 +72,6 @@ export interface RunState {
   /** one of your own objects, on the open pack's posts */
   applyOwnedObject(index: number, postIds: string[]): void;
   closeObjectPack(): void;
-  /** stage 2: open a gift box (the first each morning is free) */
-  openGift(boxId: string): void;
-  /** stage 2: answer her "good morning" */
-  giftReply(reply: number): void;
-  /** stage 2: double-tap her selfie */
-  giftLike(): void;
   setShopStage(stage: ShopStage): void;
   openPack(offerId: string): void;
   pickFromPack(key: string): void;
@@ -109,20 +89,6 @@ export const useRunStore = create<RunState>()((set, get) => {
   return {
     save: null,
     screen: { name: 'menu' },
-    realSave: null,
-    practiceEvent: (id) => {
-      const real = get().realSave ?? get().save;
-      const ev = LOCATION_EVENT_MAP[id];
-      if (!real || !ev) return;
-      // a boss night (events only happen on those), the first
-      const practice: SaveData = { ...newRun(real), location: ev.location, day: PRACTICE_DAY, practiceEvent: id };
-      set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
-    },
-    endPractice: () => {
-      const real = get().realSave;
-      if (!real) return;
-      set({ save: real, realSave: null, screen: { name: 'menu' } });
-    },
 
     hydrate: (loaded) => {
       const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
@@ -144,16 +110,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       else if (s.history[s.history.length - 1] === 'skipped') set({ screen: { name: 'round' } });
       else set({ screen: { name: 'home' } });
     },
-    toMenu: () => {
-      // leaving a practice night puts your real run back
-      if (get().realSave) return get().endPractice();
-      set({ screen: { name: 'menu' } });
-    },
-    backToEvents: () => {
-      const id = get().save?.practiceEvent;
-      get().toMenu();
-      set({ screen: { name: 'menu', events: id ?? '' } });
-    },
+    toMenu: () => set({ screen: { name: 'menu' } }),
     toHome: () => set({ screen: { name: 'home' } }),
     toRound: () => set({ screen: { name: 'round' } }),
     playNight: (intro = true) => set({ screen: { name: 'night', key: Date.now(), intro } }),
@@ -186,9 +143,6 @@ export const useRunStore = create<RunState>()((set, get) => {
     applyPackObject: (i, ids) => edit((s) => applyPack(s, i, ids)),
     applyOwnedObject: (i, ids) => edit((s) => applyOwned(s, i, ids)),
     closeObjectPack: () => edit((s) => closeObjectPack(s)),
-    openGift: (boxId) => edit((s) => openGift(s, boxId)),
-    giftReply: (reply) => edit((s) => replyGift(s, reply)),
-    giftLike: () => edit(likeGift),
     setShopStage: (stage) => edit((s) => setShopStage(s, stage)),
     openPack: (id) => edit((s) => startPack(s, id)),
     pickFromPack: (key) => edit((s) => pickFromPack(s, key)),
@@ -200,8 +154,6 @@ export const useRunStore = create<RunState>()((set, get) => {
 /** Write every change of the save to storage. Returns the unsubscribe function. */
 export function persistRun(write: (s: SaveData) => void): () => void {
   return useRunStore.subscribe((state, prev) => {
-    // a practice save is never written
-    if (state.realSave) return;
     if (state.save && state.save !== prev.save) write(state.save);
   });
 }

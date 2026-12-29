@@ -8,7 +8,6 @@ import { SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
-import { LOCATION_MAP } from '../../game/locations';
 import { getBalance } from '../../game/balance';
 import { scorePot } from '../../game/hands';
 
@@ -60,7 +59,7 @@ describe('NightScreen interactions', () => {
 
   it('ads: the like button is there but off, and no "can\'t be liked" line', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined }) });
+    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [] }) });
     await show(save, store);
     await fireEvent.press(rail('like-button'));
     expect(rail('like-button')).toBeDisabled();
@@ -87,8 +86,6 @@ describe('NightScreen interactions', () => {
     const chip = (id: string) => screen.getAllByTestId(id)[screen.getAllByTestId(id).length - 1];
     expect(chip('chip-seen')).toHaveTextContent('13');
     expect(screen.queryByTestId('chip-like')).toBeNull();
-    expect(screen.queryByTestId('box-seen')).toBeNull();
-    expect(screen.queryByTestId('box-like')).toBeNull();
   });
 
   it('like from the rail', async () => {
@@ -135,8 +132,8 @@ describe('NightScreen interactions', () => {
     expect(screen.getByTestId('outro-block')).toBeTruthy();
   });
 
-  it('falling asleep on the bus shows a bus line', async () => {
-    const save = makeSave({ location: 'bus' });
+  it('falling asleep happens in your bedroom, with a line about it', async () => {
+    const save = makeSave();
     const store = makeNightStore(save, { earned: 9999, sleepiness: 100 });
     await show(save, store);
     // the sleep bar filled up: the night ends asleep (not on purpose)
@@ -147,8 +144,8 @@ describe('NightScreen interactions', () => {
       store.getState().outroDone();
     });
     expect(screen.getByText('You fell asleep')).toBeTruthy();
-    expect(screen.getAllByTestId('scene-bus').length).toBeGreaterThan(0); // falling asleep happens where you are
-    expect(LOCATION_MAP.bus.quips.asleep.some((q) => screen.queryByText(q))).toBe(true);
+    expect(screen.getAllByTestId('room-freya').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Worth it|algorithm|Sleep won/)).toBeTruthy();
   });
 
   it('Main menu while looking around: the phone stays down; Cancel goes back to looking', async () => {
@@ -214,79 +211,5 @@ describe('playable ads', () => {
     await settle();
     expect(store.getState().overlay).toBe('prize');
     expect(screen.getByTestId('pack-modal')).toBeTruthy();
-  });
-});
-
-describe('location events', () => {
-  it('a world cue on the feed; look up, the spot shows; tap it → handled', async () => {
-    const save = makeSave({ location: 'bathroom', day: 6 });
-    const store = makeNightStore(save, { locEvent: { id: 'bathroom.knock', at: 0 } });
-    await show(save, store);
-    await act(async () => store.getState().maybeStartEvent());
-    expect(screen.getByTestId('event-cue-world')).toBeTruthy();
-    expect(screen.getByText('KNOCK KNOCK!')).toBeTruthy();
-    await act(async () => store.getState().look('right'));
-    expect(screen.queryByTestId('event-cue-world')).toBeNull();
-    expect(screen.getByTestId('event-card')).toBeTruthy();
-    await fireEvent(screen.getByTestId('event-spot-button'), 'responderGrant');
-    expect(screen.getByTestId('event-won')).toBeTruthy();
-    expect(store.getState().night.locEvent?.result).toBe('won');
-    expect(screen.queryByTestId('practice-done')).toBeNull(); // a real run just goes on
-  });
-
-  it('ignored: the timer runs out → lost', async () => {
-    const save = makeSave({ location: 'bathroom', day: 6 });
-    const store = makeNightStore(save, { locEvent: { id: 'bathroom.knock', at: 0 } });
-    await show(save, store);
-    await act(async () => store.getState().maybeStartEvent());
-    for (let i = 0; i < 80; i++)
-      await act(async () => {
-        jest.advanceTimersByTime(100);
-      });
-    expect(store.getState().night.locEvent?.result).toBe('lost');
-  });
-});
-
-describe('practice events', () => {
-  it('the event is forced right after the first post shows, even if tonight had none scheduled', async () => {
-    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.legs' });
-    const store = makeNightStore(save, { locEvent: undefined });
-    expect(store.getState().night.locEvent).toBeUndefined();
-    await show(save, store);
-    await act(async () => {
-      jest.advanceTimersByTime(800);
-    });
-    expect(store.getState().event?.id).toBe('bathroom.legs');
-    expect(screen.getByTestId('event-cue-world')).toBeTruthy();
-    expect(screen.getByText('PINS & NEEDLES!')).toBeTruthy();
-  });
-});
-
-describe('practice: when the event is over', () => {
-  it('an overlay offers Play again / Back to events / Main menu', async () => {
-    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.knock' });
-    const store = makeNightStore(save, {});
-    const again = jest.fn();
-    const events = jest.fn();
-    const onExit = jest.fn();
-    useRunStore.setState({ save, screen: { name: 'night', key: 1 } });
-    await render(<NightScreen save={save} store={store} onFinish={jest.fn()} onExit={onExit} onPracticeAgain={again} onBackToEvents={events} />);
-    await act(async () => {
-      jest.advanceTimersByTime(800);
-    });
-    await act(async () => store.getState().look('right'));
-    await fireEvent(screen.getByTestId('event-spot-button'), 'responderGrant');
-    expect(screen.getByTestId('practice-done')).toBeTruthy();
-    expect(screen.getByText('Handled it!')).toBeTruthy();
-    // the buttons wake up a moment later (the touch that ended the event can't press them)
-    await act(async () => {
-      jest.advanceTimersByTime(500);
-    });
-    await fireEvent.press(screen.getByTestId('practice-again'));
-    expect(again).toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('practice-events'));
-    expect(events).toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('practice-menu'));
-    expect(onExit).toHaveBeenCalled();
   });
 });

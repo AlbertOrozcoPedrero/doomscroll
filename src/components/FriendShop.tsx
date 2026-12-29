@@ -1,5 +1,5 @@
 /**
- * The shop's stage 1: a social app's discover screen, in dark mode (later: the phone's light / dark setting).
+ * The shop: a social app's discover screen, in dark mode (later: the phone's light / dark setting).
  *
  *  - top: your bar (LoadoutBar, the same as at night): the friends you follow and your objects, in one line. Tap one:
  *    what it does. Drag one sideways to sort; drag it onto Sell, under the bar, to sell it for half its price
@@ -9,17 +9,16 @@
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
- *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere (with balance
- *    `gift.on`: a new message from the girl of the day, on to the Gift, her chat, and from there to the night)
+ *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere
  *
- * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
+ * `StageTabs` (① Friends · ② Shop) sits on top of the old shop grid, to come back here.
  */
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue, friendOf } from '../game/friends';
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
@@ -39,12 +38,10 @@ import { PackPic, VoucherPic } from './ShopPics';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
-import { Face } from './GirlFace';
 import { CloutSpot, EARS_TOP, hasEars, STATUS_H, StatusRow, statusTop } from './CloutSpot';
 import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { Burnable } from './Burnable';
-import { giftGirl, giftUnread } from '../game/giftShop';
 import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
@@ -53,7 +50,7 @@ export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: S
       <Text style={[styles.tabText, stage === id && styles.tabTextOn]}>{label}</Text>
     </Pressable>
   );
-  return <View style={styles.tabs}>{[tab('friends', '① Friends'), tab('gift', '② Gift'), tab('shop', '③ Shop')]}</View>;
+  return <View style={styles.tabs}>{[tab('friends', '① Friends'), tab('shop', '② Shop')]}</View>;
 }
 
 /** the app's dark palette (one place, for when the light theme comes) */
@@ -67,7 +64,6 @@ export const C = {
   empty: '#4a4363',
   gold: '#ffd23f',
 };
-export const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
 
 export const CARD_W = 148;
 export const CARD_H = 186;
@@ -344,7 +340,6 @@ interface Props {
 
 export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onUseObject, onMoveFriend, onMoveObject, onBuyPack = () => {}, onBuyVoucher = () => {}, onNext }: Props) {
   const insets = useSafeAreaInsets();
-  const b = runBalance(save);
   // the two suggestions, friends and objects mixed; what you bought leaves the row, as opened packs do
   // (a card you just bought keeps its place while it burns, as it looked before)
   const [burnt, setBurnt] = useState<{ id: string; save: SaveData }[]>([]);
@@ -453,8 +448,6 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       onPanResponderTerminate: back,
     });
   }, [pull]);
-  const girl = giftGirl(save);
-  const unread = giftUnread(save);
 
   return (
     <View style={{ flex: 1 }} testID="friend-shop">
@@ -537,26 +530,11 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
           <Clout size={15} />
           <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
         </StickerButton>
-        {b.gift.on ? (
-          // on to the gift: a message from her (the girl of the day), unread until you answer
-          <StickerButton onPress={onNext} testID="to-shop" accessibilityLabel={`New message from ${girl.name}`}>
-            <View style={styles.msgFace}>
-              <Face who={girl.id} size={30} />
-              {unread > 0 && (
-                <View style={styles.badge} testID="gift-badge">
-                  <Text style={styles.badgeText}>{unread}</Text>
-                </View>
-              )}
-            </View>
-            <Text style={styles.footText} numberOfLines={1}>{unread > 0 ? 'New message' : girl.name} ›</Text>
-          </StickerButton>
-        ) : (
-          <StickerButton label="Continue" onPress={onNext} testID="to-shop" accessibilityLabel={boss ? `Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
-            <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
-              <BossPic id={boss} size={36} />
-            </View>
-          )} />
-        )}
+        <StickerButton label="Continue" onPress={onNext} testID="to-shop" accessibilityLabel={boss ? `Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
+          <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
+            <BossPic id={boss} size={36} />
+          </View>
+        )} />
       </View>
     </View>
   );
@@ -618,7 +596,7 @@ const styles = StyleSheet.create({
   packCount: { color: '#fff', fontFamily: FONT.black, fontSize: 24, lineHeight: 26, textShadowColor: INK, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   packLine: { color: '#fff', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15, marginBottom: 6 },
 
-  // Refresh, then on to the gift full width at the very bottom 
+  // Refresh, then Continue, full width at the very bottom
   foot: { gap: 12, paddingHorizontal: 18, paddingTop: 8 },
   bossPic: { width: STORE_PIC, height: STORE_PIC, borderRadius: STORE_PIC / 2, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   // (flat, as tall as the others' button: there's nothing to press)
@@ -626,7 +604,4 @@ const styles = StyleSheet.create({
   bossWord: { color: '#fff', fontFamily: FONT.black, fontSize: 15, lineHeight: 20, letterSpacing: 2 },
   bossFace: { borderRadius: 20, borderWidth: 2, borderColor: '#fff' },
   footText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
-  msgFace: { marginRight: 8, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
-  badge: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ff2d55', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  badgeText: { color: '#fff', fontFamily: FONT.black, fontSize: 10 },
 });

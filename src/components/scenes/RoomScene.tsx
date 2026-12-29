@@ -1,11 +1,10 @@
 /**
- * The pair's own bedroom (assets/rooms at night, assets/mornings when you wake up), seen from the pillow. The picture is wider than a phone: it shows
+ * The pair's own bedroom (assets/rooms), seen from the pillow. The picture is wider than a phone: it shows
  * from its right side, where the bedside table is, and the phone lies on that table.
  */
 import { StyleSheet, View } from 'react-native';
 import { CHARACTER_MAP } from '../../game/characters';
-import { MORNING_ART, ROOM_ART } from '../gameArt.generated';
-import type { TimeOfDay } from '../BedroomScene';
+import { ROOM_ART } from '../gameArt.generated';
 import { Pic } from '../Pic';
 
 const PIC_W = 1024;
@@ -33,11 +32,10 @@ const SPOTS: Record<string, { x: number; y: number }> = {
   priya: { x: 0.82, y: 0.665 },
 };
 
-/** The pair's room of a character: the girl's id (none: no picture) */
-export function roomOf(character: string | undefined): string | null {
-  const c = character ? CHARACTER_MAP[character] : undefined;
-  const id = c ? (c.who === 'girl' ? c.id : c.pair) : null;
-  return id && ROOM_ART[id] !== undefined ? id : null;
+/** The pair's room of a character: the girl's id */
+export function roomOf(character: string): string {
+  const c = CHARACTER_MAP[character];
+  return c.who === 'girl' ? c.id : c.pair;
 }
 
 /** Where the picture lies on a screen this size */
@@ -55,10 +53,10 @@ export function roomPhoneRest(room: string, W: number, H: number) {
   return { x: p.left + at.x * p.width, y: p.top + at.y * p.height };
 }
 
-export function RoomScene({ room, width, height, time = 'night' }: { room: string; width: number; height: number; time?: TimeOfDay }) {
+export function RoomScene({ room, width, height }: { room: string; width: number; height: number }) {
   return (
-    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#060814' }]} testID={time === 'morning' ? `morning-room-${room}` : `room-${room}`}>
-      <Pic source={(time === 'morning' ? MORNING_ART[room] : undefined) ?? ROOM_ART[room]} style={{ position: 'absolute', ...place(width, height) }} />
+    <View style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: '#060814' }]} testID={`room-${room}`}>
+      <Pic source={ROOM_ART[room]} style={{ position: 'absolute', ...place(width, height) }} />
     </View>
   );
 }

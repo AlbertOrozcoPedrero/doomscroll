@@ -18,7 +18,7 @@ import { HAND_IDS, HandId } from '../hands';
 import { newSetCost, sellFriendAt } from '../friendShop';
 import { giveCard, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas, objectOdds } from '../objects';
 import { copyCard, friendsWorth, mostMade, packUse, runUseWhy } from '../objectUse';
-import { runBalance } from '../locations';
+import { runBalance } from '../runBalance';
 import { applyPack, applyPackWhy, maxPosts, OBJECT_PACK_KINDS, objectPackCost, PACK_SIZES, packPosts, packPool, packSize, picksLeft, rollObjectPack } from '../objectPack';
 import { hash, pick, rngFor, weightedPick } from '../rng';
 import { bossFor, NIGHTS_PER_ROUND, skipRewardFor } from '../run';
@@ -94,7 +94,7 @@ interface Worth {
   clout: number;
 }
 const deckKey = (d: DeckCard[]) => d.map((c) => `${c.type[0]}${c.type === 'ads' ? c.id : ''}${c.rarity[0]}${c.filter?.[0] ?? ''}${c.seal?.[0] ?? ''}${c.bonus ?? ''}`).join('');
-const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') ? JSON.stringify(s.made ?? {}) : '', s.friends.some((f) => f.startsWith('used.')) ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout')) ? s.clout : '', s.friends.map((f) => f + (s.buzz?.[f] ?? '')).join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), s.nextNightBuffs.map((b) => b.friend).join(), deckKey(s.deck ?? [])].join('|');
+const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') ? JSON.stringify(s.made ?? {}) : '', s.friends.some((f) => f.startsWith('used.')) ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout')) ? s.clout : '', s.friends.map((f) => f + (s.buzz?.[f] ?? '')).join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), deckKey(s.deck ?? [])].join('|');
 
 /** The next boss night, for a bot that gets ready for it (the run options show it) */
 const bossAhead = (save: SaveData, env: Env) => (env.memo.get('ready') ? [0, 1, 2].map((k) => save.day + k).find((d) => bossFor(save, d)) : undefined);
@@ -426,12 +426,6 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
       // the best of `size` out of 5 cards
       return { v: (p.size >= 5 ? keys.slice(0, p.picks).reduce((a, x) => a + x, 0) : keys[0] * 0.6 + keys[1] * 0.3 + keys[2] * 0.1) * H, cost: o.cost };
     }
-    case 'gift': {
-      if (o.cost === 0) return { v: 1e6, cost: 0 };
-      // what's in it isn't known: a usual friend, for one night
-      const xs = FRIENDS.filter(isLayerFriend).filter((_, i) => i % 5 === save.day % 5).map((f) => gain(save, { ...save, friends: [...save.friends, f.id] }, env));
-      return { v: xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length), cost: o.cost };
-    }
     default:
       return { v: 0, cost: o.cost };
   }
@@ -479,7 +473,6 @@ function readerShop(save: SaveData, opts: ShopOption[], env: Env): ShopOption | 
   const rarity = { common: 0, uncommon: 0.5, rare: 1.2, legend: 3 };
   const v = (x: ShopOption): number => {
     if (x.full || x.type === 'newSet') return 0;
-    if (x.type === 'gift') return x.cost ? 0 : 9;
     if (x.type === 'friend') {
       const f = FRIEND_MAP[x.key];
       return (f.target.kind === 'type' ? 2 : isLayerFriend(f) ? Math.min(3, 0.6 * have(f.target)) : 2) + rarity[f.rarity];
@@ -709,7 +702,7 @@ export function makeBot(id: string, label: string, o: BotOpts): Policy {
 /** What every bot but Random does (the dashboard lists it once, above the bots) */
 export const SMART_RULES = [
   'Shop: a purchase is worth the dopamine (and clout) it adds to a usual night, over 24 made-up feeds, times the nights left. It buys the most worth per clout while anything is worth it, then looks at up to 2 new sets. With a full bar it sells the friend that gives the least.',
-  "It never knows tomorrow's real feed, a pack's contents or what's in a gift box.",
+  "It never knows tomorrow's real feed, or a pack's contents.",
   "Friends and objects of a layer are also judged with more posts of that layer than it has: what they'll be worth if it goes on.",
   'Objects at night: a layer on a post that fits its hand, a category object on a post of another category, Delete on an Ad or Rage bait.',
 ];
@@ -765,15 +758,14 @@ export const PEOPLE_BOTS: Policy[] = [
 ];
 /** Shopping habits, all played by the good player */
 const habit = (id: string, label: string, buys?: BotOpts['buys'], more: Partial<BotOpts> = {}) => makeBot(`h.${id}`, label, { about: `The good player, but: ${label}.`, skill: { kind: 'expert', tries: 8, slips: 0.1 }, ...(buys ? { buys } : {}), ...more });
-const isGift = (x: ShopOption) => x.type === 'gift' && x.cost === 0;
 export const HABIT_BOTS: Policy[] = [
-  habit('nothing', 'buys nothing', isGift),
-  habit('friends', 'only friends', (x) => isGift(x) || x.type === 'friend' || x.type === 'newSet'),
-  habit('objects', 'only objects and packs', (x) => isGift(x) || x.type === 'object' || x.type === 'objectPack'),
+  habit('nothing', 'buys nothing', () => false),
+  habit('friends', 'only friends', (x) => x.type === 'friend' || x.type === 'newSet'),
+  habit('objects', 'only objects and packs', (x) => x.type === 'object' || x.type === 'objectPack'),
   habit('nopacks', 'never a pack', (x) => x.type !== 'objectPack'),
   habit('nolevels', 'never an Algorithm pack', (x) => !x.key.startsWith('hands.')),
   habit('nodark', 'never a Dark web pack', (x) => !x.key.startsWith('dark.')),
-  habit('levels', 'only friends and Algorithm packs', (x) => isGift(x) || x.type === 'friend' || x.key.startsWith('hands.')),
+  habit('levels', 'only friends and Algorithm packs', (x) => x.type === 'friend' || x.key.startsWith('hands.')),
   habit('loyal', 'never sells a friend', (x) => !x.full),
   habit('saver', 'keeps its clout for the interest', undefined, { saver: true }),
 ];

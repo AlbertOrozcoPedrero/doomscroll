@@ -291,9 +291,6 @@ export const giveCard = (g: ObjectGives, c: DeckCard, b: Balance): DeckCard =>
 
 // ——— the save ———
 
-/** Your objects, in bar order (ids the game no longer has are skipped) */
-export const objectsOf = (save: Pick<SaveData, 'objects'>): ObjectDef[] => (save.objects ?? []).map((id) => OBJECT_MAP[id]).filter((o): o is ObjectDef => !!o);
-
 export const objectPrice = (o: ObjectDef, b: Balance) => b.objects.price[o.tier];
 /** What selling it gives back: a share of its price, at least 1 */
 export const objectSellValue = (o: ObjectDef, b: Balance) => Math.max(1, Math.floor(objectPrice(o, b) * b.objects.sellShare));

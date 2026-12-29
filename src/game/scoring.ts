@@ -2,12 +2,9 @@
  * A post's own Seen (its chips) and Like (its Mult), scored in named stages. Its rarity, filter, hashtag and your
  * friends are not here: they work on the hand it scores in (hands.ts cardSteps).
  *
- *   points     +Points (night buffs, category upgrades, linked +🧠)
- *   mult       the +Mult pool: everything here is summed into one ×(1 + Σ) step (streaks)
- *   xmult      ×Mult (linked combos)
- *   hooks      the location, then tonight's boss (hooks: free-form functions)
+ *   points     +Points (night buffs, category upgrades)
+ *   hooks      tonight's boss (hooks: free-form functions)
  *   retrigger  "counts N×" (hooks that retrigger)
- *   last       ×Mult after everything
  *
  * Every source says what it does as ScoreOps (stage + side + kind); runStages applies them stage by stage,
  * in the order they were given within a stage. Seen and Like are scored separately (a side never reads the other).
@@ -18,7 +15,7 @@ import type { Hooks, HookState } from './hooks';
 import { applyTraced } from './hooks';
 import type { Post, Step } from './types';
 
-export const STAGES = ['points', 'mult', 'xmult', 'hooks', 'retrigger', 'last'] as const;
+export const STAGES = ['points', 'hooks', 'retrigger'] as const;
 export type Stage = (typeof STAGES)[number];
 export type Side = 'seen' | 'like';
 
@@ -26,10 +23,10 @@ export interface ScoreOp {
   stage: Exclude<Stage, 'hooks'>;
   /** which value it changes */
   side: Side | 'both';
-  /** add: +value 🧠 · x: ×value · mult: +value into the stage's +Mult pool (stage 'mult' only) */
-  kind: 'add' | 'x' | 'mult';
+  /** add: +value 🧠 · x: ×value */
+  kind: 'add' | 'x';
   value: number;
-  /** the step's label (for kind 'mult': its part of the pool's label, e.g. "[icon:bolt] Trending") */
+  /** the step's label */
   label: string;
   /** part of what the post itself shows (its own Points), not a bonus from elsewhere */
   own?: boolean;
@@ -40,7 +37,7 @@ export interface Scored {
   like: number;
   viewSteps: Step[];
   likeSteps: Step[];
-  /** the post's own Points (before its edition's Mult) */
+  /** the post's own Points */
   ownView: number;
   ownLike: number;
 }
@@ -76,24 +73,14 @@ export function runStages(
       }
       continue;
     }
-    const here = ops.filter((o) => o.stage === stage);
-    if (stage === 'mult') {
-      // the pool: one ×(1 + Σ) step per side, labelled with its parts
-      for (const side of ['seen', 'like'] as const) {
-        const parts = here.filter((o) => o.kind === 'mult' && o.value && sides(o.side).includes(side));
-        const total = parts.reduce((a, o) => a + o.value, 0);
-        if (total > 0) times(side, 1 + total, parts.map((o) => `${o.label} +${o.value}`).join(' · ') + ' Mult');
-      }
-      continue;
-    }
-    for (const o of here)
+    for (const o of ops.filter((x) => x.stage === stage))
       for (const side of sides(o.side)) {
         if (o.kind === 'add') {
           if (!o.value) continue;
           steps[side].push({ source: o.label, delta: o.value });
           val[side] += o.value;
           if (o.own) own[side] += o.value;
-        } else if (o.kind === 'x') times(side, o.value, o.label);
+        } else times(side, o.value, o.label);
       }
   }
   return { view: val.seen, like: val.like, viewSteps: steps.seen, likeSteps: steps.like, ownView: own.seen, ownLike: own.like };
@@ -112,12 +99,4 @@ export function retriggerOps(hooks: Hooks[], post: Post, s: HookState): ScoreOp[
     if (rl) out.push({ stage: 'retrigger', side: 'like', kind: 'x', value: 1 + rl, label: `${who} (counts ${rl + 1}×)` });
   }
   return out;
-}
-
-/** Seen / Like streaks: +Mult into the pool, each on its own side */
-export function streakOps(seenAdd: number, seenCount: number, likeAdd: number, likeCount: number): ScoreOp[] {
-  return [
-    ...(seenAdd ? [{ stage: 'mult', side: 'seen', kind: 'mult', value: seenAdd, label: `🔥 Seen streak ×${seenCount}` } as ScoreOp] : []),
-    ...(likeAdd ? [{ stage: 'mult', side: 'like', kind: 'mult', value: likeAdd, label: `❤️ Like streak ×${likeCount}` } as ScoreOp] : []),
-  ];
 }

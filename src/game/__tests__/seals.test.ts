@@ -28,7 +28,7 @@ describe('seals', () => {
 function see(next: Parameters<typeof postOf>[0]) {
   const save = makeSave();
   const ctx = ctxFromSave(save);
-  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next: postOf(next), streak: { type: 'food', count: 1 } });
+  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next: postOf(next) });
   return { ctx, save, night: nextPost(ctx, night) };
 }
 

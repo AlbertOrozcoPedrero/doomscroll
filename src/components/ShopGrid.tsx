@@ -24,15 +24,11 @@ import { useDrag } from '../state/drag';
 interface Props {
   save: SaveData;
   shop: ShopState;
-  /** content above the grid (scrolls with it) */
-  header?: React.ReactElement;
   bottomInset?: number;
   refreshLabel: string;
   canRefresh: boolean;
   /** tap: its details (a popover pointing at the tile) */
   onOffer: (id: string, anchor: Anchor | null) => void;
-  /** (unused: holding a tile picks it up now) */
-  onPeek?: (id: string | null) => void;
   onPack: (id: string, anchor: Anchor | null) => void;
   onRefresh: () => void;
 }

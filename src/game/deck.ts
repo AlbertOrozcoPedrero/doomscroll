@@ -4,7 +4,7 @@
  *   - 4 suits (pets, fitness, food, travel) × balance.deck.perSuit identical posts, + balance.deck.ads ads.
  *     Every post starts common.
  *   - A card is only what the post IS (category, edition, seal). Everything else (channel, caption,
- *     values, the combo on its like) is rolled when it's shown, as before.
+ *     values) is rolled when it's shown, as before.
  *   - Every night the deck is shuffled with the night's seed and dealt in order; if the night outlasts it,
  *     it's reshuffled and dealt again (loop 1, 2…). The first post of a night is never an ad.
  *   - Random interruptions (playable ads) take their own feed slots, outside the deck.
@@ -17,7 +17,6 @@ import { DeckCard, FilterId, NightState, Rarity, SealId, TypeId } from './types'
 
 /** The deck's suits, in display order */
 export const SUITS: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
-export const isSuit = (t: TypeId) => SUITS.includes(t);
 
 /**
  * Seals (Balatro style): one hashtag per post. Each seal says what it does here; the engine reads
@@ -112,12 +111,6 @@ export const rarityBonus = (r: Rarity, b: Balance) =>
 export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
 /** Is this filter wild (Black & White: any category)? */
 export const isWild = (f: FilterId | undefined) => !!(f && FILTERS[f].wild);
-/**
- * Is this post of that category? Its own category; a wild one (Black & White) is any category.
- * (Streaks and combos go through this.)
- */
-export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean => isWild(p.filter) || p.type === t;
-
 /** Hyped the most, Viral the least */
 const randomRarity = (rng: Rng) => weightedPick(rng, ['rare', 'trending', 'viral'] as const, [3, 2, 1]);
 
@@ -215,9 +208,3 @@ export function deckBySuit(deck: DeckCard[]): { type: TypeId; cards: DeckCard[] 
   return types.map((type) => ({ type, cards: deck.filter((c) => c.type === type) })).filter((g) => g.cards.length > 0);
 }
 
-/** How many cards of each rarity (ads not counted) */
-export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {
-  const out: Record<Rarity, number> = { common: 0, rare: 0, trending: 0, viral: 0 };
-  for (const c of deck) if (c.type !== 'ads') out[c.rarity]++;
-  return out;
-}

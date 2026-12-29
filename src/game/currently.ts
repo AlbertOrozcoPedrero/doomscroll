@@ -5,7 +5,7 @@
 import { ctxFromSave } from './engine';
 import { buzzText, FriendDef, friendText, handEffect, HandFacts, LAYERED, NO_FACTS, friendOf } from './friends';
 import { HAND_IDS, HAND_NAMES } from './hands';
-import { runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { OBJECT_MAP, ObjectDef, objectLabel } from './objects';
 import { friendsWorth, mostMade } from './objectUse';
 import { SaveData } from './types';

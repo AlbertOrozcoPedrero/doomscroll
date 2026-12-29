@@ -1,5 +1,5 @@
 /**
- * The girls' full-body cut-outs for the shop's gift stage: each girl's front pose cut from her character sheet
+ * The girls' full-body cut-outs (her face on her posts is cropped from it): each girl's front pose cut from her character sheet
  * (reports/post-art-sheets/<id>-sheet.jpg, local only), the sheet's flat green background made see-through,
  * a white sticker border baked around her, scaled down for the app:
  *

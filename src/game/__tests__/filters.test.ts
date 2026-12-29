@@ -4,18 +4,18 @@
  */
 import { BASE } from '../balance';
 import { FILTER_IDS, FILTERS, startingDeck } from '../deck';
-import { comboMatches, ctxFromSave, finishNight, likeCurrent, nextPost } from '../engine';
+import { ctxFromSave, finishNight, likeCurrent, nextPost } from '../engine';
 import { migrateSave } from '../storage';
 import { newSave } from '../economy';
 import { FilterId, Post } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 const fx = BASE.filters;
-/** See `next` (4 Seen / 6 Like) right after a food post, no streak */
+/** See `next` (4 Seen / 6 Like) right after a food post */
 function see(next: Partial<Post> & { type: Post['type'] }, o: Parameters<typeof makeNight>[1] = {}) {
   const save = makeSave();
   const ctx = ctxFromSave(save);
-  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next: postOf({ id: 'p', viewReward: 4, likeReward: 6, ...next }), streak: { type: 'food', count: 1 }, deck: undefined, ...o });
+  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next: postOf({ id: 'p', viewReward: 4, likeReward: 6, ...next }), deck: undefined, ...o });
   const n = nextPost(ctx, night);
   return { n, p: n.posts[n.index], ctx, save };
 }
@@ -41,10 +41,9 @@ describe('filter effects', () => {
     for (const filter of FILTER_IDS as FilterId[]) expect(see({ id: `p-${filter}`, type: 'pets', filter }).p).toMatchObject({ viewReward: 4, likeReward: 6 });
   });
 
-  it('Black & White: wild, it goes into the hand as any category (and counts as any category for combos)', () => {
+  it('Black & White: wild, it goes into the hand as any category', () => {
     const { n, ctx } = see({ type: 'travel', filter: 'bw' });
     expect(likeCurrent(n, ctx).pot?.posts.at(-1)).toMatchObject({ id: 'p', wild: true });
-    expect(comboMatches({ kind: 'type', id: 'pets' }, { type: 'travel', tags: [], filter: 'bw' })).toBe(true);
   });
 
   it('Gold Hour: each time its hand scores, 1 in 4 it wears off; its deck card loses it after the night', () => {

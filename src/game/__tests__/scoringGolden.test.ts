@@ -1,6 +1,6 @@
 /**
  * Golden scoring snapshot: the exact Seen / Like value of every post (and the steps that built it) across
- * deterministic nights that touch every filter, seal, edition, streaks, Seen hands (combos are off) and every boss.
+ * deterministic nights that touch every filter, seal, edition, hits and every boss.
  *
  * Its job is to guard refactors of the scoring pipeline (e.g. "scoring in named stages"): the snapshot must
  * not change. If a change is MEANT to move numbers (balance tweak, new rule), review the diff and run
@@ -51,7 +51,7 @@ function play(save: SaveData): string[] {
   const lines: string[] = [];
   const log = (night: NightState) => {
     const p = night.posts[night.index];
-    const tag = `${p.type}/${p.rarity}${p.filter ? `/${p.filter}` : ''}${p.seal ? ` #${p.seal}` : ''}${p.streak ? ` streak${p.streak}` : ''}`;
+    const tag = `${p.type}/${p.rarity}${p.filter ? `/${p.filter}` : ''}${p.seal ? ` #${p.seal}` : ''}`;
     lines.push(`${night.index} ${tag} · Seen ${p.viewReward} Like ${p.likeReward}${p.liked ? ' ♥' : ''} · earned ${night.earned}`);
     if (p.viewSteps.length) lines.push(`   seen: ${fmtSteps(p.viewSteps)}`);
     if (p.liked && p.likeSteps.length) lines.push(`   like: ${fmtSteps(p.likeSteps)}`);

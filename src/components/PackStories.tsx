@@ -13,7 +13,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { packKind, PACK_KINDS, packSize, picksLeft } from '../game/objectPack';
 import type { FilterId, Rarity, SaveData } from '../game/types';
 import { Rect, useFx } from '../state/fx';

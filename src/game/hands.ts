@@ -74,10 +74,8 @@ export interface LayerPart {
 
 /** One friend firing on a card: what it did (the scoring animation replays these) */
 export interface FriendHit {
-  /** the friend's id (its alias); a gift's copy has the same id */
+  /** the friend's id (its alias) */
   id: string;
-  /** a gift's one-night copy (not in the bar) */
-  gift?: boolean;
   emoji: string;
   /** seen: on the dopamine · like: on the Rush */
   side: 'seen' | 'like';
@@ -252,7 +250,7 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
   for (const fr of friendsOn(friends, { type: as, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, { edited: true, category: as, saved: p.saved, fifth })) {
     const v = fr.x ?? fr.add ?? 0;
     if (!v) continue;
-    out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, ...(fr.label ? { gift: true } : {}), emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: fr.add }) } }));
+    out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: fr.add }) } }));
   }
   // the extra times: its hashtag's, then your friends'
   const seal = p.seal;
@@ -276,7 +274,7 @@ function stepSource(s: CardStep, card: string): string {
               : `[tag:${by.part.id}]`
           : by.kind === 'boss'
             ? 'Boss'
-          : `${by.hit.emoji} ${by.hit.gift ? 'gift' : `@${by.hit.id}`}`;
+          : `${by.hit.emoji} @${by.hit.id}`;
   return `${card} ${what}`;
 }
 
@@ -293,7 +291,7 @@ export function bossFactor(b: Balance, id: HandId, done: HandId[]): number {
 
 /**
  * Scores a hand: 0 dopamine × 1 Rush, then the kind's Rush, then card by card in the order liked, each step on the
- * dopamine or the Rush (cardSteps). `friends`: your bar (and tonight's gifts), in order. Works on a hand that isn't
+ * dopamine or the Rush (cardSteps). `friends`: your bar, in order. Works on a hand that isn't
  * full yet too: what it would be worth as it is. `facts`: the night as it scores, for the friends that look at it.
  * `done`: the kinds you made tonight before it, for the bosses that mind.
  */

@@ -3,8 +3,7 @@
  * scroll, shop, scroll, shop, scroll (boss), shop. A night without a boss can be skipped for a reward (RoundScreen).
  */
 import { BASE } from './balance';
-import { friendText, giftDef } from './friends';
-import { runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
 import { SUITS } from './deck';
 import { buyCategoryPerk, categoryLevel } from './economy';
@@ -16,7 +15,7 @@ export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 /** A round: this many batches of posts (nights), a shop after each; the last one has a boss. */
 export const NIGHTS_PER_ROUND = 3;
 
-export const totalNights = (save: Pick<SaveData, 'difficulty' | 'location' | 'character'>) => runBalance(save).run.rounds * NIGHTS_PER_ROUND;
+export const totalNights = (save: Pick<SaveData, 'difficulty' | 'character'>) => runBalance(save).run.rounds * NIGHTS_PER_ROUND;
 export const roundOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_ROUND) + 1;
 export const isBossNight = (day: number) => day % NIGHTS_PER_ROUND === 0;
 const isMajor = (round: number) => round % 2 === 0 || round >= BASE.run.rounds;
@@ -65,8 +64,6 @@ export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
   if (b.likes) parts.push(`+${b.likes * BASE.hand.size} likes`);
-  const gift = b.friend ? giftDef(b.friend, b.onlyType) : null;
-  if (gift) parts.push(friendText(gift));
   return parts.join(', ');
 }
 

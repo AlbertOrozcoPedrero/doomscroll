@@ -3,7 +3,7 @@
  * assets/posts, components/postArt.generated.ts).
  *
  * Every picture belongs to a girl (<girl>-<n>): a post showing her picture is her post: her account
- * (giftShop.ts GIFT_GIRLS: name and handle) and the caption she wrote for that picture (girlCaptions.ts).
+ * (girls.ts GIFT_GIRLS: name and handle) and the caption she wrote for that picture (girlCaptions.ts).
  *
  *   plan     decided when the night starts (NightState.art): each category's pictures shuffled with the
  *            night's seed. Everything the night can show is known then, so the screen preloads it.

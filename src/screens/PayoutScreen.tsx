@@ -18,7 +18,7 @@ import { S, sticker, StickerButton } from '../components/Sticker';
 import { likesLeftText } from '../game/engine';
 import { friendHandle, friendOf } from '../game/friends';
 import { HAND_NAMES } from '../game/hands';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
 import { playFx, rectOf } from '../state/fx';

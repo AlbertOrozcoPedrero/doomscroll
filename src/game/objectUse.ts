@@ -6,7 +6,7 @@
 import { randomLayer, SUITS } from './deck';
 import { addFriend, friendHandle, FRIENDS, friendSellValue, friendsOf, FriendRarity, follows, friendOf } from './friends';
 import { HAND_IDS, HAND_NAMES, HandId } from './hands';
-import { runBalance } from './locations';
+import { runBalance } from './runBalance';
 import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel, objectOdds } from './objects';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { DeckCard, SaveData } from './types';

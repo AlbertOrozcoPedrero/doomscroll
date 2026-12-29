@@ -21,7 +21,6 @@ describe('save migration', () => {
     expect(m.version).toBe(SAVE_VERSION);
     expect(m.day).toBe(1);
     expect(m.difficulty).toBe('normal');
-    expect(m.location).toBe('bed');
     expect(m.meta.bestDay).toBe(7);
     expect((m as unknown as Record<string, unknown>).apps).toBeUndefined();
     expect((m as unknown as Record<string, unknown>).batteryPct).toBeUndefined();
@@ -65,17 +64,20 @@ describe('save migration', () => {
     expect(m.lastPayout).toMatchObject({ found: { friend: 'quad.like.x1.5' }, news: [{ friend: 'rule.tripledoublepay.3', object: 'level.penta' }] });
   });
 
-  it('…what they grew and tonight\'s gifts too; the Two pair grower is now the Full one, from 0', () => {
-    const s = { ...newSave(3), friends: ['triple.grow.1', 'twopair.grow.2'], grown: { 'triple.grow.1': 5, 'twopair.grow.2': 9 }, nextNightBuffs: [{ friend: 'viral.like.8' }] };
+  it('…what they grew too; the Two pair grower is now the Full one, from 0', () => {
+    const s = { ...newSave(3), friends: ['triple.grow.1', 'twopair.grow.2'], grown: { 'triple.grow.1': 5, 'twopair.grow.2': 9 }, nextNightBuffs: [{ friend: 'viral.like.8' }, { source: 'Skip', likes: 1 }] };
     const m = migrateSave(s as never);
     expect(m.friends).toEqual(['triple.grow.2', 'tripledouble.grow.like.1']);
     expect(m.grown).toEqual({ 'triple.grow.2': 5 });
-    expect(m.nextNightBuffs[0].friend).toBe('viral.like.12');
+    // (a gift from the old gift chat is gone; a skip's bonus stays)
+    expect(m.nextNightBuffs).toEqual([{ source: 'Skip', likes: 1 }]);
     // every name a friend ever had leads to one the game has
     for (const id of ['clout.seen.2', 'twopair.like.2', 'noskips.like.4', 'saved.seen.20', 'rule.saves.1', 'rarity.like.x2', 'duet.like.4', 'goldhour.like.4']) expect(migrateSave({ ...newSave(3), friends: [id] } as never).friends).toHaveLength(1);
   });
 
-  it('a save with an unknown location goes back to bed', () => {
-    expect(migrateSave({ ...newSave(), version: 4, location: 'moon' } as never).location).toBe('bed');
+  it('a save from when there were other places and their events loads without them', () => {
+    const m = migrateSave({ ...newSave(), location: 'bus', practiceEvent: 'bus.stop' } as never);
+    expect(m).not.toHaveProperty('location');
+    expect(m).not.toHaveProperty('practiceEvent');
   });
 });

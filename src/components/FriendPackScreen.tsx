@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { friendLines, friendTextNow, morningFacts } from '../game/currently';
 import { FRIEND_MAP, friendHandle, friendOf } from '../game/friends';
-import { runBalance } from '../game/locations';
+import { runBalance } from '../game/runBalance';
 import { applyPackWhy } from '../game/objectPack';
 import { playFx, Rect, setAway, Spot, useFx } from '../state/fx';
 import { RARITY } from '../theme';

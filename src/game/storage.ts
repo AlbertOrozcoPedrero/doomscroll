@@ -3,7 +3,6 @@ import { OBJECT_MAP } from './objects';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { newRun, newSave } from './economy';
 import { isFeed, isPlayable } from './characters';
-import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { SaveData } from './types';
 import { PACK_MAP } from './shop';
 import { picFromIndex, pinDeckArt } from './postArt';
@@ -36,14 +35,14 @@ export const SAVE_VERSION = 8;
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   const base = newSave();
   if ((raw as { version?: number }).version === SAVE_VERSION) {
-    const location = isLocationId(raw.location) ? raw.location : DEFAULT_LOCATION;
-    const s: SaveData = { ...base, ...raw, location, character: isPlayable(raw.character) ? raw.character : undefined, feed: isFeed(raw.feed) ? raw.feed : undefined, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
+    // (the other places and their events are gone: an old save's are left out)
+    const { location: _place, practiceEvent: _practice, ...kept } = raw as Partial<SaveData> & { location?: unknown; practiceEvent?: unknown };
+    const s: SaveData = { ...base, ...kept, character: isPlayable(raw.character) ? raw.character : undefined, feed: isFeed(raw.feed) ? raw.feed : undefined, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
     return withoutUnknownCards(s);
   }
   return newRun({
     ...base,
     difficulty: raw.difficulty ?? base.difficulty,
-    upgradeMode: raw.upgradeMode ?? base.upgradeMode,
     meta: { ...base.meta, ...raw.meta },
   });
 }
@@ -100,11 +99,12 @@ const payoutNow = (p: NonNullable<SaveData['lastPayout']>): SaveData['lastPayout
 
 /** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
 function withoutUnknownCards(raw: SaveData): SaveData {
+  // (a shop from when it had the gift chat: its boxes go)
+  const { gift: _gift, ...rawShop } = (raw.shop ?? {}) as NonNullable<SaveData['shop']> & { gift?: unknown };
   const shop = raw.shop && {
-    ...raw.shop,
+    ...rawShop,
     friends: raw.shop.friends?.map((o) => ({ ...o, friend: renamed(o.friend) })),
     objects: raw.shop.objects?.map((o) => ({ ...o, object: renamed(o.object) })),
-    gift: raw.shop.gift && { ...raw.shop.gift, boxes: raw.shop.gift.boxes.map((b) => ({ ...b, friend: renamed(b.friend) })) },
   };
   const s: SaveData = {
     ...raw,
@@ -114,7 +114,8 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     ...(raw.lastPayout ? { lastPayout: payoutNow(raw.lastPayout) } : {}),
     ...(raw.grown ? { grown: grownNow(raw.grown) } : {}),
     ...(raw.buzz ? { buzz: Object.fromEntries(Object.entries(raw.buzz).map(([id, x]) => [renamed(id), x])) } : {}),
-    ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.map((x) => (x.friend ? { ...x, friend: renamed(x.friend) } : x)) } : {}),
+    // (…and so do the gifts waiting for your next target)
+    ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.filter((x) => !('friend' in x)) } : {}),
     objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.kind === 'posts' ? raw.objectPack.objects : raw.objectPack.objects.map(renamed), ...(raw.objectPack.buzz ? { buzz: Object.fromEntries(Object.entries(raw.objectPack.buzz).map(([id, x]) => [renamed(id), x])) } : {}) },
     shop,
   };

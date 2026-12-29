@@ -12,7 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { FilterId } from '../game/types';
 import { FILTERS } from '../game/deck';
-import { useReduceMotion } from './StreakFire';
+import { useReduceMotion } from './useReduceMotion';
 
 /** A filter can replace the post's background colours (Black & White, Gold Hour) */
 export function filterColors(filter: FilterId | undefined, colors: [string, string]): [string, string] {

@@ -4,7 +4,7 @@ import { BASE } from '../balance';
 import { postValues } from '../shop';
 import { applyResult, canLike, ctxFromSave, likeCurrent, nextPost, nightGives, startNight } from '../engine';
 import { FRIEND_MAP, friendSellValue, friendText, handEffect, HandFacts, nightClout, NO_FACTS, runFacts, withCopies } from '../friends';
-import { runBalance } from '../locations';
+import { runBalance } from '../runBalance';
 import { countUse, OBJECT_MAP, resolveGives, useUp } from '../objects';
 import { friendsWorth, mostMade, runUse, runUseWhy } from '../objectUse';
 import { type ChainPost, type HandId, scorePot } from '../hands';
@@ -12,7 +12,7 @@ import type { NightResult, SaveData } from '../types';
 
 const eff = (id: string, facts: Partial<HandFacts>, kind: HandId = 'triple') => handEffect(FRIEND_MAP[id], kind, 2, { ...NO_FACTS, ...facts });
 const night = (s: SaveData, hands: HandId[] = [], o: Partial<NightResult> = {}) =>
-  applyResult(s, { day: s.day, passed: true, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, comboHits: 0, typeSeen: {}, typeLiked: {}, handsLeft: 0, hands: hands.map((id) => ({ id, total: 1 })), ...o } as unknown as NightResult);
+  applyResult(s, { day: s.day, passed: true, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, typeSeen: {}, typeLiked: {}, handsLeft: 0, hands: hands.map((id) => ({ id, total: 1 })), ...o } as unknown as NightResult);
 
 describe('friends that look at the hand and the run', () => {
   it('first hand, a kind made again, every 4th hand', () => {

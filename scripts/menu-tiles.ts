@@ -13,7 +13,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { GIFT_GIRLS } from '../src/game/girls';
 import { hash, mulberry32 } from '../src/game/rng';
 import { IconName, PATHS } from '../src/components/iconPaths';
@@ -45,7 +45,7 @@ const shuffle = <T,>(a: readonly T[]) => {
   }
   return out;
 };
-const png64 = async (img: sharp.Sharp) => `data:image/png;base64,${(await img.png().toBuffer()).toString('base64')}`;
+const png64 = async (img: Sharp) => `data:image/png;base64,${(await img.png().toBuffer()).toString('base64')}`;
 /** a picture, cut to w × h points */
 const data = (file: string, w: number, h: number) => png64(sharp(path.join(ROOT, file)).resize(w * SCALE, h * SCALE, { fit: 'cover' }));
 

@@ -3,14 +3,12 @@
  * The CLI is scripts/sim-lab.ts; the guard rails are src/game/__tests__/balanceGuard.test.ts.
  */
 import { HAND_IDS, HandId } from '../hands';
-import { LOCATIONS, LocationId } from '../locations';
 import { Difficulty } from '../balance';
 import { BOSS_MAP } from '../bosses';
 import { BOT_MAP, BOTS } from './bots';
 import { Component, COMPONENT_LABEL, COMPONENTS, RunRecord, simulateRun, SimParams } from './core';
 
 export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
-export const LOCATION_IDS: LocationId[] = LOCATIONS.map((l) => l.id);
 
 const q = (xs: number[], p: number) => {
   if (!xs.length) return 0;
@@ -183,7 +181,7 @@ export function expBots(seeds: number[], p: Partial<SimParams> = {}, onRuns?: (i
     if (b.id !== 'random')
       for (const r of runs)
         for (const d of r.decisions) {
-          if (d.t !== 'pack.pick' && d.t !== 'prize.pick' && d.t !== 'gift.pick') continue;
+          if (d.t !== 'pack.pick' && d.t !== 'prize.pick') continue;
           for (const o of d.options ?? []) {
             const e = shown.get(o) ?? { kind: o.split(':')[0], shown: 0, picked: 0 };
             e.shown++;
@@ -202,7 +200,6 @@ export function expBots(seeds: number[], p: Partial<SimParams> = {}, onRuns?: (i
 
 export interface MatrixCell {
   difficulty: Difficulty;
-  location: LocationId;
   bot: string;
   winRate: number;
   winCI: [number, number];
@@ -211,7 +208,7 @@ export interface MatrixCell {
 }
 export interface MatrixResult {
   cells: MatrixCell[];
-  /** per difficulty (all locations pooled), per bot */
+  /** per difficulty per bot */
   curves: { difficulty: Difficulty; bot: string; curve: NightPoint[]; bosses: Summary['bosses'] }[];
 }
 
@@ -220,15 +217,9 @@ export function expMatrix(seeds: number[], bots: string[], base: Partial<SimPara
   const curves: MatrixResult['curves'] = [];
   for (const difficulty of DIFFICULTIES)
     for (const bot of bots) {
-      const pooled: RunRecord[] = [];
-      for (const location of LOCATION_IDS) {
-        const runs = runMany(bot, seeds, { ...base, difficulty, location });
-        pooled.push(...runs);
-        const s = summarize(runs);
-        const dd = Object.entries(s.deathsByDay).sort((a, z) => z[1] - a[1])[0];
-        cells.push({ difficulty, location, bot, winRate: s.winRate, winCI: s.winCI, survivedMean: s.survivedMean, deadliestDay: dd ? Number(dd[0]) : null });
-      }
-      const s = summarize(pooled);
+      const s = summarize(runMany(bot, seeds, { ...base, difficulty }));
+      const dd = Object.entries(s.deathsByDay).sort((a, z) => z[1] - a[1])[0];
+      cells.push({ difficulty, bot, winRate: s.winRate, winCI: s.winCI, survivedMean: s.survivedMean, deadliestDay: dd ? Number(dd[0]) : null });
       curves.push({ difficulty, bot, curve: s.curve, bosses: s.bosses });
     }
   return { cells, curves };
@@ -260,21 +251,16 @@ export function expLift(seeds: number[], bot: string, base: Partial<SimParams> =
 }
 
 export interface SensitivityRow {
-  param: 'minigameWin' | 'eventWin';
+  param: 'minigameWin';
   value: number;
-  location: LocationId;
   winRate: number;
   survivedMean: number;
 }
 
-export function expSensitivity(seeds: number[], bot: string, locations: LocationId[], base: Partial<SimParams> = {}): SensitivityRow[] {
-  const out: SensitivityRow[] = [];
-  for (const param of ['minigameWin', 'eventWin'] as const)
-    for (const value of [0, 0.5, 1])
-      for (const location of param === 'eventWin' ? locations : ['bed' as LocationId]) {
-        const s = summarize(runMany(bot, seeds, { ...base, location, [param]: value }));
-        out.push({ param, value, location, winRate: s.winRate, survivedMean: s.survivedMean });
-      }
-  return out;
+export function expSensitivity(seeds: number[], bot: string, base: Partial<SimParams> = {}): SensitivityRow[] {
+  return [0, 0.5, 1].map((value) => {
+    const s = summarize(runMany(bot, seeds, { ...base, minigameWin: value }));
+    return { param: 'minigameWin', value, winRate: s.winRate, survivedMean: s.survivedMean };
+  });
 }
 

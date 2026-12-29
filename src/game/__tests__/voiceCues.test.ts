@@ -1,6 +1,6 @@
 import { cashOutCue, potSpeaker } from '../voiceCues';
 import { GIRL_VOICES, VOICE_SLOTS } from '../girlVoices';
-import { GIFT_GIRLS } from '../giftShop';
+import { GIFT_GIRLS } from '../girls';
 
 const posts = [
   { id: 'a', girl: 'hana' },

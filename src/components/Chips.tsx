@@ -3,13 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { BAD_POSTS, BadKind } from '../game/deck';
-import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
+import { PostKind, TagId, TypeId } from '../game/types';
 import { EditionName } from './Views';
 import { RARITY, RarityName } from '../theme';
 
 /**
  * One visual language for categories and tags. The same boxed chip is used for the
- * post's category, its tags, and anything that refers to them (combos, shop, saved…).
+ * post's category, its tags, and anything that refers to them (shop, saved…).
  */
 
 /** Category chips are icon-only everywhere; only the post's own category (on the post) shows its name (iconOnly={false}). */
@@ -79,10 +79,6 @@ export function TagChip({ tag, small, center }: { tag: TagId; small?: boolean; c
       <Text style={[styles.text, { color: contrastOn(t.color) }, small && styles.smallText]}>{t.label}</Text>
     </View>
   );
-}
-
-export function MatchChip({ match, small, iconOnly }: { match: ComboMatch; small?: boolean; iconOnly?: boolean }) {
-  return match.kind === 'type' ? <TypeChip type={match.id} small={small} iconOnly={iconOnly} /> : <TagChip tag={match.id} small={small} />;
 }
 
 const KIND_LABEL: Record<PostKind, string> = { photo: '📸 Photo', video: '🎞️ Video', text: '💬 Text' };
@@ -182,42 +178,6 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
   );
 }
 
-/**
- * A linked effect, short, with icon-only chips:
- *   "the next [X] post" (waits however long it takes):  Next [eye]/[heart] [X] post: [Mult ×2]
- *   a combo on the next N posts (×N counts down):       If next is [X] (×3): [eye] +10 🧠
- * Flat 🧠 only adds to Seen; a Mult multiplies Seen and Like.
- */
-export function ComboText({ combo, color = '#fff', size, iconTypes = true }: { combo: Combo; color?: string; size?: number; iconTypes?: boolean }) {
-  const t = [styles.line, { color }, size ? { fontSize: size } : null];
-  const acts = combo.add ? <ActionChip action="see" small /> : <ActionChip action="both" small />;
-  const value = combo.add ? (
-    <GainChip value={`+${combo.add}`} />
-  ) : (
-    <MultChip value={String(combo.mult)} small />
-  );
-  if (combo.untilHit)
-    return (
-      <View style={styles.inline}>
-        <Text style={t}>Next</Text>
-        {acts}
-        <MatchChip match={combo.match} small iconOnly={iconTypes} />
-        <Text style={t}>post:</Text>
-        {value}
-      </View>
-    );
-  return (
-    <View style={styles.inline}>
-      <Text style={t}>If next is</Text>
-      <MatchChip match={combo.match} small iconOnly={iconTypes} />
-      {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
-      <Text style={t}>:</Text>
-      {acts}
-      {value}
-    </View>
-  );
-}
-
 /** height of every small chip */
 const CHIP_H = 20;
 
@@ -238,9 +198,7 @@ const styles = StyleSheet.create({
   smallText: { fontSize: 12, lineHeight: 15 },
   large: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, borderWidth: 2 },
   largeText: { fontSize: 15, fontFamily: FONT.black },
-  tries: { color: 'rgba(255,255,255,0.6)', fontFamily: FONT.black },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 3, flexShrink: 1 },
-  line: { fontSize: 13, fontFamily: FONT.heavy },
   title: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   detail: { color: '#fff', fontSize: 13, marginTop: 2 },
   from: { color: 'rgba(255,255,255,0.55)', fontFamily: FONT.heavy },

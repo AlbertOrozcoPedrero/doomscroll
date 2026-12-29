@@ -1,15 +1,14 @@
 /**
- * Hooks: how always-on effects (the location, tonight's boss) change your nights. Each effect is a set of hooks;
- * they apply in order (the location, then the boss), so flat bonuses (+) before multipliers (×) matter.
+ * Hooks: how always-on effects (tonight's boss) change your nights. Each effect is a set of hooks;
+ * they apply in order, so flat bonuses (+) before multipliers (×) matter.
  * Descriptions use tokens rendered as chips: [type:x] [kind:x] [mult:x] [see] [like] [+N].
  */
 import type { EventHandlers } from './events';
-import { ActiveCombo, NightState, Post } from './types';
+import { NightState, Post } from './types';
 
 export interface HookState {
   seenCount: number;
   likedCount: number;
-  activeCombos: ActiveCombo[];
   /** First post of this category tonight */
   firstOfType: boolean;
   /** The night as it is when the post shows up (charges left, what you've seen…); missing in some tests */
@@ -27,10 +26,6 @@ export interface Hooks {
   sleepMult?: number;
   /** Extra sleepiness delta for a post (before multipliers) */
   sleepFlat?: (post: Post) => number;
-  /** Added to every combo's multiplier when it fires */
-  comboBonus?: number;
-  /** Chance (0–1) that a good post carries a combo that starts as soon as it is SEEN */
-  seenComboChance?: number;
   /** Extra charges per night */
   extraLikes?: number;
   /** Event triggers: react to what happens in a night with actions (see events.ts) */
@@ -45,13 +40,12 @@ export interface Hooks {
 }
 
 export const applySeen = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
-export const applyLike = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: Hooks[], key: 'sleepMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'foresee' | 'seenComboChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: Hooks[], key: 'extraLikes' | 'foresee') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const sleepFlat = (hooks: Hooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 
 
-/** Same as applySeen/applyLike but records every hook that changed the value. */
+/** Runs the hooks on a post's Seen or Like and records every hook that changed the value. */
 export function applyTraced(
   hooks: Hooks[],
   which: 'seen' | 'like',

@@ -48,15 +48,6 @@ export interface Balance {
     goldHourXMult: number; goldHourFadeChance: number;
     sparkleMultChance: number; sparkleMult: number; sparkleCloutChance: number; sparkleClout: number;
   };
-  /**
-   * Streaks, each its own (numbers still to tune): +perPost Mult for each post of the same category in a row
-   * (2 in a row: +1, 3: +2…), at most +maxMult, in the +Mult pool (with Trending).
-   *   seen  posts of the same category SEEN in a row: on their Seen value; an ad resets it
-   *   like  posts of the same category LIKED in a row: on their Like value; liking another category resets it
-   *         (posts you scroll past without a like don't)
-   */
-  /** on: the feature flag (off: no streak Mult, no badges; the code stays) */
-  streak: { on: boolean; seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
   /** Seals (deck.ts → SEALS): #motivation gives this much clout each time it scores in a hand */
   seals: { motivationPerPost: number };
   /**
@@ -108,11 +99,6 @@ export interface Balance {
     timeRampPerMinute: number;
     /** Late Coffee can't cut sleep gain below this multiplier */
     coffeeMinMult: number;
-    /** A post shows its sleepiness effect when its category adds/removes at least this much */
-    showEffectAt: number;
-    /** Drowsy pulse thresholds (sleepiness %) */
-    drowsyAt: number;
-    veryDrowsyAt: number;
   };
 
   /** A run = rounds × 3 nights (run.ts); the third of each has a boss */
@@ -252,15 +238,6 @@ export interface Balance {
     };
   };
 
-  /** The shop's Gift stage (giftShop.ts): wrapped boxes holding a friend's effect for your next night */
-  gift: {
-    /** false: the stage is out of the game (Friends goes straight on to the night) */
-    on: boolean;
-    boxes: number;
-    /** the first box is free; each more costs base, then +step more each time */
-    extraBase: number;
-    extraStep: number;
-  };
 
   shop: {
     /** TESTING: everything in the shop costs 0 (the Test difficulty turns it on) */
@@ -291,10 +268,6 @@ export interface Balance {
   playables: {
     /** Feature flag: false = no minigame posts in the night's feed (the games' code stays; Dec 2026: off for now) */
     on: boolean;
-    /** Fast scrolling past a game: arriving on a game post less than `fastSwipeMs` after the last swipe locks swiping for `swipeLockMs` (feature flag: `swipeLock`) */
-    swipeLock: boolean;
-    fastSwipeMs: number;
-    swipeLockMs: number;
     chances: number[];
     slotMin: number;
     slotMax: number;
@@ -328,31 +301,6 @@ export interface Balance {
   };
 
   /**
-   * Location events: something happens where you are; look up and act before the timer ends.
-   * `chance` per night (any night, or only boss nights with `bossNightsOnly`); it starts on a post
-   * between slotMin and slotMax. Per event: seconds to act,
-   * taps needed, and one reward / penalty (dopamine as a share of tonight's target: + gives, − takes).
-   */
-  locationEvents: {
-    chance: number;
-    bossNightsOnly: boolean;
-    slotMin: number;
-    slotMax: number;
-    /** reward: every effect applies; gift: chance of a free pack */
-    events: Record<string, { seconds: number; taps: number; reward: PlayableEffect[]; gift: { pack: number }; penalty: PlayableEffect }>;
-  };
-
-  /** Real (monetization) ads. See src/ads */
-  monetization: {
-    /** Rewarded "stay awake" per night (offered only if the target isn't met) */
-    revivesPerNight: number;
-    reviveSleep: number;
-  };
-
-  /** Repeat-category fatigue. decay 1 = off (default); kept for effects / bosses that may want it */
-  tolerance: { decay: number; floor: number };
-
-  /**
    * Rarities (Balatro's editions), on the hand their post scores in, when the card scores:
    *   rare      Hyped     (Foil)        +hypedChips chips
    *   trending  Trending  (Holographic) +trendingMult Mult
@@ -369,23 +317,7 @@ export interface Balance {
   };
 
 
-  combo: {
-    /** Chance a (positive-type) post carries a combo (0 = off: Seen hands replaced them; the code stays) */
-    chance: number;
-    /** A post whose like carries a combo gives this much of its normal like value */
-    likeFactor: number;
-    mults: number[];
-    /** Chance a combo gives flat +🧠 instead of a Mult */
-    addChance: number;
-    adds: number[];
-    /** How many upcoming posts the combo waits for (1 = strictly the next post) */
-    windows: number[];
-    /** Chance the combo targets the post's own category (else another good category) */
-    sameTypeChance: number;
-  };
-
   /** Free packs (events, prizes): how likely each tier is (kinds use packs.kinds weights) */
-  giftPacks: { tierWeights: { basic: number; trending: number; viral: number } };
 
   /** Category upgrades: per level, +seenPerLevel chips on its posts' Seen, +likePerLevel Mult on their Like (good categories only) */
   /** Post upgrades (Boost pack): per level of a category, on its posts */
@@ -427,8 +359,6 @@ export const BASE: Balance = {
   },
   // Rage bait: you can't like this many good posts after it
   badPosts: { rageBaitPosts: 3, clickbaitSpread: 10 },
-  // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
-  streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
   // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands (Sparkle's Rush: 1 in 3)
   // (Dec 2026: 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
   filters: {
@@ -444,7 +374,7 @@ export const BASE: Balance = {
 
   rewards: { positiveMult: 1, negativeMult: 1, minPositive: 1 },
 
-  sleep: { skips: 15, idlePerSec: 0, coffeePerLevel: 0.08, coffeeMinMult: 0.2, timeRampPerMinute: 0, showEffectAt: 3, drowsyAt: 90, veryDrowsyAt: 95 },
+  sleep: { skips: 15, idlePerSec: 0, coffeePerLevel: 0.08, coffeeMinMult: 0.2, timeRampPerMinute: 0 },
 
   run: { rounds: 7 },
 
@@ -534,9 +464,7 @@ export const BASE: Balance = {
     },
   },
 
-  // one box free each morning; more cost 5, 10, 15…
   // switched off (Albert, 2026-12-26): what it's for is still being thought about; true brings the whole chat back
-  gift: { on: false, boxes: 3, extraBase: 5, extraStep: 5 },
 
   shop: {
     free: false,
@@ -553,10 +481,6 @@ export const BASE: Balance = {
   playables: {
     // switched off (Albert, Dec 2026): no minigames during the night for now; true brings them back
     on: false,
-    // feature flag: off for now (tried and not liked); true brings the hold-on-a-game lock back
-    swipeLock: false,
-    fastSwipeMs: 600,
-    swipeLockMs: 1000,
     chances: [0.55, 0.2],
     slotMin: 4,
     slotMax: 28,
@@ -571,33 +495,6 @@ export const BASE: Balance = {
     boarding: { start: 10, gates: 7, seats: 0.3, speed: 10, walkway: 1.5, hit: 0.55 },
   },
 
-  // switched off (Albert, Dec 2026): no location events in runs for now (the Events menu's practice still works);
-  // 0.5 brings them back (about every other night); set bossNightsOnly to keep them to boss nights
-  locationEvents: {
-    chance: 0,
-    bossNightsOnly: false,
-    slotMin: 5,
-    slotMax: 14,
-    events: {
-      'bathroom.knock': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
-      'bathroom.legs': { seconds: 6, taps: 12, reward: [{ kind: 'sleep', amount: -12 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { pack: 0.25 }, penalty: { kind: 'sleep', amount: 15 } },
-      'bus.stop': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
-      'bus.ticket': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
-      // taps = scratches (changes of direction without lifting the finger)
-      'couch.pet': { seconds: 7, taps: 16, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.08 } },
-      'couch.fight': { seconds: 6, taps: 6, reward: [{ kind: 'sleep', amount: -8 }, { kind: 'dopamine', targetPct: 0.08 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
-      'couch.still': { seconds: 5, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
-      'office.boss': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
-    },
-  },
-
-  // revivesPerNight 0: falling asleep never offers an ad to keep going (the revive code stays, off)
-  monetization: { revivesPerNight: 0, reviveSleep: 10 },
-
-
-
-  tolerance: { decay: 1, floor: 0.25 },
-
   editions: { hypedChips: 15, trendingMult: 3, viralXMult: 2 },
 
   rarity: { rare: 0.04, viral: 0.006 },
@@ -606,10 +503,6 @@ export const BASE: Balance = {
 
 
 
-  // combos are off (chance 0): Seen hands took their place. Their code stays.
-  combo: { chance: 0, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
-
-  giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
 
   categoryPerk: { seenPerLevel: 2, likePerLevel: 1, maxLevel: 10, goingViralWeight: 0.25 },
@@ -676,9 +569,6 @@ function deepMerge<T>(base: T, over: DeepPartial<T> | undefined): T {
   }
   return out;
 }
-
-/** Combos are switched off (chance 0) since Seen hands: then they're hidden everywhere */
-export const combosOn = (b: Pick<Balance, 'combo'>) => b.combo.chance > 0;
 
 const cache: Partial<Record<Difficulty, Balance>> = {};
 export function getBalance(difficulty: Difficulty = 'normal'): Balance {

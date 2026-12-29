@@ -92,16 +92,6 @@ describe('Feed view: badges and tags', () => {
   });
 });
 
-describe('streaks are off (balance.streak.on)', () => {
-  it('no streak badge beside the post icon, even on a post that carries a streak', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets', streak: 4, likeStreak: 2 }) });
-    await show(save, store);
-    expect(screen.queryAllByLabelText(/streak/i)).toHaveLength(0);
-    expect(screen.queryAllByText('STREAK')).toHaveLength(0);
-  });
-});
-
 describe('filters on screen', () => {
   it('a post shows its filter\'s motif and name chip', async () => {
     const save = makeSave();

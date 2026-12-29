@@ -3,8 +3,6 @@ import { makeNightStore, makeSave } from '../../../test/fixtures';
 import { ensureShop } from '../../game/shop';
 import { SaveData } from '../../game/types';
 import { persistRun, useRunStore } from '../runStore';
-import { createNightStore } from '../nightStore';
-import { isBossNight } from '../../game/run';
 
 const run = () => useRunStore.getState();
 const reset = (save: SaveData | null) => useRunStore.setState({ save, screen: { name: 'menu' } });
@@ -121,35 +119,5 @@ describe('persistence', () => {
     run().apply((s) => s); // no change, no write
     stop();
     expect(writes.map((w) => w.difficulty)).toEqual(['normal', 'hard']);
-  });
-});
-
-describe('practice events', () => {
-  it('a throwaway night at the event’s place; Main menu puts your run back untouched', () => {
-    const real = makeSave({ day: 3, clout: 77, location: 'bed' });
-    useRunStore.setState({ save: real, realSave: null, screen: { name: 'menu' } });
-    const writes: SaveData[] = [];
-    const stop = persistRun((s) => writes.push(s));
-    useRunStore.getState().practiceEvent('bathroom.knock');
-    const s = useRunStore.getState();
-    expect(s.screen.name).toBe('night');
-    expect(s.save?.location).toBe('bathroom');
-    expect(s.save?.practiceEvent).toBe('bathroom.knock');
-    expect(isBossNight(s.save!.day)).toBe(true);
-    // the night it starts has the event on the first post, and it starts once the intro is done
-    const night = createNightStore(s.save!);
-    expect(night.getState().night.locEvent).toEqual({ id: 'bathroom.knock', at: 0 });
-    night.getState().introDone();
-    expect(night.getState().event?.id).toBe('bathroom.knock');
-    expect(writes).toHaveLength(0); // never saved
-    // Play again: a fresh practice night, your run still kept aside
-    s.practiceEvent('bathroom.knock');
-    expect(useRunStore.getState().realSave).toBe(real);
-    // Back to events: your run is back, and the menu opens the Events screen on that event
-    useRunStore.getState().backToEvents();
-    expect(useRunStore.getState().save).toBe(real);
-    expect(useRunStore.getState().screen).toEqual({ name: 'menu', events: 'bathroom.knock' });
-    expect(writes.every((w) => w === real)).toBe(true); // only your own run is ever written (unchanged)
-    stop();
   });
 });

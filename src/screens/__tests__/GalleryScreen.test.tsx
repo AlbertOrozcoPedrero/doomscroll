@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import { GIRL_ART, POST_ART } from '../../components/postArt.generated';
-import { GIFT_GIRLS } from '../../game/giftShop';
+import { GIFT_GIRLS } from '../../game/girls';
 import { BAD_PIC_IDS, BOY_PIC_IDS } from '../../game/artIds.generated';
 import { CHARACTER_MAP } from '../../game/characters';
 import { BAD_KINDS, BAD_POSTS } from '../../game/deck';
