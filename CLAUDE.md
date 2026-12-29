@@ -10,5 +10,10 @@ Nothing made for the game is lost: the original stays **in the repo**, in `origi
 - **Skia can't read AVIF** (Android, web): to use a post picture in a Skia effect, take a snapshot of the one on screen (`snapshot` in `src/components/RevealLayer.tsx`, as `ViralFoil.tsx` does), never `useImage`.
 - `src/__tests__/originals.test.ts` fails if a picture or a song is missing its original or its light version.
 
-## Texts: English and Spanish
-Every text the player sees is in both languages. In the code it's in English inside `tr('…')` (or `` tr`+${n} saves` ``, never pieces glued together), and its Spanish goes in `src/i18n/es/index.ts`, with the English as the key. Captions are in `src/i18n/es/` too: `girlCaptions.ts`, `boyCaptions.ts` and `content.ts`, in the same order as the English ones. The Spanish is from Spain, casual, and uses the names listed at the top of `src/i18n/es/index.ts`. `src/i18n/__tests__/es.test.ts` fails if a wrapped text has no Spanish.
+## Texts: every language, every time
+**Whenever you create or change a text the player sees, write it in every language of the game in the same change** (`LANGS` in `src/i18n/index.ts`: English and Spanish for now). Never leave a language for later, and never leave an old translation under a text whose meaning changed. A deleted text loses its translations too.
+- In the code the text is in English inside `tr('…')` (or `` tr`+${n} saves` ``, never pieces glued together). A text without `tr` is never translated and no test notices, so check it yourself.
+- Its translation goes in `src/i18n/<lang>/index.ts`, with the English as the key: changing the English means changing the key and rereading the translation. Captions are in the same folder: `girlCaptions.ts`, `boyCaptions.ts` and `content.ts`, in the same order as the English ones.
+- Spanish is from Spain, casual, and uses the names listed at the top of `src/i18n/es/index.ts`. Dopamine / Dopamina and Rush / Subidón always have a capital.
+- Spanish is longer: check that it fits where it shows.
+- `src/i18n/__tests__/es.test.ts` fails if a wrapped text has no Spanish, or if a translation is left over.
