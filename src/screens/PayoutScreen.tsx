@@ -15,8 +15,10 @@ import { Pic } from '../components/Pic';
 import type { ViewRef } from '../components/Popover';
 import { randomPic } from '../components/randomPic';
 import { S, sticker, StickerButton } from '../components/Sticker';
+import { likesLeftText } from '../game/engine';
 import { friendHandle, friendOf } from '../game/friends';
 import { HAND_NAMES } from '../game/hands';
+import { runBalance } from '../game/locations';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
 import { playFx, rectOf } from '../state/fx';
@@ -76,7 +78,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
     return () => clearTimeout(t);
   }, [collected]);
   const lines: [string, number | undefined][] = pay
-    ? [[result.boss ? 'Boss' : 'Target', pay.night], ['Hands left', pay.likes], ['Filters', pay.filters], ['Friends', pay.friends], ['Interest', pay.interest]]
+    ? [[result.boss ? 'Boss' : 'Target', pay.night], [likesLeftText(result, runBalance(save)), pay.likes], ['Filters', pay.filters], ['Friends', pay.friends], ['Interest', pay.interest]]
     : [];
   return (
     <View style={styles.root} testID="payout">

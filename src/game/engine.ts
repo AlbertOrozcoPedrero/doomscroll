@@ -373,7 +373,7 @@ function checkEnd(n: NightState, endAtTarget: boolean): NightState {
   const clamped = n.sleepiness > 100 ? { ...n, sleepiness: 100 } : n;
   if (clamped.ended) return clamped;
   // (a full sleep bar doesn't end the night: you just can't skip any more, see mustLike)
-  // the target is reached: the night is over (your hands left pay clout)
+  // the target is reached: the night is over (your likes left pay clout)
   if (endAtTarget && clamped.earned >= clamped.target) return { ...clamped, ended: 'target' };
   // your last hand scored: the night is over
   if (clamped.handsLeft <= 0) return { ...clamped, handsLeft: 0, ended: 'hands' };
@@ -1235,7 +1235,7 @@ const keepGrown = (save: SaveData, tonight: Record<string, number>) => Object.fr
 
 /**
  * Clout a night pays (Balatro's cash-out): nothing if you missed the target; otherwise the night's pay
- * (no boss / a minor one / a major one), + per hand left, + interest on the clout you hold, + friends that pay. what hands and bad posts pay is in already (paySeals).
+ * (no boss / a minor one / a major one), + per 5 likes left, + interest on the clout you hold, + friends that pay. what hands and bad posts pay is in already (paySeals).
  */
 export interface Payout {
   night: number;
@@ -1247,6 +1247,10 @@ export interface Payout {
   friends?: number;
   total: number;
 }
+/** What the likes you didn't use pay, in words: "10 likes left (1 per 5)" (they come in fives, a hand each) */
+export const likesLeftText = (r: Pick<NightResult, 'handsLeft'>, b: Balance): string =>
+  `${r.handsLeft ? `${r.handsLeft * b.hand.size} likes` : 'Likes'} left (${b.clout.perUnusedHand} per ${b.hand.size})`;
+
 export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
   if (!r.passed) return { night: 0, likes: 0, interest: 0, filters: 0, total: 0 };
   const tier = bossTier(r.day);

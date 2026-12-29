@@ -42,7 +42,7 @@ describe('lock screen', () => {
     await fireEvent.press(screen.getByTestId('stage-skip'));
     expect(screen.getByTestId('lock-total')).toHaveTextContent(/1.2k.*Target 800 reached/);
     expect(screen.getByTestId('lock-night')).toHaveTextContent(/\+4.*Night/);
-    expect(screen.getByTestId('lock-left')).toHaveTextContent(/\+2.*Hands left/);
+    expect(screen.getByTestId('lock-left')).toHaveTextContent(/\+2.*Likes left/);
     expect(screen.getByTestId('lock-interest')).toHaveTextContent(/\+1.*Interest/);
     // nothing about the hands, and no new message
     expect(screen.queryByText(/Best:|New message/)).toBeNull();
@@ -80,7 +80,7 @@ describe('its notifications', () => {
       await act(async () => { jest.advanceTimersByTime(ms); });
       came.push(felt.mock.calls.length);
     }
-    // the target, then the night's pay, the hands left and the interest
+    // the target, then the night's pay, the likes left and the interest
     expect(came).toEqual([0, 1, 2, 3, 4]);
     // the first on top, each next one under it
     expect(screen.getAllByTestId(/^lock-(total|night|left|interest)$/).map((n) => n.props.testID)).toEqual(['lock-total', 'lock-night', 'lock-left', 'lock-interest']);

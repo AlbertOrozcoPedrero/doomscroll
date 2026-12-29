@@ -6,14 +6,14 @@ import { PayoutScreen } from '../PayoutScreen';
 
 const result = { ...makeNightStore(makeSave(), { earned: 9999 }).getState().finish(), boss: null };
 const show = async (lastPayout: SaveData['lastPayout'], onNext = jest.fn()) => {
-  await render(<PayoutScreen save={makeSave({ day: 2, clout: 20, lastPayout })} result={result} onNext={onNext} />);
+  await render(<PayoutScreen save={makeSave({ day: 2, clout: 20, lastPayout })} result={{ ...result, handsLeft: 2 }} onNext={onNext} />);
   return onNext;
 };
 
 it('a line for each thing that paid, and the total; your clout is what you had until you collect', async () => {
   const onNext = await show({ night: 3, likes: 2, interest: 0, friends: 1, total: 6 });
   const lines = screen.getByTestId('payout-lines');
-  expect(lines).toHaveTextContent(/Target\+3.*Hands left\+2.*Friends\+1.*Total\+6/);
+  expect(lines).toHaveTextContent(/Target\+3.*10 likes left \(1 per 5\)\+2.*Friends\+1.*Total\+6/);
   expect(lines).not.toHaveTextContent(/Interest|Filters|#motivation/);
   expect(screen.getByTestId('balance')).toHaveTextContent('14');
   expect(onNext).not.toHaveBeenCalled();

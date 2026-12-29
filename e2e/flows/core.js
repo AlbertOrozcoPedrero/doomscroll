@@ -89,6 +89,7 @@ module.exports = {
     // (it's there under the posts as soon as the target is beaten: the last scroll above may have come before it)
     if (await p.has('page-leaving')) await page.keyboard.press('ArrowDown');
     await p.gone('page-leaving');
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/payout.png` });
     check('what the posts paid is the next post', (await p.has('payout-total')) && !(await p.has('friend-shop')));
     spots.push(await spot('balance'));
     await page.keyboard.press('ArrowDown');

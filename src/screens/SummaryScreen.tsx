@@ -10,6 +10,7 @@ import { characterOf } from '../game/characters';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
+import { likesLeftText } from '../game/engine';
 import { colors, fmt } from '../theme';
 import { combosOn } from '../game/balance';
 import { HAND_NAMES, handRuns, multText } from '../game/hands';
@@ -40,7 +41,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
   const v = useVerdict();
-  const how = result.reason === 'asleep' ? 'you fell asleep' : result.reason === 'target' ? 'target reached' : 'out of hands';
+  const how = result.reason === 'asleep' ? 'you fell asleep' : result.reason === 'target' ? 'target reached' : 'out of likes';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
   // what hands added on top of their posts' own 🧠
@@ -103,7 +104,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <View style={styles.card} testID="summary-clout">
           <IconText style={styles.cardTitle}>👑 Clout</IconText>
           <Row label={result.boss ? 'Boss' : 'Target'} value={`+${save.lastPayout.night}`} color={CLOUT_COLOR} />
-          {save.lastPayout.likes > 0 && <Row label={`Hands left (${result.handsLeft ?? 0})`} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
+          {save.lastPayout.likes > 0 && <Row label={likesLeftText(result, runBalance(save))} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
           {save.lastPayout.interest > 0 && <Row label="Interest" value={`+${save.lastPayout.interest}`} color={CLOUT_COLOR} />}
           {!!save.lastPayout.friends && <Row label="Friends" value={`+${save.lastPayout.friends}`} color={CLOUT_COLOR} />}
           <Row label="You have" value={`👑 ${save.clout}`} />

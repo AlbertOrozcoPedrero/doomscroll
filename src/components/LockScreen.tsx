@@ -1,12 +1,14 @@
 /**
  * The morning after a night you passed: your phone's lock screen, with the target you reached and what the night paid in clout (the
- * night, the hands left, the interest) coming in one by one as its notifications, and who you play as cheering. Unlock: on to the shop.
+ * night, the likes left, the interest) coming in one by one as its notifications, and who you play as cheering. Unlock: on to the shop.
  */
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { characterOf } from '../game/characters';
+import { likesLeftText } from '../game/engine';
+import { runBalance } from '../game/locations';
 import { FRIEND_MAP, friendHandle, friendOf } from '../game/friends';
 import { HAND_NAMES } from '../game/hands';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
@@ -60,7 +62,7 @@ export function LockScreen({ save, result, up, onUnlock }: { save: SaveData; res
   const notes = [
     { hot: true, title: `${fmt(result.total)} 🧠`, text: `Target ${short(result.target)} reached`, testID: 'lock-total' },
     pay && { title: `+${pay.total - pay.likes - pay.interest} 👑`, text: [result.boss ? 'Boss night' : 'Night', ...extras].join(' · '), testID: 'lock-night' },
-    pay && { title: `+${pay.likes} 👑`, text: 'Hands left', testID: 'lock-left' },
+    pay && { title: `+${pay.likes} 👑`, text: likesLeftText(result, runBalance(save)), testID: 'lock-left' },
     pay && { title: `+${pay.interest} 👑`, text: 'Interest', testID: 'lock-interest' },
     found && { title: friendHandle(FRIEND_MAP[found.friend]), text: found.clout ? `Dug up, but you had no room: +${found.clout} 👑` : 'Dug up a Rare friend: now in your bar', icon: <ItemPic id={found.friend} size={38} />, testID: 'lock-found' },
     ...(pay?.news ?? []).map((n, i) => ({
