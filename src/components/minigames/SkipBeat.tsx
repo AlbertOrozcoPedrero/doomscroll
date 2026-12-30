@@ -8,6 +8,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../../haptics';
+import { useFeel } from '../../state/feel';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Line, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { INK, OutlinedText } from '../AnimeText';
 import { CHIBI } from '../characterArt.generated';
@@ -103,7 +104,7 @@ export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatCo
   const song = useMemo(() => newSong(cfg), [cfg]);
   const play = useRef(newPlay());
   // the music is made for the game's own song: another one plays without it
-  const music = songKey(song) === MUSIC_KEY ? SKIP_BEAT_MUSIC : null;
+  const music = songKey(song) === MUSIC_KEY && useFeel.getState().music ? SKIP_BEAT_MUSIC : null;
   const clock = useRef<BeatClock | null>(null);
   const [t, setT] = useState(0);
   const done = useRef(false);
@@ -143,7 +144,7 @@ export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatCo
   const tap = () => {
     if (!clock.current || done.current) return;
     tapBeat(play.current, song, clock.current.now(), cfg);
-    haptic('tap');
+    haptic('tap', null); // (only its music)
   };
   const over = t >= song.end;
   const v = verdict(beatScore(play.current, song, cfg), cfg);

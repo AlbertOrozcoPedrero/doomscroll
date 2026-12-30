@@ -21,7 +21,8 @@ import { S, sticker, StickerButton } from '../components/Sticker';
 import { BOSS_COLOR } from '../components/Tip';
 import { bossText } from '../game/bosses';
 import { ctxFromSave, nightTarget } from '../game/engine';
-import { BOSS_MAP, bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
+import { BOSS_MAP, bossFor, isBossNight, NIGHTS_PER_ROUND, roundOf } from '../game/run';
+import { sound } from '../sound';
 import { SaveData } from '../game/types';
 import { byLang, tr } from '../i18n';
 
@@ -75,6 +76,10 @@ export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => vo
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
   const [feedOpen, setFeedOpen] = useState(false);
+  const boss = isBossNight(save.day);
+  useEffect(() => {
+    if (boss) sound('boss');
+  }, [boss]);
   const start = (roundOf(save.day) - 1) * NIGHTS_PER_ROUND + 1;
   return (
     <View style={styles.root} testID="round-screen">
@@ -95,7 +100,7 @@ export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => vo
         ))}
         <View style={styles.foot}>
           <StickerButton kind="dark" icon={FEED_ICON} onPress={() => lets('other') && setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
-          <StickerButton label={tr('Start scrolling')} onPress={onPlay} style={{ flex: 1 }} testID="play-night" />
+          <StickerButton label={tr('Start scrolling')} onPress={onPlay} sound="target" style={{ flex: 1 }} testID="play-night" />
         </View>
         </GuideSpot>
       </View>

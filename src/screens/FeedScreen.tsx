@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
+import { sound } from '../sound';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { preloadPics } from '../components/Pic';
 import { preloadBetweenNights, preloadDuringNight } from '../components/preloads';
@@ -72,6 +73,8 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   const going = useRef(false);
   const goOn = useCallback((how?: typeof NEXT) => {
     if (going.current) return;
+    // (your own scroll, not a page that comes by itself)
+    if (how) sound('scroll');
     if (last) return (setLast(null), run().bankNight(last));
     going.current = true;
     const there = () => {

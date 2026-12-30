@@ -67,7 +67,7 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
 
   const close = () => {
     if (closing) return;
-    haptic('tap');
+    haptic('tap', 'back');
     setClosing(true);
     Animated.timing(y, { toValue: sheetH.current + 40, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(({ finished }) => {
       if (!finished) return;

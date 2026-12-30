@@ -110,7 +110,7 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
       }, t),
     );
     const boom = setTimeout(() => {
-      haptic('heavy');
+      haptic('heavy', 'pack');
     }, 1250);
 
     Animated.sequence([
@@ -273,7 +273,7 @@ function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
     const to = Math.max(0, Math.min(n - 1, i));
     targetRef.current = to;
     if (to !== index) {
-      haptic('select');
+      haptic('select', 'card');
     }
     Animated.spring(pos, { toValue: to, velocity, friction: 8, tension: 60, useNativeDriver: ND }).start();
   };

@@ -9,8 +9,9 @@ import { StickerButton } from './Sticker';
 import { preloadPics } from './Pic';
 import { stagePics } from './preloads';
 import { Eyelids } from './SleepEffects';
-import { ASLEEP_EYES, ASLEEP_MS, ASLEEP_PACE, AsleepPanels, asleepPhone, Bonk } from './AsleepPanels';
-import { Hand, HoldingHand, pickupPhone, PICKUP_MS, PickupPanels } from './PickupPanels';
+import { ASLEEP_EYES, ASLEEP_MS, ASLEEP_PACE, ASLEEP_SOUNDS, AsleepPanels, asleepPhone, Bonk } from './AsleepPanels';
+import { sound, SoundName } from '../sound';
+import { Hand, HoldingHand, pickupPhone, PICKUP_MS, PICKUP_SOUNDS, PickupPanels } from './PickupPanels';
 import { tr } from '../i18n';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep';
@@ -37,6 +38,8 @@ interface Props {
 /** (web: a hidden overflow can still be scrolled by the browser, to a button say; the phone starts out below the screen) */
 const CLIP = Platform.OS === 'web' ? ('clip' as 'hidden') : 'hidden';
 
+/** The room comes out of the dark */
+const FADE_MS = 500;
 /** The pick-up waits in the dark until its pictures are there, this long at most (tests: it doesn't) */
 const WAIT_MS = process.env.NODE_ENV === 'test' ? 0 : 3000;
 
@@ -86,9 +89,17 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const lookScale = look.interpolate({ inputRange: [0, 1], outputRange: [1, LOOK_SCALE] });
   const lookRot = look.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${lookSide.current * 9}deg`] });
 
+  // the sounds still to come (skipped: they don't)
+  const cues = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const hush = () => cues.current.splice(0).forEach(clearTimeout);
+  const cue = (all: [number, SoundName][], wait: number, pace: number) => {
+    cues.current = all.map(([at, name]) => setTimeout(() => sound(name), wait + at * pace));
+  };
+
   const finish = (cb: () => void) => {
     if (doneRef.current) return;
     doneRef.current = true;
+    hush();
     setOver(true);
     cb();
   };
@@ -105,7 +116,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       pickup.setValue(0); sleep.setValue(0); eyes.setValue(1); fadeIn.setValue(1);
       // Timeline: the room fades in → the panels, with the phone coming out of the last one until it's the screen
       anim = Animated.sequence([
-        Animated.timing(fadeIn, { toValue: 0, duration: 500, useNativeDriver: true }),
+        Animated.timing(fadeIn, { toValue: 0, duration: FADE_MS, useNativeDriver: true }),
         Animated.timing(pickup, { toValue: PICKUP_MS, duration: PICKUP_MS, easing: Easing.linear, useNativeDriver: true }),
       ]);
       const go = () => {
@@ -113,6 +124,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         // (skipped or left while it waited, or started already)
         if (gone || doneRef.current || running.current !== anim) return;
         gone = true;
+        cue(PICKUP_SOUNDS, FADE_MS, 1);
         anim!.start(({ finished }) => finished && finish(onIntroDone));
       };
       running.current = anim;
@@ -127,6 +139,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         Animated.timing(sleep, { toValue: ASLEEP_MS, duration: ASLEEP_MS * ASLEEP_PACE, easing: Easing.linear, useNativeDriver: true }),
         Animated.sequence(ASLEEP_EYES.map(([at, open], i) => Animated.timing(eyes, { toValue: open, duration: (at - (ASLEEP_EYES[i - 1]?.[0] ?? 0)) * ASLEEP_PACE, easing: ease, useNativeDriver: false }))),
       ]);
+      cue(ASLEEP_SOUNDS, 0, ASLEEP_PACE);
       anim.start(({ finished }) => finished && finish(onOutroDone));
     } else {
       pickup.setValue(PICKUP_MS); sleep.setValue(0); fadeIn.setValue(0);
@@ -135,6 +148,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     return () => {
       gone = true;
       clearTimeout(waiting);
+      hush();
       anim?.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

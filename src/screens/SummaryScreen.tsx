@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
 import { runBalance } from '../game/runBalance';
 import { CLOUT_COLOR, ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
@@ -12,9 +13,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { likesLeftText } from '../game/engine';
-import { colors, fmt } from '../theme';
+import { colors, fmt, short } from '../theme';
 import { HAND_NAMES, handRuns, multText } from '../game/hands';
 import { HandChips } from '../components/HandChips';
+import { sound } from '../sound';
 import { tr } from '../i18n';
 
 const OVER = ['#5b6475', '#262b3a', '#14121f'] as const;
@@ -37,11 +39,21 @@ function Row({ label, value, color, icon }: { label: string; value: string; colo
   );
 }
 
+/** after the run's own sound */
+const STAR_MS = 3000;
+
 export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun, onMenu }: Props) {
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
-  const v = useVerdict();
+  const v = useVerdict(over ? 'lost' : won ? 'won' : null);
+  // your first run won with who you play as: their star
+  const star = won && !save.test && save.meta.wins[characterOf(save).id] === 1;
+  useEffect(() => {
+    if (!star) return;
+    const t = setTimeout(() => sound('star'), STAR_MS);
+    return () => clearTimeout(t);
+  }, [star]);
   const how = result.reason === 'asleep' ? tr('You fell asleep') : result.reason === 'target' ? tr('Target reached') : tr('Out of likes');
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
@@ -89,7 +101,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.success }]} testID="summary-target">
         <IconText style={styles.targetText}>
-          {over ? tr`Target 🧠 ${result.target} missed: the run is over` : tr`Target 🧠 ${result.target} reached ✓`}
+          {over ? tr`Target 🧠 ${short(result.target)} missed: the run is over` : tr`Target 🧠 ${short(result.target)} reached ✓`}
         </IconText>
       </View>
 
@@ -130,7 +142,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
               <Text style={styles.handName}>{keyed(HAND_NAMES[h.id])}</Text>
               <HandChips runs={handRuns(h)} size={14} />
-              <IconText style={styles.handMath}>{keyed(h.mult !== 1 ? tr`${h.points} × ${multText(h.mult)} Rush = 🧠 ${h.total}` : `🧠 ${h.total}`)}</IconText>
+              <IconText style={styles.handMath}>{keyed(h.mult !== 1 ? tr`${short(h.points)} × ${multText(h.mult)} Rush = 🧠 ${short(h.total)}` : `🧠 ${short(h.total)}`)}</IconText>
             </View>
           ))}
         </View>
@@ -151,7 +163,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Text style={styles.cardTitle}>{tr('This run')}</Text>
           <Row label={tr('Targets beaten')} value={`${won ? result.day : result.day - 1}`} />
           <Row label={tr('Best run ever')} value={tr`${save.meta.bestDay} targets`} />
-          <Row label={tr('Best score ever')} value={`🧠 ${save.meta.bestNight}`} />
+          <Row label={tr('Best score ever')} value={`🧠 ${short(save.meta.bestNight)}`} />
         </View>
       )}
 

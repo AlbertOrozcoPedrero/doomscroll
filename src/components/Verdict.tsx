@@ -5,11 +5,12 @@
 import { ReactNode, useEffect, useMemo } from 'react';
 import { Animated, Easing, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { haptic } from '../haptics';
+import type { SoundName } from '../sound';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
-/** The three, on native values: `title` and `drop` go 0 → 1, `shake` too */
-export function useVerdict() {
+/** The three, on native values: `title` and `drop` go 0 → 1, `shake` too. `says`: its sound, as the title lands */
+export function useVerdict(says: SoundName | null) {
   const [title, drop, shake] = useMemo(() => [0, 0, 0].map((v) => new Animated.Value(ANIMATE ? v : 1)), []);
   useEffect(() => {
     if (!ANIMATE) return;
@@ -23,12 +24,12 @@ export function useVerdict() {
       ]),
     ]);
     all.start();
-    const t = setTimeout(() => haptic('heavy'), 560);
+    const t = setTimeout(() => haptic('heavy', says), 560);
     return () => {
       all.stop();
       clearTimeout(t);
     };
-  }, [title, drop, shake]);
+  }, [title, drop, shake]); // eslint-disable-line react-hooks/exhaustive-deps
   return { title, drop, shake };
 }
 type V = ReturnType<typeof useVerdict>;

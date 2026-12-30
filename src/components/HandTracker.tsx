@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ImageSourcePropType, StyleSheet, View } from 'react-native';
 import { ChainPost, HAND_NAMES, HandScore, multText, Pot } from '../game/hands';
-import { HIT_WORD } from '../theme';
+import { HIT_WORD, short } from '../theme';
 import { suitColor } from './HandChips';
 import { Brain, TypeIcon } from './Icons';
 import { OutlinedText } from './AnimeText';
@@ -140,7 +140,7 @@ export function HandTracker({
             {value.id !== 'none' && <OutlinedText style={[styles.lineText, { color: HIT_WORD }]} stroke={2} numberOfLines={1} testID="hand-name">{HAND_NAMES[value.id]}</OutlinedText>}
             <Brain size={15} />
             <OutlinedText style={styles.lineText} stroke={2} numberOfLines={1} testID="hand-total">
-              {value.even !== undefined ? `${value.even} × ${value.even} = ${value.total}` : value.mult === 1 ? `${value.points}` : `${value.points} × ${multText(value.mult)} = ${value.total}`}
+              {value.even !== undefined ? `${short(value.even)} × ${short(value.even)} = ${short(value.total)}` : value.mult === 1 ? short(value.points) : `${short(value.points)} × ${multText(value.mult)} = ${short(value.total)}`}
             </OutlinedText>
           </View>
         )}

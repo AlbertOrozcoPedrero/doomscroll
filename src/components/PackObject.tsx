@@ -73,8 +73,8 @@ export function PackObject({ id, width, x, y, turn, on, off, away, enabled, ente
       const drop = (to: Finger | null) => {
         if (!holding) return;
         holding = false;
-        haptic('drop');
         used.current = cb.current.onDrop(to);
+        haptic('drop', used.current ? null : 'drop');
         setLifted(false);
       };
       return PanResponder.create({

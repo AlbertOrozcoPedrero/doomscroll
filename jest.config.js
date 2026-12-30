@@ -5,8 +5,8 @@
 //   npm run test:all   typecheck + both tiers + the e2e smoke on the web build
 module.exports = {
   preset: 'jest-expo',
-  // (an AVIF is its own path, as every other picture: without this they'd all be the same one; first: the first that fits is the one used)
-  transform: { '^.+\\.avif$': require.resolve('@react-native/jest-preset/jest/assetFileTransformer.js'), ...require('jest-expo/jest-preset').transform },
+  // (an AVIF is its own path, and so is a sound, as every other picture: without this they'd all be the same one; first: the first that fits is the one used)
+  transform: { '^.+\\.(avif|m4a)$': require.resolve('@react-native/jest-preset/jest/assetFileTransformer.js'), ...require('jest-expo/jest-preset').transform },
   setupFiles: ['<rootDir>/test/setup.js'],
   testMatch: ['<rootDir>/src/**/__tests__/**/*.test.ts?(x)'],
   testPathIgnorePatterns: ['/node_modules/', '\\.slow\\.test\\.tsx?$'],

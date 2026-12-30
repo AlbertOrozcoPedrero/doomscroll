@@ -8,6 +8,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { INK } from './AnimeText';
 import { Pic } from './Pic';
+import type { SoundName } from '../sound';
 
 export type Hand = 'girl' | 'boy';
 /** The hands, painted: picking the phone up, and losing it (AsleepPanels) */
@@ -41,6 +42,8 @@ const T2 = T1 + NEXT;
 export const PHONE_AT = T2 + NEXT;
 /** …and fills the screen */
 export const PICKUP_MS = PHONE_AT + BURST + SLOW + INTO;
+/** What's heard, and when */
+export const PICKUP_SOUNDS: [number, SoundName][] = [[0, 'buzz'], [T1, 'grab'], [T2, 'flip'], [PHONE_AT, 'comes']];
 
 /** The clock's value along points in time: [ms, value, how it gets there] */
 export function track(t: Num, keys: [number, number, Ease?][]) {

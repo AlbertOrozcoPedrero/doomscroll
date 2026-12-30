@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 import { setLang } from './src/i18n';
 import { loadLang } from './src/i18n/prefs';
 import { loadSkia } from './src/skiaWeb';
+import { startSound } from './src/sound';
+import { loadFeel } from './src/state/feel';
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);
 // It also ensures that whether you load the app in Expo Go or in a native build,
@@ -12,7 +14,8 @@ import { loadSkia } from './src/skiaWeb';
 // On the web, Skia (the Viral foil) needs CanvasKit loaded before any Skia module is imported: App comes after.
 // And the language (src/i18n) is set before any text of the game is made: App comes after that too. Meanwhile the app shows nothing.
 const start = () => require('./App').default as typeof import('./App').default;
-const ready = Promise.all([loadLang().then(setLang), Platform.OS === 'web' ? loadSkia() : null]).then(start);
+const ready = Promise.all([loadLang().then(setLang), loadFeel(), Platform.OS === 'web' ? loadSkia() : null]).then(start);
+void ready.then(startSound);
 registerRootComponent(function Root() {
   const [App, setApp] = useState<ReturnType<typeof start> | null>(null);
   useEffect(() => void ready.then((a) => setApp(() => a)), []);

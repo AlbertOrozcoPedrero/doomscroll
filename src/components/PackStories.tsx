@@ -175,7 +175,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   const step = (by: 1 | -1) => {
     const to = near(at, by);
     if (to !== null && !busy.current && live && left > 0) {
-      haptic('select');
+      haptic('select', 'card');
       setAt(to);
     }
   };
@@ -293,7 +293,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
           {...flight}
           card={{ w: CARD_W, h: CARD_H, r: CARD_R / DRAWN }}
           onLand={(i) => {
-            haptic('select');
+            haptic('select', 'card');
             setLanded((l) => [...l, i]);
           }}
           onDone={() => setFlight(null)}

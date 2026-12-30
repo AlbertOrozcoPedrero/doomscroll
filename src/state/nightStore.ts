@@ -7,6 +7,7 @@
  * Side effects (haptics, floating "+N 🧠") go through the injected `fx` sink, so tests can mock them.
  */
 import type { HapticKind } from '../haptics';
+import type { SoundName } from '../sound';
 import { createStore, StoreApi } from 'zustand/vanilla';
 import {
   finishMinigame,
@@ -50,7 +51,7 @@ export type Fx =
   /** a friend pays clout for the bad post that has just come */
   | { type: 'friendPay'; id: string; amount: number }
   | { type: 'levels'; before: SaveData; after: SaveData }
-  | { type: 'haptic'; kind: HapticKind };
+  | { type: 'haptic'; kind: HapticKind; sound?: SoundName };
 
 export interface NightDeps {
   fx?: (e: Fx) => void;
@@ -189,7 +190,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const before = get().night;
         // no scrolls left: like it or save it
         if (mustStay(before)) {
-          fx({ type: 'haptic', kind: 'warning' });
+          fx({ type: 'haptic', kind: 'warning', sound: 'cant' });
           return false;
         }
         const wasSeen = !!before.posts[before.index + 1]?.seen;
@@ -206,7 +207,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
           if (seen.viewReward < 0) fx({ type: 'float', amount: seen.viewReward });
-          fx({ type: 'haptic', kind: seen.rarity === 'viral' ? 'success' : seen.viewReward < 0 ? 'warning' : 'select' });
+          fx({ type: 'haptic', kind: seen.rarity === 'viral' ? 'success' : seen.viewReward < 0 ? 'warning' : 'select', ...(seen.bad ? { sound: 'bad' as const } : {}) });
         }
         return true;
       },
@@ -218,16 +219,16 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const cashed = (r[1].hands ?? []).slice(r[0].hands?.length ?? 0).reduce((t, h) => t + h.extra, 0);
         const rest = r[1].earned - r[0].earned - cashed;
         if (rest) fx({ type: 'float', amount: rest, label: 'heart' });
-        fx({ type: 'haptic', kind: 'medium' });
+        fx({ type: 'haptic', kind: 'medium', sound: 'like' });
       },
       toggleSave: () => {
         if (get().isPaused()) return;
-        if (act('v', (n, ctx) => saveToggled(ctx, n))) fx({ type: 'haptic', kind: 'medium' });
+        if (act('v', (n, ctx) => saveToggled(ctx, n))) fx({ type: 'haptic', kind: 'medium', sound: 'save' });
       },
       putBack: (index) => {
         if (get().isPaused()) return;
         if (!act(`p:${index}`, (n, ctx) => putBack(ctx, n, index))) return;
-        fx({ type: 'haptic', kind: 'medium' });
+        fx({ type: 'haptic', kind: 'medium', sound: 'save' });
       },
       applyObject: (index) => {
         const s = get();

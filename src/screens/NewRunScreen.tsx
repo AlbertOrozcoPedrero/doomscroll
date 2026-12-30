@@ -69,6 +69,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                 // (by its place: Girl / Boy changes the tile's picture, not the tile)
                 key={slot}
                 onPress={() => setId(x.id)}
+                sound="pick"
                 style={[styles.cell, styles.own, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
                 accessibilityRole="button"
                 accessibilityLabel={locked ? tr`${x.name}, needs Premium` : won ? tr`${x.name}, run won` : x.name}
@@ -100,7 +101,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
           <Text style={styles.abilityName}>{abilityOf(id)!.name}</Text>
           <RichText text={abilityOf(id)!.text} size={16} />
         </View>
-        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" /> : <PremiumButton />}
+        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} sound="start" testID="start-run" /> : <PremiumButton />}
       </View>
     </View>
   );

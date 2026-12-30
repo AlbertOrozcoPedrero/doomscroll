@@ -57,12 +57,12 @@ export function BoxOpen({ count, from, middle, objects, cardW, to, ready, onOut,
     const run = (a: Animated.CompositeAnimation) => new Promise<void>((next) => a.start(({ finished }) => finished && alive && next()));
     void (async () => {
       await run(go(fly, 1, FLY_MS, Easing.linear));
-      haptic('drop');
+      haptic('drop', null);
       await run(Animated.sequence([go(land, 1, 80, Easing.out(Easing.quad)), go(land, 0, 150, Easing.out(Easing.back(3)))]));
       await ready;
       if (!alive) return;
       await run(Animated.sequence([1, -1, 1, -0.6, 0].map((k) => go(shake, k, SHAKE_MS, Easing.linear))));
-      haptic('lift');
+      haptic('lift', null);
       setOpen(true);
       go(rip, 1, RIP_MS, Easing.linear).start();
       await run(Animated.delay((objects.length - 1) * APART_MS + RISE_MS));
@@ -154,7 +154,7 @@ function Jumping({ id, width, wait, side, start, to, onLand, onDone }: { id: str
       setOver(true);
       b.start((r) => {
         if (!r.finished) return;
-        haptic('select');
+        haptic('select', 'card');
         setThere(true);
         onLand();
         onDone();

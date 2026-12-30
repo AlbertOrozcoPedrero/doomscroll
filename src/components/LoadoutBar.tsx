@@ -19,6 +19,7 @@ import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
+import { sound } from '../sound';
 import { BASE } from '../game/balance';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { friendHandle, friendIn, friendText, grownAt, HandFacts, friendOf } from '../game/friends';
@@ -244,7 +245,7 @@ export function LoadoutBar(props: Props) {
     droppable: zonesOf(kind).length > 0,
     zoneAt: (i: number, dx: number, dy: number) => zoneAt(kind, i, dx, dy),
     onZone: (i: number, z: Zone, d: { dx: number; dy: number }) => {
-      if (z === 'use') return useWhy(i) ? undefined : useIt(i, d);
+      if (z === 'use') return useWhy(i) ? sound('cant') : useIt(i, d);
       return sellIt(kind, i, d);
     },
     onHeld: (i: number | null, over: Zone | null) => {
@@ -445,10 +446,10 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
               setHeld(null);
               onHeld(null, null);
               const zone = zoneAt(i, dx, dy);
-              if (zone) return onZone(i, zone, { dx, dy: Math.max(0, dy) });
+              if (zone) return (onZone(i, zone, { dx, dy: Math.max(0, dy) }), true);
               const used = !!at && onDropOn?.(i, at, { dx, dy });
               onCarry?.(i, null);
-              if (used) return;
+              if (used) return true;
               const to = dragTarget(i, dx, ids.length, step);
               if (to !== i) onMove?.(i, to);
             }}
@@ -494,7 +495,7 @@ function Item(p: {
   onTap: (anchor: Anchor) => void;
   /** (`at`: the finger on screen; null: it was taken away) */
   onDrag: (dx: number, dy: number, at: { x: number; y: number }) => void;
-  onDrop: (dx: number, dy: number, at: { x: number; y: number } | null) => void;
+  onDrop: (dx: number, dy: number, at: { x: number; y: number } | null) => boolean | void;
 }) {
   // the latest callbacks (the responder is made once)
   const cb = useRef(p);
@@ -536,8 +537,8 @@ function Item(p: {
       },
       onPanResponderRelease: (_e, g) => {
         if (moving.current) {
-          if (cb.current.movable) haptic('drop');
-          cb.current.onDrop(g.dx, g.dy, { x: g.moveX, y: g.moveY });
+          const gone = cb.current.onDrop(g.dx, g.dy, { x: g.moveX, y: g.moveY });
+          if (cb.current.movable) haptic('drop', gone ? null : 'drop');
         } else tap();
         moving.current = false;
       },

@@ -4,6 +4,7 @@
  *
  * With no layer on screen (tests) nothing is drawn: `playFx` does what the animation was going to do, at once.
  */
+import { sound, SoundName } from '../sound';
 import { RefObject, useEffect, useRef } from 'react';
 import type { View } from 'react-native';
 import { create } from 'zustand';
@@ -66,6 +67,8 @@ export const useFx = create<FxState>()(() => ({ on: false, list: [], using: fals
 let nextKey = 1;
 const placeKey = (kind: BarKind, i: number) => `${kind}-${i}`;
 
+const SAYS: Partial<Record<FxEvent['kind'], SoundName>> = { use: 'use', sell: 'sell', pack: 'pack', voucher: 'buy' };
+
 export function playFx(e: FxEvent) {
   const s = useFx.getState();
   if (!s.on) {
@@ -75,6 +78,8 @@ export function playFx(e: FxEvent) {
   }
   // (one at a time: a second tap before the first one flew)
   if (e.kind === 'use' && s.using) return;
+  const says = SAYS[e.kind];
+  if (says) sound(says);
   useFx.setState({
     list: [...s.list, { ...e, key: nextKey++ }],
     ...(e.kind === 'use' ? { using: true } : {}),

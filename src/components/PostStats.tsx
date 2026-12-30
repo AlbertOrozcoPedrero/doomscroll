@@ -2,7 +2,7 @@
 import { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors } from '../theme';
+import { colors, short } from '../theme';
 import { OutlinedText } from './AnimeText';
 import { boxFill } from './boxFill';
 import { Brain, Icon, ICON_COLOR } from './Icons';
@@ -22,7 +22,7 @@ function Stat({ icon, value, color = '#fff', label, testID }: { icon: ReactNode;
 export function PostStats({ dopamine, scrolls = 0, likes = 0 }: { dopamine?: number | string; scrolls?: number; likes?: number }) {
   return (
     <>
-      {dopamine !== undefined && <Stat icon={<Brain size={16} />} value={dopamine} color={typeof dopamine === 'number' && dopamine < 0 ? colors.danger : colors.dopamine} label={tr`${dopamine} Dopamine`} testID="chip-seen" />}
+      {dopamine !== undefined && <Stat icon={<Brain size={16} />} value={typeof dopamine === 'number' ? short(dopamine) : dopamine} color={typeof dopamine === 'number' && dopamine < 0 ? colors.danger : colors.dopamine} label={tr`${dopamine} Dopamine`} testID="chip-seen" />}
       <Stat
         icon={
           <Svg width={15} height={15} viewBox="0 0 24 24">

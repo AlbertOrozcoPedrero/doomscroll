@@ -17,6 +17,7 @@
  *   - A hand still open when the night ends is lost.
  * Pure and deterministic. Numbers: balance.hand, balance.editions, balance.filters, balance.seals.
  */
+import { short } from '../theme';
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
 import { againFriends, FriendDef, friendHandle, friendOf, friendsOn, HandFacts, handEffect, handPays, isHandFriend, postEffect, buzzEffect, NO_FACTS } from './friends';
@@ -154,7 +155,7 @@ export interface HandScore {
 export const potRank = (h: Pick<HandScore, 'mult'>) => (h.mult >= 12 ? 4 : h.mult >= 8 ? 3 : h.mult >= 5 ? 2 : h.mult >= 3 ? 1 : 0);
 
 /** A Rush as shown: whole, or to one decimal (×1.5) */
-export const multText = (m: number) => (Number.isInteger(m) ? `${m}` : `${Math.round(m * 10) / 10}`);
+export const multText = (m: number) => (m >= 1000 ? short(m) : Number.isInteger(m) ? `${m}` : `${Math.round(m * 10) / 10}`);
 
 /** What a hand is worth. Evened out (balance.hand.even): both are their average first, rounded down */
 export const evenOut = (chips: number, mult: number) => Math.floor((chips + mult) / 2);

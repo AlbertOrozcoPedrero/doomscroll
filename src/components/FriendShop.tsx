@@ -15,6 +15,7 @@
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
+import { sound } from '../sound';
 import { Pressable } from './Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -98,7 +99,7 @@ function FriendTicket({ friend: f, buzz, cost, why, gone, onAdd, onTip }: { frie
       <StorePic id={f.id} buzz={buzz} style={[styles.pic, gone && { opacity: 0 }]} />
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton size="xs" onPress={() => from(ref, onAdd)} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${f.id}`} accessibilityLabel={tr`Follow ${friendHandle(f)}`}>
+      <StickerButton size="xs" onPress={() => from(ref, onAdd)} sound={null} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${f.id}`} accessibilityLabel={tr`Follow ${friendHandle(f)}`}>
         <Text style={styles.cardBtnText}>{why === tr('No room: sell a friend') ? tr('Full') : tr('Follow')}</Text>
         {cost !== undefined && <Clout size={15} />}
         {cost !== undefined && <Text style={styles.cardBtnText}>{cost}</Text>}
@@ -133,7 +134,7 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
       <StorePic id={obj.id} style={[styles.pic, gone && { opacity: 0 }]} />
       <Text style={[styles.handle, styles.objText]} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton kind="gold" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `buy-${o.object}`} accessibilityLabel={tr`Buy ${objectLabel(obj)}`}>
+      <StickerButton kind="gold" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} sound={null} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `buy-${o.object}`} accessibilityLabel={tr`Buy ${objectLabel(obj)}`}>
         <Text style={[styles.cardBtnText, styles.objText]}>{why === tr('No room: sell an object') ? tr('Full') : tr('Buy')}</Text>
         <Clout size={15} />
         <Text style={[styles.cardBtnText, styles.objText]}>{cost}</Text>
@@ -220,7 +221,7 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   return (
     <View ref={ref} collapsable={false} testID={`voucher-offer-${o.key}`}>
       <VoucherFace id={o.key} text={voucherText(save, o.key)}>
-        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={tr`Buy ${u.name}`}>
+        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} sound={null} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={tr`Buy ${u.name}`}>
           <Text style={styles.cardBtnText}>{tr('Buy')}</Text>
           <Clout size={15} />
           <Text style={styles.cardBtnText}>{cost ?? ''}</Text>
@@ -265,7 +266,7 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   return (
     <View ref={ref} collapsable={false} style={{ height: CARD_H }} testID={`object-pack-offer-${o.size}`}>
       <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`} seed={facesSeed(save, o.id)}>
-      <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={tr`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
+      <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} sound={null} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={tr`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
         <Text style={styles.cardBtnText}>{packKind(o) === 'friends' ? tr('See') : tr('Open')}</Text>
         <Clout size={15} />
         <Text style={styles.cardBtnText}>{objectPackCost(save, o.size, o.kind)}</Text>
@@ -375,6 +376,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
     }
     const [now, before] = b.kind === 'friend' ? [save.friends, was.friends] : [save.objects ?? [], was.objects ?? []];
     if (now.length <= before.length) return setAway(b.kind, before.length, false);
+    sound('buy');
     playFx({ kind: 'get', id: now[now.length - 1], from: picSpot(b.at), lift: true, to: { kind: b.kind, i: now.length - 1 } });
   }, [save]);
   // its place in the bar is hidden before it's yours: shown there first, it would flash before it flies in
@@ -399,6 +401,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const refreshing = useRef(false);
   const refresh = () => {
     if (refreshing.current) return;
+    sound('refresh');
     if (!ANIMATE) return onNewSet();
     refreshing.current = true;
     setTip(null);

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
+import { lowerSong, sound } from '../sound';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
@@ -145,7 +146,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       useFriendPulse.getState().fire(e.id);
       payIn(e.amount, at >= 0 ? barSpot('friend', at) : null, setSealsAway);
     } else if (e.type === 'levels') playFx({ kind: 'levels', before: e.before, after: e.after });
-    else haptic(e.kind);
+    else haptic(e.kind, e.sound);
   };
 
   // (left halfway: it goes on where it was. The guided run has its own)
@@ -283,6 +284,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       return;
     }
     busy.current = true;
+    sound('scroll');
     foreseeTo(A().night.index - foreseeBack.current + 1);
     // (no foresee: you've decided, so the next one shows as it comes in)
     setMovedOn(A().night.index);
@@ -322,6 +324,13 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
   const [handQ, setHandQ] = useState<HandScore[]>([]);
   scoring.current = handQ.length > 0;
+  // (the song goes down, so a hit's sounds are heard)
+  const quiet = handQ.length > 0;
+  useEffect(() => {
+    if (!quiet) return;
+    lowerSong(true);
+    return () => lowerSong(false);
+  }, [quiet]);
   const [handPulse, setHandPulse] = useState(0);
   const handsSeen = useRef<number | null>(null);
   const [handTo, setHandTo] = useState<Point>({ x: 40, y: 20 });
@@ -492,7 +501,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   );
   // tries to like a post Rage bait locks: the lock shakes
   const [lockTries, setLockTries] = useState(0);
-  const lockTried = useCallback(() => setLockTries((n) => n + 1), []);
+  const lockTried = useCallback(() => (sound('cant'), setLockTries((n) => n + 1)), []);
   // the upcoming posts you can foresee (none by default; worked out again whenever the feed rules change)
   const nextPosts = useMemo(
     () => {
@@ -692,6 +701,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     if (phase !== 'beaten' || handsPending || handedOff.current) return;
     handedOff.current = true;
     setWellDone('said');
+    sound('beaten');
     const pays = nightPays(ctx, night);
     const timers = pays.map((p, i) =>
       setTimeout(() => {
@@ -793,7 +803,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     // (a finger held anywhere on the screen slows the scoring moment down; the touch still goes where it was going)
     <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={() => holdScoring(true)} onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)} onTouchCancel={() => holdScoring(false)} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} room={roomOf(characterOf(save).id)} who={characterOf(save).who} feed={current && postArt(current)} peek={lookPeek} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
+      <BedroomStage width={W} height={H} phase={stagePhase} room={roomOf(characterOf(save).id)} who={characterOf(save).who} feed={current && postArt(current)} peek={lookPeek} onIntroDone={() => (sound('target'), A().introDone())} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}

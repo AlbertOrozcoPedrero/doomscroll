@@ -38,12 +38,17 @@ describe('Test mode', () => {
 
 describe('short 🧠 numbers', () => {
   it('keeps big numbers short', () => {
-    const { short, fmt } = require('../../theme');
+    const { short, fmt, bigTotal } = require('../../theme');
     expect(short(999)).toBe('999');
     expect(short(1234)).toBe('1.2k');
     expect(short(16644)).toBe('16.6k');
     expect(short(166440)).toBe('166k');
     expect(short(1_250_000)).toBe('1.2M');
+    expect(short(999_999)).toBe('999k');
+    expect(short(999_999_999)).toBe('999M');
+    expect(short(32_736_898_863)).toBe('32.7B');
+    expect(bigTotal(9_999_999)).toBe('9,999,999');
+    expect(bigTotal(32_736_898)).toBe('32.7M');
     expect(fmt(16644)).toBe('+16.6k');
     expect(fmt(-5)).toBe('−5');
   });

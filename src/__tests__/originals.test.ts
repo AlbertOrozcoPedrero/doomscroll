@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { SOUNDS } from '../sounds.generated';
 
 const ROOT = path.join(__dirname, '../..');
 /** every file under `dir`, without its extension, that has this one */
@@ -19,4 +20,13 @@ it('every song in the app has its WAV kept in originals/ (if not: npx tsx script
   expect(app).toContain('skip-beat');
   expect(names('originals/music', '.wav')).toEqual(app);
   expect(all('assets/music')).toBe(app.length);
+});
+
+it('every sound effect too, and the list the game plays has them all', () => {
+  const app = names('assets/sfx', '.m4a');
+  expect(app).toContain('like');
+  // (the WAVs are never committed: only where they were made)
+  if (fs.existsSync(path.join(ROOT, 'originals/sfx'))) expect(names('originals/sfx', '.wav')).toEqual(app);
+  expect(all('assets/sfx')).toBe(app.length);
+  expect(Object.keys(SOUNDS).sort()).toEqual(app);
 });

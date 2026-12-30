@@ -8,6 +8,7 @@ import { Animated, Easing, ImageSourcePropType, StyleSheet, View } from 'react-n
 import { OutlinedText } from './AnimeText';
 import { Cut, Ease, Glow, Hand, HANDS, HoldingHand, Num, Panel, Pt, SpeedLines, track, units } from './PickupPanels';
 import { Pic } from './Pic';
+import type { SoundName } from '../sound';
 import { tr } from '../i18n';
 
 const SOFT = Easing.bezier(0.45, 0, 0.3, 1);
@@ -28,6 +29,8 @@ const HIT = FAST + 300;
 export const ASLEEP_MS = HIT + 1300;
 /** how long one of these ms really takes: the whole thing plays a bit faster */
 export const ASLEEP_PACE = 0.7;
+/** What's heard, and when */
+export const ASLEEP_SOUNDS: [number, SoundName][] = [[GONE - 200, 'slip'], [DROP, 'fall'], [HIT, 'bonk']];
 /** The eyelids along the way: [ms, how open]. Three slow blinks, one for each panel, once the phone is in the first: each closes more than the one before, and opens only a bit, less
  * every time. After the last one they open up (not completely) as the phone falls */
 export const ASLEEP_EYES: [number, number][] = [[1100, 1], [1800, 0.3], [2550, 0.68], [3050, 0.68], [3800, 0.19], [4550, 0.6], [5150, 0.6], [5850, 0.12], [6600, 0.8], [7400, 0.84]];

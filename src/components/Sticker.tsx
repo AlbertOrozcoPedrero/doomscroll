@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { Pressable } from './Pressable';
+import type { SoundName } from '../sound';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient as SvgGradient, Polygon, Stop } from 'react-native-svg';
 import { FONT, Halftone, INK, OutlinedText } from './AnimeText';
@@ -60,8 +61,8 @@ export type ButtonKind = 'main' | 'light' | 'dark' | 'red' | 'gold';
 const FILL: Record<Exclude<ButtonKind, 'main'>, string> = { light: '#fff', dark: S.dark, red: S.red, gold: S.gold };
 
 /** A button. `sub`: a small second line. `size` s: the ones two or three in a row. `children`: its own content, in a row. */
-export function StickerButton({ label, sub, icon, before, kind = 'main', size = 'l', onPress, disabled, style, testID, accessibilityLabel, children }: {
-  label?: string; sub?: string; icon?: IconName; /** left of the label (`children`: right of it) */ before?: ReactNode; kind?: ButtonKind; size?: 'l' | 's' | 'xs'; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; testID?: string; accessibilityLabel?: string; children?: ReactNode;
+export function StickerButton({ label, sub, icon, before, kind = 'main', size = 'l', onPress, disabled, style, testID, accessibilityLabel, sound, children }: {
+  label?: string; sub?: string; icon?: IconName; /** left of the label (`children`: right of it) */ before?: ReactNode; kind?: ButtonKind; size?: 'l' | 's' | 'xs'; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; testID?: string; accessibilityLabel?: string; /** another sound than a button's (null: none) */ sound?: SoundName | null; children?: ReactNode;
 }) {
   const ink = kind === 'light' || kind === 'gold' ? INK : '#fff';
   const r = size === 'l' ? 19 : size === 's' ? 15 : 11;
@@ -69,6 +70,7 @@ export function StickerButton({ label, sub, icon, before, kind = 'main', size = 
   return (
     <Pressable
       onPress={() => !disabled && onPress()}
+      sound={sound}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -94,7 +96,7 @@ export function StickerButton({ label, sub, icon, before, kind = 'main', size = 
 /** Round back button (`close`: an ✕, for what's open over a screen) */
 export function BackButton({ onPress, close, testID }: { onPress: () => void; close?: boolean; testID?: string }) {
   return (
-    <Pressable onPress={onPress} hitSlop={12} style={st.back} accessibilityRole="button" accessibilityLabel={close ? tr('Close') : tr('Back')} testID={testID}>
+    <Pressable onPress={onPress} sound="back" hitSlop={12} style={st.back} accessibilityRole="button" accessibilityLabel={close ? tr('Close') : tr('Back')} testID={testID}>
       <Icon name={close ? 'close' : 'back'} size={21} color={INK} shadow={false} />
     </Pressable>
   );
@@ -114,7 +116,7 @@ export function ScreenHeader({ title, onBack, backTestID }: { title: string; onB
 /** A filter or tab: pink when it's on (`color`: its own colour when it's off) */
 export function StickerChip({ label, count, on, color, icon, onPress, testID }: { label: string; count?: number; on: boolean; color?: string; icon?: ReactNode; onPress: () => void; testID?: string }) {
   return (
-    <Pressable onPress={onPress} style={[stickerSm, st.chip, { backgroundColor: on ? S.pink : (color ?? S.dark) }]} accessibilityRole="button" accessibilityState={{ selected: on }} testID={testID}>
+    <Pressable onPress={onPress} sound="toggle" style={[stickerSm, st.chip, { backgroundColor: on ? S.pink : (color ?? S.dark) }]} accessibilityRole="button" accessibilityState={{ selected: on }} testID={testID}>
       {icon}
       <Text style={st.chipText}>
         {label}
@@ -129,7 +131,7 @@ export function Segment<T extends string>({ options, value, onChange, testID }: 
   return (
     <View style={[stickerSm, st.seg]} testID={testID}>
       {options.map((o) => (
-        <Pressable key={o.id} onPress={() => onChange(o.id)} style={[st.segOn, o.id !== value && { backgroundColor: 'transparent' }]} accessibilityRole="button" accessibilityState={{ selected: o.id === value }} testID={testID && `${testID}-${o.id}`}>
+        <Pressable key={o.id} onPress={() => onChange(o.id)} sound="toggle" style={[st.segOn, o.id !== value && { backgroundColor: 'transparent' }]} accessibilityRole="button" accessibilityState={{ selected: o.id === value }} testID={testID && `${testID}-${o.id}`}>
           <Text style={st.chipText}>{o.label}</Text>
         </Pressable>
       ))}

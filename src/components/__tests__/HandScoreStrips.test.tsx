@@ -4,6 +4,7 @@ import { useFriendPulse } from '../../state/friendPulse';
 import { HandScoreLayer, holdScoring } from '../HandScoreLayer';
 import { firingFriends, friendWidths, stripWidths } from '../HandScoreStrips';
 import { CardStep, HandScore } from '../../game/hands';
+import * as sounds from '../../sound';
 
 jest.useFakeTimers();
 
@@ -221,4 +222,24 @@ it('two of the same friend: each lights up in its own turn', async () => {
   for (let t = 0; t < 20000 && !onNext.mock.calls.length; t += 40) await act(async () => void jest.advanceTimersByTime(40));
   useFriendPulse.setState({ fire });
   expect(fired).toEqual(['rule.again', 'rule.again~2']);
+});
+
+it('sounds: its opening, each number by what it gives, the boss, the total; skipped: only the total', async () => {
+  const said = jest.spyOn(sounds, 'sound').mockImplementation(() => {});
+  const lands = jest.spyOn(sounds, 'scoreSound').mockImplementation(() => {});
+  const boss: CardStep = { to: 'mult', op: 'x', value: 0.5, delta: -1, by: { kind: 'boss' } } as unknown as CardStep;
+  const play = async (skip: boolean) => {
+    said.mockClear();
+    lands.mockClear();
+    const onNext = jest.fn();
+    const view = await render(<HandScoreLayer friends={['pets.seen.4']} queue={[{ ...hand, boss }]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={onNext} />);
+    if (skip) await fireEvent.press(screen.getByTestId('hand-score-skip'));
+    for (let t = 0; t < 40000 && !onNext.mock.calls.length; t += 40) await act(async () => void jest.advanceTimersByTime(40));
+    await view.unmount();
+    return [said.mock.calls.map(([x]) => x).filter((x) => x !== 'tap'), lands.mock.calls.map(([k, n]) => `${k} ${n}`)];
+  };
+  expect(await play(false)).toEqual([['open', 'stamp', 'bossRush', 'total', 'landed'], ['rush 0', 'dopamine 1', 'dopamine 2', 'dopamine 3']]);
+  expect(await play(true)).toEqual([['total', 'landed'], []]);
+  said.mockRestore();
+  lands.mockRestore();
 });

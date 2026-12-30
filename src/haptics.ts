@@ -1,9 +1,12 @@
 /**
  * Every vibration of the game. What an interaction feels like is decided here, once: change a line of FEEL and it changes
  * everywhere. Buttons need nothing (components/Pressable.tsx vibrates by itself); a drag says `lift`, `over` and `drop`.
+ * What your finger does also sounds (src/sound.ts); what happens in the game says its own sound.
  */
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
+import { sound, SoundName } from './sound';
+import { useFeel } from './state/feel';
 
 const impact = (style: Haptics.ImpactFeedbackStyle) => () => Haptics.impactAsync(style);
 const notify = (type: Haptics.NotificationFeedbackType) => () => Haptics.notificationAsync(type);
@@ -35,8 +38,12 @@ let count = 0;
 /** how many so far (a button whose action already vibrated doesn't add its own) */
 export const hapticCount = () => count;
 
-export function haptic(kind: HapticKind) {
+const SOUND: Partial<Record<HapticKind, SoundName>> = { tap: 'tap', lift: 'lift', over: 'over', drop: 'drop' };
+
+/** `says`: another sound with it, or null for none */
+export function haptic(kind: HapticKind, says: SoundName | null = SOUND[kind] ?? null) {
   count++;
-  if (Platform.OS === 'web') return;
+  if (says) sound(says);
+  if (Platform.OS === 'web' || !useFeel.getState().vibration) return;
   FEEL[kind]().catch(() => {});
 }

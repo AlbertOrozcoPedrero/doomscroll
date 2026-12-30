@@ -4,6 +4,8 @@
  * updates them now and then) time runs on by itself. Without music (it doesn't load, or a test) it's a plain clock.
  */
 import type { AudioPlayer } from 'expo-audio';
+import { holdSong } from '../../sound';
+import { useFeel, volumeOf } from '../../state/feel';
 
 /** wait this long for the music to start before going on without it */
 const WAIT_MS = 2500;
@@ -23,6 +25,8 @@ export interface BeatClock {
 
 export function beatClock(source: number | null): BeatClock {
   let player: AudioPlayer | null = null;
+  // (the game's own song waits)
+  holdSong(true);
   try {
     if (source !== null) {
       // (asked for here, not at the top: an app built without it must still open, only silent)
@@ -30,6 +34,7 @@ export function beatClock(source: number | null): BeatClock {
       // like the rest of the phone's games: quiet when the phone is on silent, and only while the game is open
       setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'doNotMix', shouldPlayInBackground: false }).catch(() => {});
       player = createAudioPlayer(source, { updateInterval: 50 });
+      player.volume = volumeOf(useFeel.getState().music);
       player.play();
     }
   } catch {
@@ -79,6 +84,9 @@ export function beatClock(source: number | null): BeatClock {
     resume: () => {
       if (player && !player.playing) player.play();
     },
-    stop: drop,
+    stop: () => {
+      drop();
+      holdSong(false);
+    },
   };
 }

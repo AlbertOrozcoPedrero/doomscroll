@@ -16,10 +16,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
+import { scoreSound, sound } from '../sound';
 import { CardStep, evenOut, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
 import { BASE } from '../game/balance';
 import { friendOf, friendBase } from '../game/friends';
-import { SCORE_BLUE as BLUE, SCORE_RED as RED, short } from '../theme';
+import { SCORE_BLUE as BLUE, SCORE_RED as RED, bigTotal, short } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
 import { FONT, OutlinedText } from './AnimeText';
 import { FRIEND_ART } from './friendArt.generated';
@@ -31,7 +32,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { holdFactor, MomentProps, Point, RANK_COLOR, withSticker, useScoringSpeed, useSlowHold } from './HandScoreLayer';
 import type { HitGirl } from '../game/hitGirl';
 import { SpeakerSticker } from './HandScoreSpeaker';
-import { byLang, tr } from '../i18n';
+import { tr } from '../i18n';
 
 const T = { enter: 1100, stagger: 200, stamp: 900, settle: 850, look: 500, open: 800, pop: 760, read: 340, fly: 680, landed: 260, gap: 1000, crash: 850, total: 1300, hold: 2000, leave: 1500 };
 /** a big combo speeds up: it starts at its own pace, each number landed adds this much, up to a top speed */
@@ -231,9 +232,13 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
     let c = hand.chips;
     let m = hand.baseMult;
     let landed = 0;
-    const land = (st: CardStep) => {
+    const land = (st: CardStep, boss = false) => {
+      if (!skip?.current) {
+        onHaptic('select');
+        if (boss) sound('bossRush');
+        else scoreSound(st.to === 'chips' ? 'dopamine' : st.op === 'x' ? 'times' : 'rush', landed);
+      }
       quick = Math.min(TOP_SPEED, 1 + landed++ * QUICKEN);
-      if (!skip?.current) onHaptic('select');
       if (st.to === 'chips') {
         c += st.delta;
         setChips(c);
@@ -254,17 +259,17 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
     };
     // a number: pops out of its panel (`rise`: up from a post, down from a friend), then flies into its half
     let key = 0;
-    const send = async (st: CardStep, from: Point, rise: number) => {
-      if (skip?.current) return land(st);
+    const send = async (st: CardStep, from: Point, rise: number, boss = false) => {
+      if (skip?.current) return land(st, boss);
       const x = new Animated.Value(0);
-      setNum({ key: ++key, text: `${st.op === 'x' ? '×' : '+'}${st.to === 'mult' ? multText(st.value) : st.value}`, to: st.to, from, rise, dest: st.to === 'chips' ? blueAt : redAt, v: x });
+      setNum({ key: ++key, text: `${st.op === 'x' ? '×' : '+'}${st.to === 'mult' ? multText(st.value) : short(st.value)}`, to: st.to, from, rise, dest: st.to === 'chips' ? blueAt : redAt, v: x });
       await play([anim(x, 1, T.pop)]);
       await wait(T.read);
       if (!alive) return;
       await play([anim(x, 2, T.fly, Easing.in(Easing.quad))]);
       if (!alive) return;
       setNum(null);
-      land(st);
+      land(st, boss);
       await wait(T.landed);
     };
     let says = 0;
@@ -281,11 +286,15 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
     (async () => {
       // 1. the friends out of the bar, the posts up from below
       onHaptic('medium');
+      // (its shine comes just before the name)
+      const opening = setTimeout(() => !skip?.current && sound('open'), Math.max(0, (T.enter + T.stagger * (n - 1)) / rate() - 550));
+      timers.push(opening);
       react(0);
       await play([anim(v.dim, 1, T.enter * 0.6), anim(v.grey, 1, T.enter), ...move(friendP, friendStrip(null), T.enter), ...move(cardP, cardStrip(null), T.enter, Easing.out(Easing.back(1.1)), T.stagger)]);
       if (!alive) return;
       // 2. the name, and its Rush
       onHaptic(rank >= 3 ? 'heavy' : 'medium');
+      if (!skip?.current) sound('stamp');
       await play([anim(v.stamp, 1, T.stamp, Easing.out(Easing.back(1.6)))]);
       await wait(T.look);
       if (!alive) return;
@@ -338,6 +347,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
         // the clout it pays: off to yours
         for (const p of pays) {
           if (!alive) return;
+          if (!skip?.current) sound('clout');
           const f = p.friend ? ids.indexOf(p.friend) : -1;
           if (f >= 0) {
             await openFriend(f);
@@ -359,7 +369,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
         await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);
         if (!alive) return;
         onHaptic('heavy');
-        await send(hand.boss, { x: W / 2, y: L.scoreY - L.scoreH }, -20 * L.k);
+        await send(hand.boss, { x: W / 2, y: L.scoreY - L.scoreH }, -20 * L.k, true);
         if (!alive) return;
       }
       // 4. the halves crash into the total (at its own pace again)
@@ -383,6 +393,8 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
       if (skip) skip.current = false;
       react(hand.total);
       onHaptic('heavy');
+      clearTimeout(opening);
+      sound('total');
       setDone(true);
       onTotal?.();
       await play([anim(v.total, 1, T.total, Easing.out(Easing.quad))]);
@@ -392,6 +404,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
       await play([anim(v.leave, 1, T.leave, Easing.in(Easing.cubic)), anim(v.grey, 0, T.leave), ...move(cardP, cardStrip(null, H + 20), T.leave * 0.75, Easing.in(Easing.quad), T.stagger * 0.4), ...move(friendP, inBar(), T.leave)]);
       if (!alive) return;
       onHaptic('success');
+      sound('landed');
       onLand();
       onDone();
     })();
@@ -414,6 +427,10 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
   const nameSize = Math.min(46, Math.floor((W * 0.6) / (name.length * 0.66)));
   const small = 0.72;
   const settleX = -L.half + (name.length * 0.66 * nameSize * small) / 2;
+  // the total: smaller when it's long, so it and its brain fit even at the top of their bounce (1.25)
+  const total = bigTotal(hand.total);
+  const totalEms = [...total].reduce((n, c) => n + (/\d/.test(c) ? 0.72 : /[.,]/.test(c) ? 0.35 : 0.95), 0);
+  const totalSize = Math.min(Math.round(64 * L.k), Math.floor((W * 0.8 - 8) / (totalEms + 0.82)));
   const half = (kind: 'chips' | 'mult') => {
     const blue = kind === 'chips';
     const text = blue ? short(chips) : multText(mult);
@@ -522,8 +539,8 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
                 },
               ]}
             >
-              <OutlinedText style={[s.total, { fontSize: Math.round(64 * L.k) }]} stroke={4} testID="hand-score-total">{hand.total.toLocaleString(byLang('en-US', 'es-ES'))}</OutlinedText>
-              <Brain size={Math.round(52 * L.k)} />
+              <OutlinedText style={[s.total, { fontSize: totalSize }]} stroke={4} testID="hand-score-total">{total}</OutlinedText>
+              <Brain size={Math.round(totalSize * 0.81)} />
             </Animated.View>
           </>
         )}
