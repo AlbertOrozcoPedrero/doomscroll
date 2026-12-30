@@ -428,6 +428,7 @@ Her 13 places: 01 New York from a rooftop at blue hour; 02 a big Tokyo crossing 
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Juno"; 07, 10, 11 redone in fresh chats, 08 redone for scale).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Singapore Supertrees at night; 15 Golden Gate in the fog; 16 selfie on the Bund, Shanghai; 17 Trevi Fountain coin toss; 18 POV: Copenhagen's Nyhavn by boat; 19 Chicago L platform at night; 20 Sydney ferry, Opera House.
 Pictures 24-25 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 4, red double-decker on a London bridge; 25 = 21, Seoul observation deck at night.
+Pictures 26-27 (2026-12-30, second round of the review, new compositions): 26 = 24, London at blue hour, the red bus on the bridge below Big Ben; 27 = 25, on a rooftop wall over Seoul at night.
 ```
 
 ```

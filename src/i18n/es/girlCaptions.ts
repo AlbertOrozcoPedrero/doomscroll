@@ -445,6 +445,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'yo vine por la foto. las palomas vinieron por mí',
     'esperé 40 minutos a que el bus quedara alineado. mereció la pena',
     'encontré las vistas. de nada',
+    'esperé 40 minutos a que el bus quedara alineado. mereció la pena',
+    'encontré las vistas. de nada',
   ],
   priya: [
     'crucé el siq y entonces... petra. solté un grito',

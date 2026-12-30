@@ -855,6 +855,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'waited 40 minutes for the bus to line up. worth it',
     // 25 Seoul observation deck at night
     'found the view. you\'re welcome',
+    // 26 London at blue hour, the red bus on the bridge below Big Ben
+    'waited 40 minutes for the bus to line up. worth it',
+    // 27 on a rooftop wall over Seoul at night
+    'found the view. you\'re welcome',
   ],
   priya: [
     // 1 Petra's Treasury through the canyon
