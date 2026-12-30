@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT } from '../components/AnimeText';
 import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/CloutSpot';
 import { Clout, IconText } from '../components/Icons';
+import { keyed } from '../components/keyWords';
 import { ItemPic } from '../components/ItemPic';
 import { Pic } from '../components/Pic';
 import type { ViewRef } from '../components/Popover';
@@ -41,7 +42,7 @@ function Friend({ id, text, testID }: { id: string; text: string; testID: string
       <ItemPic id={id} size={38} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={1}>{friendHandle(friendOf(id))}</Text>
-        <IconText style={styles.did}>{text}</IconText>
+        <IconText style={styles.did}>{keyed(text)}</IconText>
       </View>
     </View>
   );
@@ -69,7 +70,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
   const collect = () => {
     if (pressed.current) return;
     pressed.current = true;
-    playFx({ kind: 'clout', n: total, from: rectOf(button).then((r) => r && { x: r.x + r.w / 2, y: r.y + r.h / 2, size: r.h }), landed: () => setCollected(true) });
+    playFx({ kind: 'clout', n: total, now: true, from: rectOf(button).then((r) => r && { x: r.x + r.w / 2, y: r.y + r.h / 2, size: r.h }), landed: () => setCollected(true) });
   };
   // it's in: the shop comes
   useEffect(() => {

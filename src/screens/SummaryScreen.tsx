@@ -2,6 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { runBalance } from '../game/runBalance';
 import { CLOUT_COLOR, ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
+import { keyed } from '../components/keyWords';
 import { FONT, OutlinedText } from '../components/AnimeText';
 import { Chibi } from '../components/Character';
 import { Backdrop, S, sticker, StickerButton } from '../components/Sticker';
@@ -41,7 +42,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
   const v = useVerdict();
-  const how = result.reason === 'asleep' ? tr('you fell asleep') : result.reason === 'target' ? tr('target reached') : tr('out of likes');
+  const how = result.reason === 'asleep' ? tr('You fell asleep') : result.reason === 'target' ? tr('Target reached') : tr('Out of likes');
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
   // what hands added on top of their posts' own 🧠
@@ -127,9 +128,9 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <IconText style={styles.cardTitle}>{tr`Hits · 🧠 ${fmt(handSum)}`}</IconText>
           {result.hands.map((h, i) => (
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
-              <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
+              <Text style={styles.handName}>{keyed(HAND_NAMES[h.id])}</Text>
               <HandChips runs={handRuns(h)} size={14} />
-              <IconText style={styles.handMath}>{h.mult !== 1 ? tr`${h.points} × ${multText(h.mult)} Rush = 🧠 ${h.total}` : `🧠 ${h.total}`}</IconText>
+              <IconText style={styles.handMath}>{keyed(h.mult !== 1 ? tr`${h.points} × ${multText(h.mult)} Rush = 🧠 ${h.total}` : `🧠 ${h.total}`)}</IconText>
             </View>
           ))}
         </View>

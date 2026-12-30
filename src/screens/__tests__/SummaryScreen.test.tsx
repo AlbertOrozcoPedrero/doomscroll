@@ -10,7 +10,7 @@ describe('game over screen', () => {
     const result = { day: 4, reason: 'asleep', passed: false, total: 3, earned: 3, bonus: 0, target: 80, reportWeights: {}, followedChannels: [], followed: 0 };
     await render(<SummaryScreen result={result as never} save={makeSave({ day: 5 })} isFirstNight={false} onContinue={() => {}} onNewRun={onNewRun} onMenu={onMenu} />);
     expect(screen.getByText('Game over')).toBeTruthy();
-    expect(screen.getByText('Target 4 · you fell asleep')).toBeTruthy();
+    expect(screen.getByText('Target 4 · You fell asleep')).toBeTruthy();
     expect(screen.queryByText(/earned/)).toBeNull();
     await fireEvent.press(screen.getByTestId('new-run'));
     await fireEvent.press(screen.getByTestId('summary-menu'));

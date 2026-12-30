@@ -11,6 +11,7 @@ import { bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
 import { addRunCounts } from '../game/engine';
 import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
+import { keyed } from './keyWords';
 import { tr } from '../i18n';
 
 interface Props {
@@ -40,7 +41,7 @@ function Tile({ icon, emoji, label, value, sub, tint, wide, testID }: { icon?: I
         <Text style={[styles.tileLabel, { color: tint }]}>{label}</Text>
       </View>
       <IconText style={styles.tileValue} numberOfLines={1}>{String(value)}</IconText>
-      {!!sub && <IconText style={styles.tileSub}>{sub}</IconText>}
+      {!!sub && <IconText style={styles.tileSub}>{keyed(sub)}</IconText>}
     </View>
   );
 }
@@ -60,7 +61,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
     tab === 'tonight'
       ? {
           brain: `${short(night.earned)} / ${short(night.target)}`,
-          brainSub: tr('earned / target'),
+          brainSub: tr('Earned / target'),
           seen: night.seenCount,
           liked: night.likedCount,
           hands: night.hands?.length ?? 0,
@@ -71,7 +72,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
       : {
           // the run tab: your clout (the shop's money) instead of tonight's dopamine
           brain: short(save.clout),
-          brainSub: tr('clout for the shop'),
+          brainSub: tr('Clout for the shop'),
           seen: save.stats.postsSeen + night.seenCount,
           liked: save.stats.likes + night.likedCount,
           hands: (save.stats.hands ?? 0) + (night.hands?.length ?? 0),

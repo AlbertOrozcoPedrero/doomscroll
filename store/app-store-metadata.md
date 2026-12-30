@@ -29,7 +29,7 @@ Doom Scroll is a roguelike about the feed you can't put down. Scroll, like the r
 
 HOW IT WORKS
 • Scroll: every post you see gives you Dopamine.
-• Like: five likes make a hit. Match their categories for a Double Double, a Triple Double or the mighty Penta.
+• Like: five likes make a hit. Match their categories for a Double-Double, a Triple-Double or the mighty Penta.
 • Beat the target before you run out of likes, or the run is over.
 • Spend your clout in the shop: new friends, objects, vouchers and packs.
 
@@ -69,7 +69,7 @@ Doom Scroll es un roguelike sobre el feed que no puedes soltar. Desliza, dale li
 
 CÓMO FUNCIONA
 • Desliza: cada post que ves te da Dopamina.
-• Dale like: cinco likes hacen un hit. Junta categorías para un Double Double, un Triple Double o el gran Penta.
+• Dale like: cinco likes hacen un hit. Junta categorías para un Doble-Doble, un Triple-Doble o el gran Penta.
 • Supera el objetivo antes de quedarte sin likes, o se acaba la partida.
 • Gasta tu fama en la tienda: amigos, objetos, vales y sobres.
 

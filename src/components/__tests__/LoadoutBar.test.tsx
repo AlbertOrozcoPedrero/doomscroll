@@ -21,7 +21,7 @@ it('friends, then objects, in one line: then each group\'s dashed empty slots', 
   expect(screen.getAllByTestId(/^object-slot-\d$/)).toHaveLength(1);
 });
 
-it('tap one: its name and what it does, with its rarity; tap again, or wait, to close', async () => {
+it('tap one: its name and what it does, with its rarity; tap again to close, never by itself', async () => {
   await render(<LoadoutBar friends={['pets.seen.4', 'viral.like.12']} objects={['make.viral']} />);
   await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
   await measured();
@@ -42,8 +42,8 @@ it('tap one: its name and what it does, with its rarity; tap again, or wait, to 
   expect(screen.queryByTestId('object-info-make.viral')).toBeNull();
   await fireEvent(screen.getByTestId('friend-viral.like.12'), 'accessibilityTap');
   await measured();
-  await act(async () => void jest.advanceTimersByTime(6100));
-  expect(screen.queryByTestId('friend-info-viral.like.12')).toBeNull();
+  await act(async () => void jest.advanceTimersByTime(60000));
+  expect(screen.getByTestId('friend-info-viral.like.12')).toBeTruthy();
 });
 
 it('more places sit closer: every one keeps its size, and they still fit', () => {

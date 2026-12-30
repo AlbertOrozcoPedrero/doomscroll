@@ -27,16 +27,23 @@ export type FxEvent =
   | { kind: 'pack'; /** (PackOffer's facesSeed) */ seed: string; pack: ObjectPackKind; count: string; from: Later<Rect> }
   /** A voucher bought: it snaps in two along its dashed line and both pieces burn, the next one under them */
   | { kind: 'voucher'; id: string; text: string; from: Later<Rect> }
-  /** Clout a post or a friend pays: its box pops up where it is and flies to your clout (`landed`: it's there) */
-  | { kind: 'clout'; n: number; from: Later<Spot>; landed: () => void }
+  /** Clout a post or a friend pays: its +X pops up where it is and bursts into crowns, which fly to your clout (`landed`: the first is there). `now`: what pays it already says how
+   *  much (Collect): the crowns burst straight out of it, with no +X */
+  | { kind: 'clout'; n: number; now?: boolean; from: Later<Spot>; landed: () => void }
   /** Clickbait: your saved posts shoot out of the save button into the feed button */
   | { kind: 'posts'; posts: Post[]; from: Spot; to: Spot }
   /** Hands levelled up at night: a row each, counting up */
   | { kind: 'levels'; before: SaveData; after: SaveData };
 /** how long a bought one takes to come up off its card (the card starts burning then) */
 export const LIFT_MS = 150;
-/** how long a clout box takes to land */
-export const PAID_MS = 760;
+/** crowns: thrown out, then flying to your clout */
+export const CROWNS_OUT_MS = 240;
+export const CROWNS_FLY_MS = 380;
+/** a +X of clout: it pops up, and stays to be read before it bursts */
+export const PAID_POP_MS = 240;
+export const PAID_HOLD_MS = 200;
+/** how long clout paid takes to land */
+export const PAID_MS = PAID_POP_MS + PAID_HOLD_MS + CROWNS_OUT_MS + CROWNS_FLY_MS;
 export type Playing = FxEvent & { key: number };
 
 interface FxState {

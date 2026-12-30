@@ -60,7 +60,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
   },
   // ——— pets ———
   hana: {
-    text: tr`Plain hit, Double Double and Triple start at level 2, every shop has an Algorithm pack, 1 object slot fewer, ${higher('hana')}`,
+    text: tr`Plain hit, Double-Double and Triple start at level 2, every shop has an Algorithm pack, 1 object slot fewer, ${higher('hana')}`,
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots - 1, packs: { ...b.objects.packs, always: 'hands' } }, target: target(b, 'hana') }),
     // (the three lowest)
     start: (s) => ({ ...s, handLevels: Object.fromEntries(HAND_IDS.slice(0, 3).map((id) => [id, 1])) }),

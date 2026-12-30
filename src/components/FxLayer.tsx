@@ -5,7 +5,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { HAND_IDS } from '../game/hands';
-import { Rect, Spot, barSpot, cloutRect, crownsIn, endFx, land, LIFT_MS, PAID_MS, Playing, rectOf, setAway, useFx } from '../state/fx';
+import { Rect, Spot, barSpot, cloutRect, crownsIn, CROWNS_FLY_MS, CROWNS_OUT_MS, endFx, land, LIFT_MS, PAID_HOLD_MS, PAID_POP_MS, Playing, rectOf, setAway, useFx } from '../state/fx';
 import { FONT } from './AnimeText';
 import { Burnable } from './Burnable';
 import { CARD_H, CARD_W, PackFace, VoucherFace } from './FriendShop';
@@ -132,110 +132,129 @@ function Use({ e, W, H }: { e: Of<'use'> } & Size) {
 }
 
 const CROWN = 28;
-function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
-  const [x, y, pop] = useMemo(() => [new Animated.Value(e.from.x), new Animated.Value(e.from.y), new Animated.Value(0)], [e]);
-  // each crown is thrown out its own way, then flies in, one just after another
-  const crowns = useMemo(
-    () => Array.from({ length: Math.min(30, e.n) }, (_, i) => {
-      const a = (i / Math.min(30, e.n)) * Math.PI * 2 + 0.6;
+/** Where the crowns go: the crown next to your clout (no clout on this screen: up and out) */
+const crownsTo = async ({ W }: Size) => {
+  const r = await cloutRect();
+  return r ? { x: r.x + 10, y: r.y + r.h / 2 } : { x: W / 2, y: -40 };
+};
+/** What bursts into clout (something sold, a +X): its crowns are thrown out each its own way, then fly in, one just after another.
+ *  `onLand`: the first one is in; `onDone`: they all are */
+function Crowns({ n, from, to, onLand, onDone }: { n: number; from: { x: number; y: number }; to: { x: number; y: number }; onLand: () => void; onDone: () => void }) {
+  const crowns = useMemo(() => {
+    const many = Math.max(1, Math.min(30, n));
+    return Array.from({ length: many }, (_, i) => {
+      const a = (i / many) * Math.PI * 2 + 0.6;
       return { out: new Animated.Value(0), fly: new Animated.Value(0), dx: Math.cos(a) * (38 + (i % 3) * 12), dy: Math.sin(a) * (34 + (i % 3) * 10) };
-    }),
-    [e],
-  );
-  const [to, setTo] = useState<{ x: number; y: number } | null>(null);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const alive = useAlive();
   useEffect(() => {
-    let inYet = false;
-    const landed = () => {
-      if (!inYet) crownsIn();
-      inYet = true;
-    };
     void (async () => {
-      const r = await cloutRect();
+      await run(Animated.parallel(crowns.map((c) => go(c.out, 1, CROWNS_OUT_MS, Easing.out(Easing.back(1.5))))));
       if (!alive.current) return;
-      // (no clout on this screen: they go up and out)
-      setTo(r ? { x: r.x + 10, y: r.y + r.h / 2 } : { x: W / 2, y: -40 });
-      go(pop, 1, 200, Easing.out(Easing.quad)).start();
-      await run(Animated.parallel(crowns.map((c) => go(c.out, 1, 240, Easing.out(Easing.back(1.5))))));
-      if (!alive.current) return;
-      const flights = crowns.map((c, i) => run(Animated.sequence([Animated.delay(i * 45), go(c.fly, 1, 380, Easing.in(Easing.cubic))])));
-      void flights[0]?.then(landed);
+      // (many of them go closer together, so they don't take longer)
+      const gap = Math.min(45, 450 / crowns.length);
+      const flights = crowns.map((c, i) => run(Animated.sequence([Animated.delay(i * gap), go(c.fly, 1, CROWNS_FLY_MS, Easing.in(Easing.cubic))])));
+      void flights[0].then(() => alive.current && onLand());
       await Promise.all(flights);
-      landed();
-      if (alive.current) endFx(e.key);
+      if (alive.current) onDone();
     })();
-    return landed;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const at = to ?? { x: W / 2, y: H / 2 };
   return (
     <>
-      <Pic x={x} y={y} scale={pop.interpolate({ inputRange: [0, 0.35, 1], outputRange: [e.from.size / STORE_PIC, (e.from.size / STORE_PIC) * 1.2, 0.1] })} opacity={pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] })}>
-        <StoreShadow id={e.id} size={STORE_PIC} />
-        <StorePic id={e.id} />
-      </Pic>
       {crowns.map((c, i) => (
         <Animated.View
           key={i}
           testID="fx-crown"
           style={{
-            position: 'absolute', left: e.from.x - CROWN / 2, top: e.from.y - CROWN / 2,
+            position: 'absolute', left: from.x - CROWN / 2, top: from.y - CROWN / 2,
             opacity: Animated.multiply(c.out.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }), c.fly.interpolate({ inputRange: [0, 0.9, 1], outputRange: [1, 1, 0] })),
             transform: [
-              { translateX: Animated.add(c.out.interpolate({ inputRange: [0, 1], outputRange: [0, c.dx] }), c.fly.interpolate({ inputRange: [0, 1], outputRange: [0, at.x - e.from.x - c.dx] })) },
-              { translateY: Animated.add(c.out.interpolate({ inputRange: [0, 1], outputRange: [0, c.dy] }), c.fly.interpolate({ inputRange: [0, 1], outputRange: [0, at.y - e.from.y - c.dy] })) },
+              { translateX: Animated.add(c.out.interpolate({ inputRange: [0, 1], outputRange: [0, c.dx] }), c.fly.interpolate({ inputRange: [0, 1], outputRange: [0, to.x - from.x - c.dx] })) },
+              { translateY: Animated.add(c.out.interpolate({ inputRange: [0, 1], outputRange: [0, c.dy] }), c.fly.interpolate({ inputRange: [0, 1], outputRange: [0, to.y - from.y - c.dy] })) },
               { scale: c.fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] }) },
             ],
           }}
         >
           <LiftShadow w={CROWN - 8} h={CROWN - 10} x={4} y={5} r={9} dx={5} dy={10} blur={7} />
-          <Clout size={CROWN} />
+          <Clout size={CROWN} outline="#fff" />
         </Animated.View>
       ))}
     </>
   );
 }
 
-/** Clout paid: the same box as a hand's dopamine and Rush, in gold */
+function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
+  const [x, y, pop] = useMemo(() => [new Animated.Value(e.from.x), new Animated.Value(e.from.y), new Animated.Value(0)], [e]);
+  const [to, setTo] = useState<{ x: number; y: number } | null>(null);
+  const alive = useAlive();
+  const inYet = useRef(false);
+  const landed = () => {
+    if (!inYet.current) crownsIn();
+    inYet.current = true;
+  };
+  useEffect(() => {
+    void crownsTo({ W, H }).then((t) => {
+      if (!alive.current) return;
+      setTo(t);
+      go(pop, 1, 200, Easing.out(Easing.quad)).start();
+    });
+    return landed;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      <Pic x={x} y={y} scale={pop.interpolate({ inputRange: [0, 0.35, 1], outputRange: [e.from.size / STORE_PIC, (e.from.size / STORE_PIC) * 1.2, 0.1] })} opacity={pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] })}>
+        <StoreShadow id={e.id} size={STORE_PIC} />
+        <StorePic id={e.id} />
+      </Pic>
+      {to && <Crowns n={e.n} from={e.from} to={to} onLand={landed} onDone={() => endFx(e.key)} />}
+    </>
+  );
+}
+
+/** Clout paid: the same box as a hand's dopamine and Rush, in gold, pops up where it's paid and bursts into its crowns, as something sold does */
 function Paid({ e, W, H }: { e: Of<'clout'> } & Size) {
   const [at, setAt] = useState<{ from: Spot; to: { x: number; y: number } } | null>(null);
-  const v = useMemo(() => new Animated.Value(0), []);
+  const [burst, setBurst] = useState(false);
+  const [v, pop] = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
   const alive = useAlive();
+  const inYet = useRef(false);
+  const landed = () => {
+    if (!inYet.current) e.landed();
+    inYet.current = true;
+  };
   useEffect(() => {
-    let inYet = false;
-    const landed = () => {
-      if (!inYet) e.landed();
-      inYet = true;
-    };
     void (async () => {
-      const [s, r] = await Promise.all([e.from, cloutRect()]);
+      const [s, to] = await Promise.all([e.from, crownsTo({ W, H })]);
       if (!alive.current) return;
-      setAt({ from: spotOr(s, { W, H }), to: r ? { x: r.x + 10, y: r.y + r.h / 2 } : { x: W / 2, y: -40 } });
-      await run(Animated.sequence([go(v, 1, 240, Easing.out(Easing.quad)), Animated.delay(200), go(v, 2, PAID_MS - 440, Easing.in(Easing.quad))]));
-      landed();
-      if (alive.current) endFx(e.key);
+      setAt({ from: spotOr(s, { W, H }), to });
+      if (e.now) return setBurst(true);
+      await run(Animated.sequence([go(v, 1, PAID_POP_MS, Easing.out(Easing.quad)), Animated.delay(PAID_HOLD_MS)]));
+      if (!alive.current) return;
+      setBurst(true);
+      go(pop, 1, 200, Easing.out(Easing.quad)).start();
     })();
     return landed;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!at) return null;
   const { from, to } = at;
   return (
-    <Animated.View
-      testID="fx-clout"
-      style={[styles.paidAt, {
-        left: from.x - 70, top: from.y - 24,
-        opacity: v.interpolate({ inputRange: [0, 0.4, 2], outputRange: [0, 1, 1] }),
-        transform: [
-          { translateX: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, to.x - from.x] }) },
-          { translateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, to.y - from.y] }) },
-          { scale: v.interpolate({ inputRange: [0, 0.6, 1, 2], outputRange: [0.3, 1.25, 1, 0.5] }) },
-        ],
-      }]}
-    >
-      <View style={styles.paid}>
-        <Text style={styles.paidText} numberOfLines={1}>+{e.n}</Text>
-        <Clout size={24} />
-      </View>
-    </Animated.View>
+    <>
+      {!e.now && <Animated.View
+        testID="fx-clout"
+        style={[styles.paidAt, {
+          left: from.x - 70, top: from.y - 24,
+          opacity: Animated.multiply(v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] })),
+          transform: [{ scale: Animated.multiply(v.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.3, 1.25, 1] }), pop.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.2, 0.1] })) }],
+        }]}
+      >
+        <View style={styles.paid}>
+          <Text style={styles.paidText} numberOfLines={1}>+{e.n}</Text>
+          <Clout size={24} outline="#fff" />
+        </View>
+      </Animated.View>}
+      {burst && <Crowns n={e.n} from={from} to={to} onLand={landed} onDone={() => endFx(e.key)} />}
+    </>
   );
 }
 

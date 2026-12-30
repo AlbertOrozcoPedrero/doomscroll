@@ -92,7 +92,7 @@ export function runUse(save: SaveData, g: ObjectGives, ...key: (string | number)
   return g.id === 'rare' ? { ...next, clout: 0 } : next;
 }
 
-/** What came out of using an object on your run, in a few words: "Triple Double, Triple +1 level", "@viral.like.8" (null: nothing) */
+/** What came out of using an object on your run, in a few words: "Triple-Double, Triple +1 level", "@viral.like.8" (null: nothing) */
 export function useResult(before: SaveData, after: SaveData): string | null {
   const out: string[] = [];
   const up = HAND_IDS.filter((id) => (after.handLevels?.[id] ?? 0) > (before.handLevels?.[id] ?? 0));

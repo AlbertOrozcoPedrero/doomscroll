@@ -128,9 +128,11 @@ export function TypeIcon({ type, bad, size = 16, color = '#fff', strokeWidth = 2
  */
 const CLOUT_PATH = 'M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z';
 export const CLOUT_COLOR = '#c08bff';
-export function Clout({ size = 16 }: { size?: number }) {
+/** `outline`: a border round it in this colour (white, like the stickers), for a crown on its own over a screen */
+export function Clout({ size = 16, outline }: { size?: number; outline?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
+      {outline && <Path d={CLOUT_PATH} fill={outline} stroke={outline} strokeWidth={5.6} strokeLinejoin="round" />}
       <Path d={CLOUT_PATH} fill={CLOUT_COLOR} stroke="#3d1f6b" strokeWidth={1.6} strokeLinejoin="round" />
       <Path d="M6 15.5h12" stroke="#3d1f6b" strokeWidth={1.4} strokeLinecap="round" />
     </Svg>

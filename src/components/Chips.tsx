@@ -6,7 +6,8 @@ import { BAD_POSTS, BadKind } from '../game/deck';
 import { PostKind, TagId, TypeId } from '../game/types';
 import { EditionName } from './Views';
 import { RARITY, RarityName } from '../theme';
-import { tr } from '../i18n';
+import { capital, tr } from '../i18n';
+import { keyedWord, wordsOf } from './keyWords';
 
 /**
  * One visual language for categories and tags. The same boxed chip is used for the
@@ -134,6 +135,7 @@ export function GainChip({ value, small = true }: { value: string; small?: boole
 /**
  * Renders effect text with references boxed:
  * [type:pets] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
+ * It starts with a capital, and its key words are in their colours (keyWords.tsx).
  */
 export function RichText({ text, color = '#fff', size = 13, iconTypes, center }: { text: string; color?: string; size?: number; iconTypes?: boolean; center?: boolean }) {
   const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
@@ -142,20 +144,18 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
       {parts.map((part, i) => {
         const m = part.match(/^\[(.+)\]$/);
         if (!m) {
-          return part
-            .split(' ')
-            .filter(Boolean)
-            .map((w, j) =>
-              w === '🧠' ? (
+          return wordsOf(i === 0 ? capital(part) : part).map((word, j) => {
+              const w = word.length === 1 ? word[0].text : '';
+              return w === '🧠' ? (
                 <Brain key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : w === '👑' ? (
                 <Clout key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : (
                 <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontFamily: FONT.heavy }, j === 0 && /^[:,.)]/.test(part) && { marginLeft: -4 }]}>
-                  {w}
+                  {keyedWord(word)}
                 </IconText>
-              ),
-            );
+              );
+            });
         }
         const [k, v] = m[1].split(':');
         if (k === 'all') return <AllChip key={i} small />;

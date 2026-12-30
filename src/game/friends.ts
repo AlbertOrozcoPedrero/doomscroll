@@ -20,7 +20,7 @@
  * after it. A copy keeps its own.
  *
  * Not every friend works on posts:
- *   hand    after the hand's last post, if the hand has something (`tripledouble.like.4`: a Triple Double gives +4 Rush)
+ *   hand    after the hand's last post, if the hand has something (`tripledouble.like.4`: a Triple-Double gives +4 Rush)
  *   night   after the hand's last post, for each one of something (`skips.seen.2`: +2 dopamine per skip left).
  *           `grown` counts how often it grew: +1 for good each time a hand of its kind scores (save.grown)
  *           `made`: how often you made this kind of hand; `used`: objects used… (runFacts)
@@ -307,9 +307,9 @@ const HAS_TEXT: Record<HandHas, string> = {
   any: tr('Every hit'),
   first: tr('Your first hit on each target'),
   repeat: tr('A kind of hit you already made on this target'),
-  twoPair: tr('A hit with a Double Double'),
+  twoPair: tr('A hit with a Double-Double'),
   triple: tr('A hit with a Triple'),
-  full: tr('A Triple Double'),
+  full: tr('A Triple-Double'),
   four: tr('A hit with a Quad'),
   five: tr('A Penta'),
   rainbow: tr('A hit with 3 or more categories'),
@@ -342,7 +342,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'levelup':
       return tr`1 in ${Math.round(1 / BASE.friends.levelChance)} chance that a hit you made gains a level for good`;
     case 'fullpay':
-      return tr`+${f.add} 👑 clout for each Triple Double, as it scores`;
+      return tr`+${f.add} 👑 clout for each Triple-Double, as it scores`;
     case 'growpay':
       return tr`+${f.add} 👑 clout for every target you beat, and +${f.add} more for each boss beaten${grown ? tr` (currently +${(n + 1) * f.add!})` : ''}`;
     case 'noboss':
@@ -387,7 +387,7 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
     : f.leaves
       ? tr`Every hit: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after each target`
     : f.grows
-      ? tr`Grows +${f.add} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')} for good each time a ${f.grows === 'full' ? tr('Triple Double') : tr('hit with a Triple')} scores${grown ? tr` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
+      ? tr`Grows +${f.add} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')} for good each time a ${f.grows === 'full' ? tr('Triple-Double') : tr('hit with a Triple')} scores${grown ? tr` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
       : `${targetText(f.target)}: ${f.xStep ? tr`×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? tr('Dopamine') : tr('Rush')}${f.target.id === 'skipped3' ? tr(', and their skips go back to 0') : ''}`;
 
 /** What a friend that grows (or melts) is at after `n` times */

@@ -4,7 +4,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { HAND_NAMES, HandId, withHandLevels } from '../game/hands';
 import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
-import { SCORE_BLUE, SCORE_RED } from '../theme';
+import { HIT_WORD, SCORE_BLUE, SCORE_RED } from '../theme';
 import { FONT } from './AnimeText';
 import { useCount } from './CountUp';
 import { tr } from '../i18n';
@@ -44,8 +44,8 @@ const styles = StyleSheet.create({
   levels: { gap: 6 },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: '#1c1828', paddingHorizontal: 14 },
   up: { borderColor: '#ff3d7f' },
-  name: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 15 },
-  no: { color: '#ffd23f', fontFamily: FONT.black, fontSize: 13, marginRight: 6 },
+  name: { flex: 1, color: HIT_WORD, fontFamily: FONT.black, fontSize: 15 },
+  no: { color: '#fff', fontFamily: FONT.black, fontSize: 13, marginRight: 6 },
   num: { minWidth: 46, borderRadius: 8, paddingVertical: 4, color: '#fff', fontFamily: FONT.black, fontSize: 14, textAlign: 'center', overflow: 'hidden' },
   flash: { borderRadius: 10, backgroundColor: '#fff' },
 });

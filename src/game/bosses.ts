@@ -68,7 +68,7 @@ export const BOSSES: BossDef[] = [
     effect: (b) => rules({ moreBad: b.bosses.moreBad }) },
   { id: 'sorethumb', tier: 'minor', name: tr('Sore Thumb'), icon: '⏭', description: X.skips === 0.5 ? tr('Half the skips') : tr`Skips ×${X.skips}`,
     effect: (b) => ({ balance: (t) => ({ ...t, sleep: { ...t.sleep, skips: Math.ceil(t.sleep.skips * b.bosses.skips) } }) }) },
-  { id: 'loweffort', tier: 'minor', name: tr('Low Effort'), icon: '😑', description: tr`Hits below a Triple Double score ${part(X.lowEffort)}`,
+  { id: 'loweffort', tier: 'minor', name: tr('Low Effort'), icon: '😑', description: tr`Hits below a Triple-Double score ${part(X.lowEffort)}`,
     effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },
 ];
 /** Tonight's boss effect (none without a boss) */

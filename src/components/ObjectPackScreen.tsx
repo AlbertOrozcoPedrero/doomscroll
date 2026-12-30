@@ -46,6 +46,7 @@ import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
 import type { ViewRef } from './Popover';
 import { TipLines } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
+import { keyed } from './keyWords';
 import { endFx, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
 import { PACK_OPEN_MS } from './FxLayer';
 import { HandLevel, HandLevelList } from './HandLevels';
@@ -186,7 +187,7 @@ export function PackHead({ save, gold, onClose, children }: { save: SaveData; go
       </LinearGradient>
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{kind.name}</Text>
-        <Text style={[styles.sub, gold && { color: C.gold }]} testID="pack-sub">{children}</Text>
+        <Text style={[styles.sub, gold && { color: C.gold }]} testID="pack-sub">{typeof children === 'string' ? keyed(children) : children}</Text>
       </View>
       <Pressable onPress={onClose} style={styles.skip} testID="pack-skip" accessibilityLabel={left <= 0 ? tr('Close the pack') : tr('Skip the pack')}>
         <Text style={styles.skipText}>{tr('Skip')}</Text>

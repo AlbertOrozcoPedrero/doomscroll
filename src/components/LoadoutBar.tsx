@@ -51,7 +51,6 @@ const ZONE_DY = 34;
 const ZONE_END = ZONE_DY + ZONE_H + MAX_SIZE / 2;
 /** one dragged down by this much of its size is out of the bar */
 const OUT_OF_BAR = 0.6;
-const TIP_MS = 6000;
 
 /** Where an item dragged `dx` from slot `from` lands, among `n` (one slot per `step`) */
 export const dragTarget = (from: number, dx: number, n: number, step = MAX_SIZE + GAP) => Math.max(0, Math.min(n - 1, from + Math.round(dx / step)));
@@ -163,12 +162,7 @@ export function LoadoutBar(props: Props) {
   const [open, setOpen] = useState<Open>(null);
   // the one being dragged, and the zone it's over
   const [held, setHeld] = useState<Held>(null);
-  // the tooltip closes on its own, and when its item leaves the bar
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => setOpen(null), TIP_MS);
-    return () => clearTimeout(t);
-  }, [open]);
+  // the tooltip closes when the bar changes size, and when its item leaves the bar (and at a touch anywhere else: Popover)
   useEffect(() => setOpen(null), [big]);
   const openId = open ? (open.kind === 'friend' ? myFriends[open.i] : myObjects[open.i]) : undefined;
   useEffect(() => {
@@ -215,6 +209,11 @@ export function LoadoutBar(props: Props) {
     return d ? { x: at.x + d.dx, y: at.y + d.dy, size: STORE_PIC } : at;
   };
   useBarPlace(spotOf);
+  /** a tap on one: its tooltip. Enlarged, it points at where the bar puts it: a phone can still measure it in the usual bar, where it grew from */
+  const tapped = async (kind: BarKind, i: number, measured: Anchor) => {
+    const s = big ? await spotOf(kind, i) : null;
+    toggle(kind, i, s ? { x: s.x - s.size / 2, y: s.y - s.size / 2, w: s.size, h: s.size } : measured);
+  };
   const useIt = (i: number, d?: { dx: number; dy: number }) => playFx({ kind: 'use', id: myObjects[i], from: spotOf('object', i, d), act: () => onUseObject?.(i), bar: i });
   const sellIt = (kind: BarKind, i: number, d: { dx: number; dy: number }) => {
     const id = (kind === 'friend' ? myFriends : myObjects)[i];
@@ -305,7 +304,7 @@ export function LoadoutBar(props: Props) {
           buzz={save?.buzz}
           openIndex={open?.kind === 'friend' ? open.i : null}
           dim={friendDim}
-          onTap={(i, a) => toggle('friend', i, a)}
+          onTap={(i, a) => void tapped('friend', i, a)}
           onMove={onMoveFriend}
           {...drops('friend')}
         />
@@ -320,7 +319,7 @@ export function LoadoutBar(props: Props) {
           gap={gap}
           openIndex={open?.kind === 'object' ? open.i : null}
           dim={objectDim}
-          onTap={(i, a) => toggle('object', i, a)}
+          onTap={(i, a) => void tapped('object', i, a)}
           onMove={onMoveObject}
           {...drops('object')}
         />

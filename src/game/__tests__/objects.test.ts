@@ -203,7 +203,7 @@ describe('objects for your run', () => {
     const next = use(s, 'level.all');
     expect(next.handLevels).toEqual({ none: 1, twoPair: 1, triple: 1, full: 1, four: 1, five: 1 });
     expect(useResult(s, next)).toBe('Every hit +1 level');
-    expect(useResult(s, use(s, 'level.tripledouble'))).toBe('Triple Double +1 level');
+    expect(useResult(s, use(s, 'level.tripledouble'))).toBe('Triple-Double +1 level');
     expect(useResult(s, s)).toBeNull();
   });
 

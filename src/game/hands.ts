@@ -26,10 +26,10 @@ import { tr } from '../i18n';
 export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
 export type HandId = (typeof HAND_IDS)[number];
 /** What the player reads: a hand is a "hit", and its kinds count posts (Albert, 2026-12-29: no card game words). In the code it's still a hand. */
-export const HAND_NAMES: Record<HandId, string> = { none: tr('Plain hit'), twoPair: tr('Double Double'), triple: tr('Triple'), full: tr('Triple Double'), four: tr('Quad'), five: tr('Penta') };
+export const HAND_NAMES: Record<HandId, string> = { none: tr('Plain hit'), twoPair: tr('Double-Double'), triple: tr('Triple'), full: tr('Triple-Double'), four: tr('Quad'), five: tr('Penta') };
 /** What makes each kind (the Collection) */
 export const HAND_TEXTS: Record<HandId, string> = {
-  none: tr('Anything less than a Double Double: its posts score nothing'),
+  none: tr('Anything less than a Double-Double: its posts score nothing'),
   twoPair: tr('2 posts of one category and 2 of another'),
   triple: tr('3 posts of one category'),
   full: tr('3 posts of one category and 2 of another'),

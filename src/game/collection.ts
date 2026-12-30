@@ -20,7 +20,7 @@ import { HAND_IDS, HAND_NAMES, HAND_TEXTS } from './hands';
 import { OBJECT_PACK_KINDS, objectTexts, PACK_KINDS, PACK_SIZES, packSize, packText } from './objectPack';
 import { objectLabel, OBJECTS } from './objects';
 import { TypeId } from './types';
-import { tr } from '../i18n';
+import { capital, tr } from '../i18n';
 
 export type CollectionTab = 'friends' | 'objects' | 'packs' | 'upgrades' | 'hands' | 'abilities' | 'achievements' | 'bosses' | 'layers';
 export type ValueTag = 'see' | 'like';
@@ -100,8 +100,6 @@ function valuesIn(text: string): ValueTag[] {
   if (/\[like\]|\[both\]/.test(text)) out.add('like');
   return [...out];
 }
-
-const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** Everything in the game right now: what's off (feature flags) or retired with the deck redesign isn't listed */
 export function collectionEntries(b: Balance = BASE, wins: Record<string, number> = {}): CollectionEntry[] {

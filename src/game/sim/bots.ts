@@ -770,7 +770,7 @@ export const HABIT_BOTS: Policy[] = [
 const plan = (id: string, label: string, ids: string[], more: Partial<BotOpts> = {}) => makeBot(`g.${id}`, label, { about: `The good player going for ${label}: its things count 2.5×, everything else 0.7×.`, skill: { kind: 'expert', tries: 8, slips: 0.1 }, theme: { kind: 'plan', ids }, ...more });
 const LAYERS = ['layered.', 'rarity.', 'hyped.', 'trending.', 'viral.', 'bw.', 'sparkle.', 'goldhour.', 'relatable.', 'motivation.', 'duet.', 'make.hyped', 'make.trending', 'make.viral', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.relatable', 'make.motivation', 'make.duet', 'swap.'];
 export const PLAN_BOTS: Policy[] = [
-  plan('pairs', 'Double Doubles and Triple Doubles', ['doubledouble.', 'tripledouble.', 'level.doubledouble', 'level.tripledouble']),
+  plan('pairs', 'Double-Doubles and Triple-Doubles', ['doubledouble.', 'tripledouble.', 'level.doubledouble', 'level.tripledouble']),
   plan('many', 'Triples to Pentas', ['triple.', 'quad.', 'penta.', 'level.triple', 'level.quad', 'level.penta', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
   plan('rainbow', '3 or more categories', ['rainbow.', 'level.doubledouble', 'level.triple']),
   plan('thin', 'a small feed', ['thin.', 'make.delete', 'purge.', 'swap.']),
@@ -800,7 +800,7 @@ export const BREAK_BOTS: Policy[] = [
   breaker('gods', 'A few perfect posts', 'Puts Viral, Gold Hour and #relatable on the same posts, copies them, and throws out the rest.', { stack: true, sets: { most: 5, from: 5 } }, ['make.viral', 'make.goldhour', 'make.relatable', 'copy.', 'viral.', 'goldhour.', 'relatable.', 'make.delete', 'purge.']),
   breaker('stack', 'Planner that stacks', 'The planner, but its Viral, Gold Hour, #relatable and copies wait for the same post.', { stack: true, sets: { most: 5, from: 5 } }),
   breaker('ready', 'Planner that reads the bosses', 'The planner, but it shops with the next boss in mind and orders its friends for it.', { ready: true, sets: { most: 5, from: 1 } }),
-  breaker('fulls', 'Triple Doubles and growing friends', 'tripledouble.grow.like.1, triple.grow.2 and everything that likes a Triple Double, copied.', { sets: { most: 5, from: 1 }, keep: ['tripledouble.grow.like.1', 'triple.grow.2'] }, ['tripledouble.', 'triple.grow', 'rule.copy', 'made.', 'level.tripledouble', 'rule.tripledoublepay']),
+  breaker('fulls', 'Triple-Doubles and growing friends', 'tripledouble.grow.like.1, triple.grow.2 and everything that likes a Triple-Double, copied.', { sets: { most: 5, from: 1 }, keep: ['tripledouble.grow.like.1', 'triple.grow.2'] }, ['tripledouble.', 'triple.grow', 'rule.copy', 'made.', 'level.tripledouble', 'rule.tripledoublepay']),
   breaker('fifth', 'The 5th post', 'Goes for fifth.like.x2, rule.again and copies: one post that does it all.', { stack: true, sets: { most: 5, from: 1 }, keep: ['fifth.like.x2', 'rule.again'] }, ['fifth.like', 'rule.again', 'rule.copy', 'make.viral', 'make.relatable', 'make.goldhour']),
   breaker('times', 'Every ×Rush there is', 'Goes for the friends that multiply Rush, and copies them.', { sets: { most: 5, from: 5 } }, ['rule.copy', 'every.4', 'repeat.like', 'last.like', 'noskips.', 'quad.like', 'penta.like', 'layered.like', 'uncommon.like', 'saved.like', 'rarity.like', 'used.like', 'fifth.like', 'rule.again', 'find.']),
 ];

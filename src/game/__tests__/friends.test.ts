@@ -205,7 +205,7 @@ describe('friends that look at the hand, the night and the rules', () => {
     const full = posts('pets', 'pets', 'pets', 'food', 'food');
     expect(score(full, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(score(full, []).mult + 3);
     expect(score(TRIPLE, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(p.mult + 2);
-    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe('Grows +1 Rush for good each time a Triple Double scores (currently +2)');
+    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe('Grows +1 Rush for good each time a Triple-Double scores (currently +2)');
   });
 
   it('rule.again scores the last post 2 more times; rule.copy does what the friend to its right does', () => {

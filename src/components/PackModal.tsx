@@ -189,7 +189,7 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
       </Animated.View>
 
       <Animated.Text style={[styles.skipHint, { opacity: fxOp }]} pointerEvents="none">
-        {tr('tap to skip')}
+        {tr('Tap to skip')}
       </Animated.Text>
       <Animated.Text style={[styles.revealHint, { opacity: partsOp }, { color: PACK_GLOW }]}>
         ✦ {pack.name}

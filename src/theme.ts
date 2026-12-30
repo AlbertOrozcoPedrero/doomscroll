@@ -39,3 +39,8 @@ export const fmt = (n: number) => (n > 0 ? `+${short(n)}` : short(n));
 /** the two halves of a hand's score, everywhere: its dopamine (blue) and its Rush (red) */
 export const SCORE_BLUE = '#1f8bff';
 export const SCORE_RED = '#ff3b55';
+/** the same two, for their words in a text on a dark box (lighter, to be read) */
+export const DOPAMINE_WORD = '#45b0ff';
+export const RUSH_WORD = '#ff5c70';
+/** a kind of hit, named in a text */
+export const HIT_WORD = '#ffd23f';
