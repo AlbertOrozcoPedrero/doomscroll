@@ -26,7 +26,7 @@ A small Cloudflare Worker (free plan). It counts the gallery's likes and dislike
 - **Something new the player can do in a run** needs its word in `src/game/record.ts` and `src/state/replay.ts`, or the runs stop playing the same: `src/state/__tests__/runs.test.ts`.
 - **To stop collecting them:** `COLLECT_RUNS = false` in `src/index.ts`, and publish: the phones stop by themselves.
 - Limits a day: 600 from one phone, 3,000 from one address, 12,000 in all (each is about 5 of the free plan's 100,000 rows, and the votes need theirs).
-- **Before any build that sends them goes out:** the privacy policy (`store/privacy-policy.md`, and its published page) says nothing about how you play is sent. It must say this first, and so must the privacy answers in App Store Connect and Google Play.
+- **Before any build that sends them goes out:** the privacy policy's published page (`store/privacy-policy.md`) must tell about them, and so must the privacy answers in App Store Connect and Google Play (`store/app-store-metadata.md`).
 
 ## Replacing a disliked picture
 1. Draw the new one and save it with the character's **next number**, never the old one (the report says which), with its captions in every language: the steps are the same as for any new picture (`CLAUDE.md`, `scripts/post-art-prompt.md`).

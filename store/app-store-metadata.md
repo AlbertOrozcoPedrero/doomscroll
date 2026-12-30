@@ -115,14 +115,15 @@ https://doomscroll-sillytoast.expo.app (it has the contact email)
 https://doomscroll-sillytoast.expo.app
 
 ## App Privacy ("nutrition label")
-Answer **"Yes, we collect data from this app"**, none of it used for tracking (no longer "Data Not Collected": the gallery's votes carry a scrambled phone id):
-- **Identifiers → Device ID:** app functionality (one vote per phone).
-- **Usage Data → Product Interaction:** the likes and dislikes; app functionality and product improvement.
-- **User Content → Other User Content:** the feedback from Settings; product improvement.
+Answer **"Yes, we collect data from this app"**, none of it used for tracking. For each one: what for, and whether it's linked to the user:
+- **Identifiers → Device ID:** App Functionality; linked: **yes** (the votes are kept with the phone's scrambled id: one vote per phone).
+- **Usage Data → Product Interaction:** the likes and dislikes of the gallery, and what's done in each run; App Functionality and Analytics; linked: **yes** (because of the votes).
+- **User Content → Gameplay Content:** the runs played; Analytics; linked: **no** (kept with nothing that says whose they are).
+- **User Content → Other User Content:** the feedback from Settings; App Functionality and Analytics; linked: **no**.
 
 The purchase (`expo-iap`) goes straight to Apple or Google, and the iCloud copy to the player's own account: neither reaches us, so neither is collected by us.
 
-Google Play's Data safety form: the same three (Device or other IDs, App interactions, Other user-generated content), encrypted in transit, not shared. Read each form's definitions when filling it in, above all "linked to the user".
+Google Play's Data safety form: the same (Device or other IDs, App interactions, Other user-generated content; the runs are App interactions), encrypted in transit, not shared. Read each form's definitions when filling it in, above all "linked to the user".
 
 ## Age rating questionnaire (suggested answers)
 Read each question as it is: Apple changes them. For this build:
