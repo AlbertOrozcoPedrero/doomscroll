@@ -462,6 +462,13 @@ How it works:
 - Rarities: Hyped gold #ffcc33, Trending cyan #4fd1ff, Viral magenta #ff4dd2
 - Hashtags: #relatable red #ff4d4d, #motivation gold #ffcc33, #duet purple #a259ff
 
+### Friends: the colours say what they do (2026-12-30)
+The user asked for friends whose picture shows what they do. **This comes before the colours on the cards below**, which were written earlier. A new friend follows it from the start:
+- **Background = what the friend gives:** Dopamine blue `#1f8bff`, Rush red `#ff3b55`, clout purple `#8a45e6`. It must read at 40 px, so any scene behind stays as faint shapes in that same colour.
+- **Clothes and props = what triggers it,** in the effect colours above (FITNESS green top, #duet purple jumpers, gold for Hyped…). When that colour is close to the background's, make the person clearly lighter or darker, with a thin light edge around them.
+- **Friends that give none of the three** (skips, saves, copies…) have their own colours, but never a purple background.
+- **To recolour one,** attach its own picture and ask for the same picture with other colours: same person, face, pose and props. Do one picture at a time and check that each one saved is really that friend.
+
 ### Friends: master prompt
 
 ```
@@ -471,7 +478,7 @@ FORMAT (every picture)
 - Square 1:1 (1024×1024). It will be cropped to a CIRCLE and shown as small as 40 px: nothing important in the corners.
 - Head and shoulders, face in the centre, filling about 60% of the circle. One big, clear silhouette and one prop at most.
 - Anime illustration, modern TV-anime style: clean line art, cel shading, soft glow. The same style for every friend.
-- Background: a simple gradient or a blurred scene in the friend's COLOUR (given on each card). That colour must dominate the picture so players recognise the effect at a glance.
+- Background: a simple gradient or a faint, blurred scene, all in the colour of what the friend GIVES: Dopamine = clear blue (#1f8bff), Rush = vivid red (#ff3b55), clout = violet purple (#8a45e6). The friend's own COLOUR (given on each card) goes on the clothes and props. Both must be recognisable at a glance.
 - No text, letters, numbers, logos, watermarks, UI or frames.
 - Everyone is an adult. Men, women and different ages. They are NOT the game's post girls: ordinary, funny, characterful creators. Nothing sexual.
 - PAIRS: most friends come as a small account (+10 Seen) and a big account (+2 Like) of the same niche. The big account looks more famous: more glamour, more dramatic light, more confidence, a faint glow around them.
