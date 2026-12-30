@@ -6,7 +6,7 @@ import { createAudioPlayer } from 'expo-audio';
 import { Pressable } from '../components/Pressable';
 import { haptic } from '../haptics';
 import * as Haptics from 'expo-haptics';
-import { holdSong, lowerSong, scoreStep, sound, startSound } from '../sound';
+import { cloutSound, holdSong, lowerSong, scoreStep, sound, startSound } from '../sound';
 import { SOUNDS } from '../sounds.generated';
 import { loadFeel, setFeel, useFeel, volumeOf } from '../state/feel';
 import { VolumeSlider } from '../components/VolumeSlider';
@@ -81,6 +81,14 @@ it('what you pick in Settings is kept', async () => {
   await AsyncStorage.setItem('doomscroll.feel', JSON.stringify({ music: false, effects: true }));
   await loadFeel();
   expect(useFeel.getState()).toMatchObject({ music: 0, effects: 10 });
+});
+
+it('clout: one coin up to 5 at once, a handful above', () => {
+  cloutSound(1);
+  cloutSound(5);
+  expect([played('clout'), played('cloutMany')]).toEqual([2, 0]);
+  cloutSound(6);
+  expect([played('clout'), played('cloutMany')]).toEqual([2, 1]);
 });
 
 it('a hit climbs, less and less, up to the last note', () => {

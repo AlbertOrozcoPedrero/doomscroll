@@ -90,6 +90,9 @@ export const scoreStep = (n: number) => {
 /** A number lands in a hit's score: the nth */
 export const scoreSound = (kind: 'dopamine' | 'rush' | 'times', n: number) => sound(`${kind}${scoreStep(n)}` as SoundName);
 
+/** Clout you earn, this much at once: a coin, or a handful of them */
+export const cloutSound = (n: number) => sound(n > 5 ? 'cloutMany' : 'clout');
+
 // ---------------- the song ----------------
 const SONG = require('../assets/music/night-lofi.m4a');
 /** while a hit scores: this much of it, and how long it takes to get there and back */

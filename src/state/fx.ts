@@ -67,7 +67,7 @@ export const useFx = create<FxState>()(() => ({ on: false, list: [], using: fals
 let nextKey = 1;
 const placeKey = (kind: BarKind, i: number) => `${kind}-${i}`;
 
-const SAYS: Partial<Record<FxEvent['kind'], SoundName>> = { use: 'use', sell: 'sell', pack: 'pack', voucher: 'buy' };
+const SAYS: Partial<Record<FxEvent['kind'], SoundName>> = { use: 'use', sell: 'drop', pack: 'pack', voucher: 'buy' };
 
 export function playFx(e: FxEvent) {
   const s = useFx.getState();

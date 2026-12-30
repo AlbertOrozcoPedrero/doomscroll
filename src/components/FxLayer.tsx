@@ -6,6 +6,8 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { HAND_IDS } from '../game/hands';
 import { Rect, Spot, barSpot, cloutRect, crownsIn, CROWNS_FLY_MS, CROWNS_OUT_MS, endFx, land, LIFT_MS, PAID_HOLD_MS, PAID_POP_MS, Playing, rectOf, setAway, useFx } from '../state/fx';
+import { useRunStore } from '../state/runStore';
+import { cloutSound } from '../sound';
 import { FONT } from './AnimeText';
 import { Burnable } from './Burnable';
 import { CARD_H, CARD_W, PackFace, VoucherFace } from './FriendShop';
@@ -35,6 +37,8 @@ const useAlive = () => {
 };
 /** where it starts, if there's no telling where the thing is: the middle of the top */
 const spotOr = (s: Spot | null, { W, H }: Size): Spot => (s && s.x > -s.size && s.x < W + s.size && s.y > -s.size && s.y < H + s.size ? s : { x: W / 2, y: H * 0.12, size: 40 });
+
+const clout = () => useRunStore.getState().save?.clout ?? 0;
 
 export function FxLayer() {
   const { width: W, height: H } = useWindowDimensions();
@@ -104,7 +108,10 @@ function Use({ e, W, H }: { e: Of<'use'> } & Size) {
       await new Promise((r) => setTimeout(r, 60));
       if (!alive.current) return;
       acted = true;
+      const had = clout();
       const ok = await e.act();
+      // (what an object pays doesn't fly: it's yours at once)
+      if (clout() > had) cloutSound(clout() - had);
       free();
       await shaken;
       if (!alive.current) return;
@@ -155,7 +162,11 @@ function Crowns({ n, from, to, onLand, onDone }: { n: number; from: { x: number;
       // (many of them go closer together, so they don't take longer)
       const gap = Math.min(45, 450 / crowns.length);
       const flights = crowns.map((c, i) => run(Animated.sequence([Animated.delay(i * gap), go(c.fly, 1, CROWNS_FLY_MS, Easing.in(Easing.cubic))])));
-      void flights[0].then(() => alive.current && onLand());
+      void flights[0].then(() => {
+        if (!alive.current) return;
+        cloutSound(n);
+        onLand();
+      });
       await Promise.all(flights);
       if (alive.current) onDone();
     })();

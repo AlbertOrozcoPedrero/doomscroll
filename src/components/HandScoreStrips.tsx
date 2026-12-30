@@ -163,7 +163,6 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
 
   useEffect(() => {
     let alive = true;
-    const timers: ReturnType<typeof setTimeout>[] = [];
     // The scene's own clock: every frame it moves on by the speed right now, so a finger down (or up) is felt at once,
     // by what's already moving too. `quick`: what the combo has earned so far (it keeps counting under a finger)
     let quick = 1;
@@ -286,15 +285,11 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
     (async () => {
       // 1. the friends out of the bar, the posts up from below
       onHaptic('medium');
-      // (its shine comes just before the name)
-      const opening = setTimeout(() => !skip?.current && sound('open'), Math.max(0, (T.enter + T.stagger * (n - 1)) / rate() - 550));
-      timers.push(opening);
       react(0);
       await play([anim(v.dim, 1, T.enter * 0.6), anim(v.grey, 1, T.enter), ...move(friendP, friendStrip(null), T.enter), ...move(cardP, cardStrip(null), T.enter, Easing.out(Easing.back(1.1)), T.stagger)]);
       if (!alive) return;
       // 2. the name, and its Rush
       onHaptic(rank >= 3 ? 'heavy' : 'medium');
-      if (!skip?.current) sound('stamp');
       await play([anim(v.stamp, 1, T.stamp, Easing.out(Easing.back(1.6)))]);
       await wait(T.look);
       if (!alive) return;
@@ -347,7 +342,6 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
         // the clout it pays: off to yours
         for (const p of pays) {
           if (!alive) return;
-          if (!skip?.current) sound('clout');
           const f = p.friend ? ids.indexOf(p.friend) : -1;
           if (f >= 0) {
             await openFriend(f);
@@ -393,7 +387,6 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
       if (skip) skip.current = false;
       react(hand.total);
       onHaptic('heavy');
-      clearTimeout(opening);
       sound('total');
       setDone(true);
       onTotal?.();
@@ -411,7 +404,6 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
     return () => {
       alive = false;
       cancelAnimationFrame(frame);
-      timers.forEach(clearTimeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

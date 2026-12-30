@@ -101,7 +101,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
           <Text style={styles.abilityName}>{abilityOf(id)!.name}</Text>
           <RichText text={abilityOf(id)!.text} size={16} />
         </View>
-        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} sound="start" testID="start-run" /> : <PremiumButton />}
+        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" /> : <PremiumButton />}
       </View>
     </View>
   );

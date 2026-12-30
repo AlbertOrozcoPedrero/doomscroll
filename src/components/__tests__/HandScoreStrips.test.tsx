@@ -224,7 +224,7 @@ it('two of the same friend: each lights up in its own turn', async () => {
   expect(fired).toEqual(['rule.again', 'rule.again~2']);
 });
 
-it('sounds: its opening, each number by what it gives, the boss, the total; skipped: only the total', async () => {
+it('sounds: each number by what it gives, the boss, the total; skipped: only the total', async () => {
   const said = jest.spyOn(sounds, 'sound').mockImplementation(() => {});
   const lands = jest.spyOn(sounds, 'scoreSound').mockImplementation(() => {});
   const boss: CardStep = { to: 'mult', op: 'x', value: 0.5, delta: -1, by: { kind: 'boss' } } as unknown as CardStep;
@@ -238,7 +238,7 @@ it('sounds: its opening, each number by what it gives, the boss, the total; skip
     await view.unmount();
     return [said.mock.calls.map(([x]) => x).filter((x) => x !== 'tap'), lands.mock.calls.map(([k, n]) => `${k} ${n}`)];
   };
-  expect(await play(false)).toEqual([['open', 'stamp', 'bossRush', 'total', 'landed'], ['rush 0', 'dopamine 1', 'dopamine 2', 'dopamine 3']]);
+  expect(await play(false)).toEqual([['bossRush', 'total', 'landed'], ['rush 0', 'dopamine 1', 'dopamine 2', 'dopamine 3']]);
   expect(await play(true)).toEqual([['total', 'landed'], []]);
   said.mockRestore();
   lands.mockRestore();

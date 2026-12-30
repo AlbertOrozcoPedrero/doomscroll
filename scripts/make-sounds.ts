@@ -31,8 +31,6 @@ const SOUNDS: Record<string, Note[]> = {
   toggle: [['kenney:toggle_002', -5, 0, 0.6, 0.14]],
   cant: [[SEL, -12, 0, 0.8, 0.12], [SEL, -12, 0.11, 0.8, 0.12]],
   pick: [['oto:Inspiration04-1(High)', -7, 0, 0.6, 0.35]],
-  start: [['oto:Inspiration11-2(Mid)', -8, 0, 0.6, 1.1], [CHIME, 1, 0.05, 0.5, 1.4]],
-  target: [[CHIME, 1, 0, 0.6, 0.9], [CHIME, 8, 0.14, 0.6, 1.3]],
   boss: [['maou:magical10', 0, 0, 0.8, 2]],
   like: [['sel:puyon1', 3, 0, 0.8, 0.2]],
   save: [['sel:peta1', 0, 0, 0.8, 0.2]],
@@ -41,7 +39,6 @@ const SOUNDS: Record<string, Note[]> = {
   over: [['kenney:tick_001', 0, 0, 0.6, 0.05]],
   drop: [['sel:card-put1', 0, 0, 0.7, 0.17]],
   buy: [['oga:sfx_coin_double2', 0, 0, 0.45, 0.33], [DING, 0, 0.08, 0.4, 0.6]],
-  sell: [['oga:sfx_coin_cluster3', 0, 0, 0.9, 0.5]],
   refresh: [['sel:card-pick1', 0, 0, 0.5, 0.6]],
   pack: [['sel:pa1', 0, 0, 0.7, 0.2], ['sel:kira2', 0, 0.12, 0.4, 1.4]],
   card: [[BELL, -4, 0, 0.5, 0.5]],
@@ -67,14 +64,11 @@ export const SCALE = [0, 2, 4, 5, 7, 9, 11, 12, 14];
 // (from each sample's own pitch to the C the scale starts on)
 const POP_C = 72 - 78.5;
 const BELL_C = 72 - 88.25;
-const SOFT_C = 1;
 /** A hit scoring: through a compressor, as one instrument */
 const SCORING: Record<string, Note[]> = {
-  open: [['sel:shine3', 0, 0, 0.4, 1.6]],
-  stamp: [['sel:jean1', 0, 0.12, 0.45, 1.3]],
-  clout: [['sel:kira2', 0, 0, 0.5, 1.5], ['oga:sfx_coin_cluster1', 0, 1.06, 0.5, 0.7]],
-  total: [0, 4, 7, 12].map((k, i): Note => [CHIME, SOFT_C + k, i * 0.06, 0.36 * (i ? 0.6 : 0.8), 2]),
-  landed: [[CHIME, SOFT_C + 12, 0, 0.18, 2]],
+  // (soft and round, two low pops and a card laid down: the bright chimes are for beating the target)
+  total: [[POP, POP_C - 12, 0, 0.5, 0.35], [POP, POP_C - 5, 0.09, 0.4, 0.4]],
+  landed: [['sel:card-put1', -3, 0, 0.3, 0.17]],
   ...Object.fromEntries(
     SCALE.flatMap((s, i): [string, Note[]][] => [
       [`dopamine${i}`, [[POP, POP_C + s, 0, 0.75, 0.2]]],
@@ -88,19 +82,25 @@ const SCORING: Record<string, Note[]> = {
 const fromFiles = (notes: Note[][]) =>
   Object.fromEntries(notes.flat().filter(([k]) => k.startsWith('se:')).map(([k]) => [k, { b64: fs.readFileSync(path.join(ROOT, 'sound-samples/soundeffect-lab-se', `${k.slice(3)}.mp3`)).toString('base64') }]));
 
-/** One card of a dealt pack */
-const SCROLL = { file: 'soundeffect-lab-se/various/card-hand-out1.mp3', from: 0.055, for: 0.17, gain: 3.16 };
+/** A piece of one recording as it is: from when, how long (s), how loud, its loudest moment at most, and how long it takes to come in and to fade out (s) */
+const CUTS = {
+  // one card of a dealt pack
+  scroll: { file: 'card-hand-out1', from: 0.055, for: 0.17, gain: 2.37, max: 0.375, rise: 0.004, fade: 0.05 },
+  // clout you earn, as its crowns reach yours: one coin dropped, or a handful of them (src/sound.ts, cloutSound: which one)
+  clout: { file: 'money-drop1', from: 0, for: 0.85, gain: 0.85, max: 0.75, rise: 0.0018, fade: 0.3 },
+  cloutMany: { file: 'money1', from: 0.36, for: 1, gain: 2.06, max: 0.75, rise: 0.0018, fade: 0.35 },
+};
 
 async function main() {
   const b = await chromium.launch();
   const page = await b.newPage();
   // (it holds every sample, as SND)
   await page.goto(`file://${ROOT}/sound-samples/cashout-picker.html`);
-  const scroll = fs.readFileSync(path.join(ROOT, 'sound-samples', SCROLL.file)).toString('base64');
+  const cuts = Object.entries(CUTS).map(([name, c]) => ({ ...c, name, b64: fs.readFileSync(path.join(ROOT, 'sound-samples/soundeffect-lab-se/various', `${c.file}.mp3`)).toString('base64') }));
   const jobs = [...Object.entries(SOUNDS).map(([name, notes]) => ({ name, notes, scoring: false })), ...Object.entries(SCORING).map(([name, notes]) => ({ name, notes, scoring: true }))];
   const made = await page.evaluate(
     // (as text: tsx would put its own helpers in it)
-    `(async (jobs, scrollB64, S, files) => {
+    `(async (jobs, cuts, files) => {
       Object.assign(SND, files);
       const R = 44100;
       const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer;
@@ -153,14 +153,16 @@ async function main() {
         // (the compressor answers 6 ms late)
         done(name, scoring ? o.subarray(265) : o, scoring ? 0.9 : 0.75);
       }
-      const a = await new OfflineAudioContext(1, R, R).decodeAudioData(bytes(scrollB64));
-      const d = a.getChannelData(0).slice(Math.round(S.from * R), Math.round((S.from + S.for) * R));
-      for (let i = 0; i < d.length; i++) d[i] = Math.max(-0.5, Math.min(0.5, d[i] * S.gain)) * Math.min(1, i / (0.004 * R)) * Math.min(1, (d.length - i) / (0.05 * R));
-      const tail = new Float32Array(d.length + 0.06 * R);
-      tail.set(d);
-      done('scroll', tail, 0.75);
+      for (const S of cuts) {
+        const a = await new OfflineAudioContext(1, R, R).decodeAudioData(bytes(S.b64));
+        const d = a.getChannelData(0).slice(Math.round(S.from * R), Math.round((S.from + S.for) * R));
+        for (let i = 0; i < d.length; i++) d[i] = Math.max(-S.max, Math.min(S.max, d[i] * S.gain)) * Math.min(1, i / (S.rise * R)) * Math.min(1, (d.length - i) / (S.fade * R));
+        const tail = new Float32Array(d.length + 0.06 * R);
+        tail.set(d);
+        done(S.name, tail, 1);
+      }
       return out;
-    })(${JSON.stringify(jobs)}, ${JSON.stringify(scroll)}, ${JSON.stringify(SCROLL)}, ${JSON.stringify(fromFiles([...Object.values(SOUNDS), ...Object.values(SCORING)]))})`,
+    })(${JSON.stringify(jobs)}, ${JSON.stringify(cuts)}, ${JSON.stringify(fromFiles([...Object.values(SOUNDS), ...Object.values(SCORING)]))})`,
   ) as Record<string, string>;
   await b.close();
   fs.mkdirSync(OUT, { recursive: true });

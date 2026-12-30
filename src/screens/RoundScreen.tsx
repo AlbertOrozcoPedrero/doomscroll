@@ -100,7 +100,7 @@ export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => vo
         ))}
         <View style={styles.foot}>
           <StickerButton kind="dark" icon={FEED_ICON} onPress={() => lets('other') && setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
-          <StickerButton label={tr('Start scrolling')} onPress={onPlay} sound="target" style={{ flex: 1 }} testID="play-night" />
+          <StickerButton label={tr('Start scrolling')} onPress={onPlay} style={{ flex: 1 }} testID="play-night" />
         </View>
         </GuideSpot>
       </View>
