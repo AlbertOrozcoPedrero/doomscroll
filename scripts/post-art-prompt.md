@@ -125,6 +125,7 @@ Her 13 scenes: yoga at sunrise on a rooftop; pilates reformer; aerial silks; kar
 Already done: all 13 (01 yoga sunrise, 02 aerial silks low angle, 03 pilates from above, 04 karate profile, 05 kendo dutch angle, 06 bouldering side profile (redone), 07 tai chi candid, 08 ballet barre mirror, 09 handstand wide, 10 waterfall close-up, 11 matcha POV, 12 slackline detail, 13 splits selfie).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 kyudo archery at golden hour; 15 rowing a scull on a misty lake; 16 tea among exhausted students in the dojo; 17 spinning kick into a pad; 18 tree pose reflected in a garden pond; 19 lotus from above, candles and tea; 20 on top of a parkour wall at dusk.
 Pictures 24-31 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 7, tai chi, old men copying badly; 25 = 15, rowing a scull towards you on a misty lake; 26 = 16, tea among exhausted students in the dojo; 27 = 17, spinning kick into a pad; 28 = 19, lotus, one eye open, peeking at her phone; 29 = 20, on top of a parkour wall at dusk; 30 = 21, leaping between boulders on a forest trail; 31 = 22, whisking matcha after training.
+Pictures 32-33 (2026-12-30, second round of the review): 32 = 24, tai chi, holding the ball, old men copying badly; 33 = 26, tea in the dojo, two exhausted students.
 ```
 
 ```
@@ -140,6 +141,7 @@ Her 13 scenes: basketball dunk attempt; beach volley spike (sporty two-piece); t
 Already done: all 13, in her chat "Kaede" (01 dunk low angle, 02 beach volley dutch angle, 03 tennis serve three-quarter (redone, in shorts), 04 free kick wide from the front (redone), 05 badminton over the shoulder, 06 softball detail, 07 dodgeball candid, 08 sprint start from above, 09 huddle POV, 10 referee in the rain, 11 ice bath close-up, 12 trophy selfie, 13 locker-room mirror). Her old first set was taken out of the game; it is backed up in reports/old-kaede and in git history. Sheet: reports/post-art-sheets/kaede-sheet.jpg.
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 hockey puck detail, slapshot; 15 night sprints alone in the stadium; 16 face-paint selfie on the team bus; 17 volleyball dig dive; 18 pitcher wind-up at dusk; 19 POV: tossing you the basketball; 20 muddy rugby grin in the rain.
 Pictures 25-29 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 2, beach volleyball spike from the other side of the net, the ball coming at you; 26 = 3, night match point, bouncing the ball before her serve; 27 = 17, volleyball dig dive; 28 = 18, pitcher wind-up at dusk; 29 = 22, cooler shower after a win.
+Pictures 30-32 (2026-12-30, second round of the review): 30 = 25, beach volleyball smash over a high net, from below, the ball coming at you; 31 = 28, pitcher mid-stride at dusk, arm cocked back; 32 = 29, close-up under the drinks cooler after a win, teammates laughing.
 ```
 
 ```
@@ -156,6 +158,7 @@ Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide,
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 paraglider launch at golden hour; 15 rock waterslide into a canyon pool; 16 paddleboard on a clear lake from above; 17 map upside down, friend facepalms; 18 mud-run finish selfie; 19 rappelling down a jungle waterfall; 20 ridge run in silhouette, headlamp.
 Pictures 25-44 (2026-12-30): 25 = 1, tongue out, focused; 26 = 2, out of breath; 27 = 3, gritting her teeth; 28 = 4, uh-oh face; 29 = 5, oops face; 30 = 6, eyes closed, at peace; 31 = 7, trust-me smirk; 32 = 8, exhausted, begging for water; 33 = 10, dreamy; 34 = 12, cocky smirk; 35 = 13, asleep with a happy tear; 36 = 14, holding her breath; 37 = 15, screaming; 38 = 16, slow wink; 39 = 17, totally lost; 40 = 20, tired but blissful; 41 = 21, proud, eyes closed; 42 = 22, wink, tongue out; 43 = 23, amazed by the fireflies; 44 = 24, pretending to be brave. The same pictures with a different face each: she had the same laugh in all of them. ChatGPT edited only the expression on the original (reports/chatgpt-relay/niafacesbuild.mjs); the old ones are in originals/retired/. For new ones, name a different expression every time, never the open-mouth laugh.
 Pictures 45 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 45 = 42, splashing you from her kayak, wink, tongue out.
+Pictures 46 (2026-12-30, second round of the review): 46 = 45, splashing you from her kayak, facing you, wink, tongue out.
 ```
 
 ### Short animated clips (experiment, 2026-12-16)

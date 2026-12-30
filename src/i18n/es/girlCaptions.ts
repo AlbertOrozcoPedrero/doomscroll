@@ -64,6 +64,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'ese balón NO ha tocado el suelo. mirad la repetición',
     'bola rápida. si has parpadeado, te la has perdido',
     'HEMOS GANADO. y además estoy pegajosa',
+    'arena en los pies, balón en su cara. punto de partido 🏐',
+    'bola rápida. si has parpadeado, te la has perdido',
+    'HEMOS GANADO. y además estoy pegajosa',
   ],
   nia: [
     'te lo juro, desde la playa esta ola era más pequeña',
@@ -111,6 +114,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'perdí el sendero. encontré luciérnagas',
     'fíate de mí, es totalmente seguro. casi',
     'si ya estabas en remojo. relájate',
+    'si ya estabas en remojo. relájate',
   ],
   rin: [
     'la ciudad se despierta. yo ya estaba aquí',
@@ -144,6 +148,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'el muro era alto. yo más',
     'la gravedad es una sugerencia',
     'lo mejor de entrenar es el después',
+    'mi clase de taichí. hacen lo que pueden.',
+    'fin de la clase. ellos no están bien. yo sí 🍵',
   ],
   // pets
   hana: [

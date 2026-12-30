@@ -122,6 +122,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'fastball. you blinked, you missed it',
     // 29 cooler shower after a win
     'WE WON. also i am sticky',
+    // 30 beach volleyball smash over a high net, from below, the ball coming at you
+    'sand in my shoes, ball in their face. game point 🏐',
+    // 31 pitcher mid-stride at dusk, arm cocked back
+    'fastball. you blinked, you missed it',
+    // 32 close-up under the drinks cooler after a win, teammates laughing
+    'WE WON. also i am sticky',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -214,6 +220,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'trust me, it\'s totally safe. mostly',
     // 45 splashing you from her kayak, wink, tongue out
     'you\'re wet anyway. relax',
+    // 46 splashing you from her kayak, facing you, wink, tongue out
+    'you\'re wet anyway. relax',
   ],
   rin: [
     // 1 rooftop yoga at sunrise
@@ -278,6 +286,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'gravity is a suggestion',
     // 31 whisking matcha after training
     'the best part of training is after',
+    // 32 tai chi, holding the ball, old men copying badly
+    'my tai chi class. they are trying their best.',
+    // 33 tea in the dojo, two exhausted students
+    'class is over. they are not okay. i am fine 🍵',
   ],
   // pets
   hana: [
