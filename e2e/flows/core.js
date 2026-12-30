@@ -14,6 +14,8 @@ module.exports = {
     await p.tap('feed-both');
     await p.tap('settings-close');
     await p.tap('menu-new-run');
+    // (a new player: how to play comes first)
+    await p.tap('how-to-skip');
     await p.waitFor('start-run');
     await p.tap('new-run-who-boy');
     await p.tap('character-ming');

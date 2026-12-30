@@ -7,6 +7,7 @@ import { drawStickers, TAP_MOODS } from '../../components/MenuStickers';
 import { CHARACTER_MAP, Feed } from '../../game/characters';
 import { MenuScreen } from '../MenuScreen';
 import { CollectionScreen } from '../CollectionScreen';
+import { MinigamesScreen } from '../MinigamesScreen';
 import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
 import WALL from '../../../assets/menu/wall.json';
@@ -142,8 +143,7 @@ describe('main menu wall', () => {
 describe('practice minigames', () => {
   it('The minigames screen: pick a game (its frame behind), Play runs it with the same rules', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    await render(menu());
-    await fireEvent.press(screen.getByTestId('menu-minigames'));
+    await render(<MinigamesScreen b={BASE} player={makeSave()} onBack={() => {}} />);
     await flush();
     expect(screen.getByTestId('minigames-screen')).toBeTruthy();
     expect(screen.getByTestId('preview-skipBeat')).toBeTruthy();

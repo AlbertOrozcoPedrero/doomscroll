@@ -23,6 +23,7 @@ import { runBalance } from '../game/runBalance';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
 import { playFx, rectOf } from '../state/fx';
+import { GuideSpot } from '../components/GuideSpot';
 import { tr } from '../i18n';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
@@ -48,7 +49,8 @@ function Friend({ id, text, testID }: { id: string; text: string; testID: string
   );
 }
 
-function Line({ label, n, big, testID }: { label: ReactNode; n: number; big?: boolean; testID?: string }) {
+/** A line of what it paid (How to play too) */
+export function PayLine({ label, n, big, testID }: { label: ReactNode; n: number; big?: boolean; testID?: string }) {
   return (
     <View style={styles.line} testID={testID}>
       <Text style={[styles.label, big && styles.bigLabel]}>{label}</Text>
@@ -95,12 +97,13 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
       </View>
 
       <View style={[styles.body, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 14 }]}>
+        <GuideSpot id="collect" style={styles.paid}>
         {/* (many friends' doings scroll) */}
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.cards} showsVerticalScrollIndicator={false} bounces={false}>
           <View style={styles.card} testID="payout-lines">
-            {lines.map(([label, n]) => !!n && <Line key={label} label={label} n={n} />)}
+            {lines.map(([label, n]) => !!n && <PayLine key={label} label={label} n={n} />)}
             <View style={styles.rule} />
-            <Line label={tr('Total')} n={pay?.total ?? 0} big testID="payout-total" />
+            <PayLine label={tr('Total')} n={pay?.total ?? 0} big testID="payout-total" />
           </View>
           {pay?.found && <Friend id={pay.found.friend} text={pay.found.clout ? tr`Dug up, but you had no room: +${pay.found.clout} 👑` : tr('Dug up a Rare friend: now in your bar')} testID="payout-found" />}
           {pay?.news?.map((n, i) => (
@@ -117,6 +120,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
             <Clout size={20} />
           </StickerButton>
         </View>
+        </GuideSpot>
       </View>
     </View>
   );
@@ -129,7 +133,8 @@ const styles = StyleSheet.create({
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '72%' },
   top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
-  body: { flex: 1, justifyContent: 'flex-end', gap: 8, paddingHorizontal: 14 },
+  body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 14 },
+  paid: { flexShrink: 1, gap: 8 },
   // (room for the cards' ring and shadow, which a scroll view cuts off)
   cards: { gap: 13, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 9 },
   card: { ...sticker, backgroundColor: S.dark, borderRadius: 17, paddingHorizontal: 15, paddingVertical: 11, gap: 3 },

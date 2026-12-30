@@ -1,5 +1,5 @@
 /**
- * Minigames (main menu): every game as a small sticker (2 per row), its rules in a box
+ * Minigames (no button opens it since 2026-12-30: Albert's menu doesn't have it): every game as a small sticker (2 per row), its rules in a box
  * below, and behind it a still frame of the selected game (changing it fades to black and back). Play runs it
  * with the run's exact rules, nothing at stake.
  */

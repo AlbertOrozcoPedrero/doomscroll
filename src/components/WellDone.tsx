@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 import Svg, { Path } from 'react-native-svg';
 import { FONT, INK } from './AnimeText';
 import { Chibi } from './Character';
+import { GuideSpot } from './GuideSpot';
 import { CHEVRONS } from './ScrollsLeft';
 import { sticker } from './Sticker';
 import { tr } from '../i18n';
@@ -33,7 +34,7 @@ export function WellDone({ id, go }: { id: string; go: boolean }) {
         <Chibi id={id} mood="win" height={Math.min(300, Math.round(H * 0.36))} />
       </Animated.View>
       {/* (its place is kept, so nothing moves when it comes) */}
-      <View style={s.arrow}>{go && <ScrollOn />}</View>
+      <GuideSpot id={go ? 'go-on' : null} style={s.arrow}>{go && <ScrollOn />}</GuideSpot>
     </View>
   );
 }

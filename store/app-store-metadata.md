@@ -71,7 +71,7 @@ CÓMO FUNCIONA
 • Desliza: cada post que ves te da Dopamina.
 • Dale like: cinco likes hacen un hit. Junta categorías para un Doble-Doble, un Triple-Doble o el gran Penta.
 • Supera el objetivo antes de quedarte sin likes, o se acaba la partida.
-• Gasta tu fama en la tienda: amigos, objetos, vales y sobres.
+• Gasta tu fama en la tienda: amigos, objetos, vales y packs.
 
 ROMPE EL ALGORITMO
 • 80 amigos, cada uno con su truco. Encuentra los que funcionan juntos y mira cómo suben los números.

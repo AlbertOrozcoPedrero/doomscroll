@@ -38,6 +38,7 @@ const GAMES = {
 };
 
 module.exports = {
+  off: 'no button opens the minigames since 2026-12-30',
   name: 'minigames: each one starts and takes its gesture',
   async run({ browser, url, save, check }) {
     const p = await phone(browser, url, { save });

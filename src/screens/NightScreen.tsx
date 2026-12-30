@@ -32,6 +32,8 @@ import { PackModal } from '../components/PackModal';
 import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, NightStore } from '../state/nightStore';
+import { guideSee, lets } from '../state/guide';
+import { GuideSpot } from '../components/GuideSpot';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
@@ -230,7 +232,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   /** a swipe this way (up: 1) is the bar's, not the feed's: it opened or closed it */
   const swipeBar = (up: boolean) => {
     const { open, can } = barNow.current;
-    if (up ? !open : open || !can) return false;
+    if ((up ? !open : open || !can) || !lets('other')) return false;
     setBarOpen(!up);
     haptic('tap');
     return true;
@@ -320,7 +322,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         onMoveShouldSetPanResponderCapture: (e, g) => {
           // not from the top bar: a swipe that starts in the HUD isn't the feed's
           if (e.nativeEvent.pageY - g.dy <= topRef.current) return false;
-          const v = canSwipe() && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
+          const v = canSwipe() && lets('skip') && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
           if (v) sideways.current = false;
           return v;
         },
@@ -328,7 +330,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           // a swipe that starts in the top bar never looks away from the phone
           // (where it started = where the finger is now minus how far it moved: y0 isn't set yet here)
           const startY = e.nativeEvent.pageY - g.dy;
-          const h = !A().isPaused() && !scoring.current && startY > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
+          const h = !A().isPaused() && !scoring.current && lets('other') && startY > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
           if (h) sideways.current = true;
           return h;
         },
@@ -336,7 +338,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           if (sideways.current) return;
           // down opens your bar, and while it's open any swipe is its own; a post that started moving stays the feed's
           const { open, can } = barNow.current;
-          swipeOf.current ??= open || (can && g.dy > 0) ? 'bar' : 'feed';
+          swipeOf.current ??= (open || (can && g.dy > 0)) && lets('other') ? 'bar' : 'feed';
           if (swipeOf.current !== 'feed') {
             if (swipeOf.current === 'bar' && Math.abs(g.dy) > BAR_SWIPE && swipeBar(g.dy < 0)) swipeOf.current = 'done';
             return;
@@ -380,7 +382,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown' || e.key === ' ') swipeBar(true) || goNext();
+      if (e.key === 'ArrowDown' || e.key === ' ') swipeBar(true) || (lets('skip') && goNext());
       else if (e.key === 'ArrowUp') canSwipe() && swipeBar(false);
       // web testing: ← / → look around, Esc goes back to the phone
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -388,7 +390,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         // looking: only the opposite way brings the phone back (phone on the right → ←)
         if (A().overlay === 'look') {
           if (dir !== A().lookDir) A().close();
-        } else if (!scoring.current) A().look(dir);
+        } else if (!scoring.current && lets('other')) A().look(dir);
       }
       else if (e.key === 'Escape' && A().overlay === 'look') A().close();
     };
@@ -397,7 +399,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       const now = Date.now();
       if (e.deltaY > 20 && now - lastWheel > 400) {
         lastWheel = now;
-        if (!swipeBar(true)) goNext();
+        if (!swipeBar(true) && lets('skip')) goNext();
       } else if (e.deltaY < -20 && now - lastWheel > 400) {
         lastWheel = now;
         if (canSwipe()) swipeBar(false);
@@ -464,13 +466,14 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const postActions = useMemo(
     () => ({
       like: () => {
+        if (!lets('like')) return;
         const { index } = A().night;
         A().like();
         if (A().night.posts[index].liked) setLiked(index);
       },
       save: () => saveNow.current(),
-      options: () => A().open('options'),
-      feed: () => A().open('feed'),
+      options: () => lets('other') && A().open('options'),
+      feed: () => lets('feed') && A().open('feed'),
     }),
     [A],
   );
@@ -527,7 +530,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // save the post on screen: on to the next one, as it shrinks into the save button
   const saveNow = useRef(() => {});
   saveNow.current = () => {
-    if (!canSwipe()) return;
+    if (!canSwipe() || !lets('save')) return;
     const slot = A().night.index;
     A().toggleSave();
     if (!A().night.posts[slot].saved) return;
@@ -542,7 +545,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // a saved post back into the feed: it grows out of the save button. The post on screen goes down, where it comes next
   const putBack = (i: number) => {
     const post = A().night.saved?.[i];
-    if (!post || !canSwipe()) return;
+    if (!post || !canSwipe() || !lets('back')) return;
     const { posts, index } = A().night;
     if (posts[index].id === post.id) return A().putBack(i);
     backFly.current = flightOf(null);
@@ -710,6 +713,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // deleted: the post burns away over the next one, already there
   const [burnt, setBurnt] = useState<{ image: SkImage; key: number } | null>(null);
   const applyObjectNow = async (i: number): Promise<boolean> => {
+    if (!lets('use')) return false;
     const o = OBJECT_MAP[(save.objects ?? [])[i]];
     const mode = o ? revealFor(o.gives.kind === 'layer' && !objectWhys[o.id] ? nightGives(night, o.id).kind : o.gives.kind) : null;
     const image = REVEAL && mode && !objectWhys[o.id] ? await snapshot(postFace) : null;
@@ -724,6 +728,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     else if (gone) scroll.setValue(base());
     return ok;
   };
+
+  // (the guided run follows the feed; nothing is still while a hit scores or a post flies)
+  const still = here && phase === 'playing' && !handsPending && !flight;
+  useEffect(() => guideSee({ day: save.day, night, overlay, still }), [save.day, night, overlay, still]);
 
   /** the one being put back is in the feed by now */
   const backIn = (p: Post) => current?.id === p.id;
@@ -797,7 +805,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
                 </Animated.View>
               )}
               <View style={{ position: 'absolute', right: FORESEE_AT.right, bottom: insets.bottom + FORESEE_AT.bottom }} pointerEvents="none">
-                <UpcomingStrip current={current} index={night.index - foreseeBack.current} back={foreseeApart} coming={flight?.kind === 'back' && !backIn(flight.post) ? flight.post : undefined} posts={nextPosts} scroll={scroll} height={H} at={foreseeAt} />
+                <GuideSpot id="upcoming"><UpcomingStrip current={current} index={night.index - foreseeBack.current} back={foreseeApart} coming={flight?.kind === 'back' && !backIn(flight.post) ? flight.post : undefined} posts={nextPosts} scroll={scroll} height={H} at={foreseeAt} /></GuideSpot>
               </View>
               <PostRail
                 post={current}

@@ -26,6 +26,8 @@ module.exports = {
       look();
     });
     await p.tap('menu-new-run');
+    // (a new player: how to play comes first)
+    await p.tap('how-to-skip');
     await page.waitForTimeout(SLOW_MS * 3);
     const portraits = () => new Set(asked.filter((u) => /portrait/.test(u))).size;
     check('the portraits are on their way before you tap', portraits() >= 4);

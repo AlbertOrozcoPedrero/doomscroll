@@ -55,6 +55,9 @@ import { PARCEL_H } from './PackOffer';
 import { OBJECT_ART } from './friendArt.generated';
 
 import { Finger, NAME_H, PackObject } from './PackObject';
+import { GuideSpot } from './GuideSpot';
+import { useGuideSpot } from '../state/guide';
+import { GUIDED_LEVEL } from '../game/guidedRun';
 import { S, sticker, StickerButton } from './Sticker';
 import { PICS } from './postArt.generated';
 import { girlPic } from '../game/characters';
@@ -226,6 +229,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (!cards.has(i)) cards.set(i, createRef<ViewRef>());
     return cards.get(i)!;
   };
+  useGuideSpot(objs[0]?.id === GUIDED_LEVEL && !pack.used.length ? 'pack-pick' : null, cardRef(0));
   // a change playing: each changed post's old look (a snapshot) goes away over its new look. `before`: the grid as
   // it was (a deleted post keeps its place, empty, until it's burnt); `images`: the snapshots, once taken
   // `mode`: how it's shown (null: a hashtag, which pops on: no snapshot) · `hold`: the change is made, but the posts still show their old looks
@@ -594,6 +598,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         {cant ? (
           <View style={styles.info} testID="pack-cant"><Text style={styles.cant}>{cant}</Text></View>
         ) : info && !done && using === null ? (
+          <GuideSpot id="pack-use">
           <View style={styles.info} testID="pack-tip">
             <View style={{ flex: 1, gap: 1 }}>
               <Text style={styles.infoName}>{objectLabel(info)}</Text>
@@ -601,13 +606,14 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
             </View>
             {!held && <StickerButton size="s" label={label} onPress={() => use(picked!, sel)} disabled={!!why} style={styles.useBtn} testID="pack-use" />}
           </View>
+          </GuideSpot>
         ) : null}
       </View>
 
       {/* the pack's objects, at your thumb (all used: Done, in their place) */}
       <View ref={fan} collapsable={false} style={{ height: cardH + (objs.length > 3 ? 38 : 24), zIndex: 5, justifyContent: 'flex-end' }}>
         {done ? (
-          <StickerButton label={tr('Done')} onPress={onClose} testID="pack-done" />
+          <GuideSpot id="pack-done"><StickerButton label={tr('Done')} onPress={onClose} testID="pack-done" /></GuideSpot>
         ) : (
           shown.map(({ x, i }, k) => {
             const m = maxPosts(x, b);

@@ -46,7 +46,8 @@ const flows = fs
   .readdirSync(path.join(__dirname, 'flows'))
   .filter((f) => f.endsWith('.js') && (!only || f.includes(only)))
   .sort()
-  .map((f) => require(path.join(__dirname, 'flows', f)));
+  .map((f) => require(path.join(__dirname, 'flows', f)))
+  .filter((f) => !f.off || console.log(`– not run: ${f.name} (${f.off})`));
 
 const t0 = Date.now();
 runFlows(flows, { webDir, savePath, saves }).then((ok) => {

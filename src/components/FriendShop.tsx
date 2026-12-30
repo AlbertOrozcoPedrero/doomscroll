@@ -36,6 +36,8 @@ import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
 import { facesSeed, Parcel, Requests } from './PackOffer';
 import { PackPic, VoucherPic } from './ShopPics';
+import { GuideSpot } from './GuideSpot';
+import { useGuideSpot } from '../state/guide';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
@@ -83,6 +85,7 @@ const picSpot = (r: Rect | null): Spot | null => r && { x: r.x + r.w / 2, y: r.y
 /** A friend's card: the face (its border is the rarity), the @name, Follow at the bottom. Tap it: what it does (a tooltip). `gone`: followed, its face has left it */
 function FriendTicket({ friend: f, buzz, cost, why, gone, onAdd, onTip }: { friend: FriendDef; buzz?: Buzz; /** (none: it's yours for the pack's price) */ cost?: number; why: string | null; gone?: boolean; onAdd: (at: Rect | null) => void; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
+  useGuideSpot(gone ? null : `offer-${f.id}`, ref);
   return (
     <Pressable
       ref={ref}
@@ -117,6 +120,7 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
   const obj = OBJECT_MAP[o.object];
   const why = buyObjectWhy(save, o.id);
   const cost = objectCost(save, o.object);
+  useGuideSpot(gone ? null : `offer-${o.object}`, ref);
   return (
     <Pressable
       ref={ref}
@@ -142,6 +146,7 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
 function BossCard({ id, onTip }: { id: BossId; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
   const boss = BOSS_MAP[id];
+  useGuideSpot('boss', ref);
   return (
     <Pressable ref={ref} style={[styles.card, { backgroundColor: BOSS_COLOR[boss.tier] }]} onPress={() => tapAnchor(ref, onTip)} testID="boss-ahead" accessibilityLabel={tr`Boss: ${boss.name}`} accessibilityHint={tr('Shows what this boss does')}>
       <View style={[styles.bossPic, styles.pic]}>
@@ -256,6 +261,7 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   const s = packSize(o.size, runBalance(save));
   const why = buyObjectPackWhy(save, o.id);
   const kind = PACK_KINDS[packKind(o)];
+  useGuideSpot(`pack-${packKind(o)}`, ref);
   return (
     <View ref={ref} collapsable={false} style={{ height: CARD_H }} testID={`object-pack-offer-${o.size}`}>
       <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`} seed={facesSeed(save, o.id)}>
@@ -524,11 +530,13 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
           <Clout size={15} />
           <Text style={styles.footText}>{setCost === 0 ? tr('free') : setCost}</Text>
         </StickerButton>
+        <GuideSpot id="shop-on">
         <StickerButton label={tr('Continue')} onPress={onNext} testID="to-shop" accessibilityLabel={boss ? tr`Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
           <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
             <BossPic id={boss} size={36} />
           </View>
         )} />
+        </GuideSpot>
       </View>
     </View>
   );

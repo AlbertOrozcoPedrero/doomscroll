@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FxLayer } from './src/components/FxLayer';
+import { GuideLayer } from './src/components/GuideLayer';
 import { ScreenWipe } from './src/components/ScreenWipe';
 import { PopoverLayer } from './src/components/Popover';
 import { loadSave, writeSave } from './src/game/storage';
@@ -64,7 +65,7 @@ export default function App() {
         {(screen) => (
         <>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} />
+          <MenuScreen save={save} starting={screen.newRun} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} />
         )}
         {(screen.name === 'night' || screen.name === 'payout' || screen.name === 'home' || screen.name === 'round') && <FeedScreen at={screen} save={save} />}
         {screen.name === 'summary' && (
@@ -82,6 +83,7 @@ export default function App() {
         </ScreenWipe>
       </PopoverLayer>
       <FxLayer />
+      <GuideLayer />
     </SafeAreaProvider>
   );
 }

@@ -5,6 +5,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { Post } from '../game/types';
+import { GuideSpot } from './GuideSpot';
 import { PostFace } from './PostFace';
 import { tr } from '../i18n';
 
@@ -19,9 +20,9 @@ export function SavedPosts({ posts, onPutBack }: { posts: Post[]; onPutBack: (in
     <View style={styles.row} testID="saved-posts">
       {posts.map((p, i) => (
         <Pressable key={p.id} onPress={() => onPutBack(i)} hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }} accessibilityLabel={tr('Put it back into the feed')} testID={`saved-${i}`}>
-          <View style={styles.post}>
+          <GuideSpot id={i ? null : 'saved'} style={styles.post}>
             <PostFace card={p} width={W} height={H} radius={12} iconSize={16} testID={`saved-${i}`} />
-          </View>
+          </GuideSpot>
         </Pressable>
       ))}
     </View>

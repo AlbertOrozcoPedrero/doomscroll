@@ -19,6 +19,7 @@ import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
 import { Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { RichText } from './Chips';
 import { PostWords } from './PostWords';
+import { useGuideSpot } from '../state/guide';
 import { tr } from '../i18n';
 
 export interface Counts {
@@ -313,6 +314,9 @@ export function PostRail(p: RailProps) {
     // (15: half the icon)
     if (p.saveAt && rail !== undefined && button !== undefined) p.saveAt.current = { x: width - 8 - RAIL_W / 2, y: rail + button + 15 };
   };
+  const feedRef = useRef<ViewRef>(null);
+  useGuideSpot('save', saveRef);
+  useGuideSpot('feed', feedRef);
   const [savesAt, setSavesAt] = useState<Anchor | null>(null);
   const closeSaves = () => setSavesAt(null);
   // the info button: this post's info, in a popover over it
@@ -339,7 +343,7 @@ export function PostRail(p: RailProps) {
             <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label={tr('Save')} testID="save-button" />
           </View>
         )}
-        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount} disabled={false} onPress={p.onFeed} label={tr('Your feed')} testID="feed-button" /></View>}
+        {p.onFeed && <View ref={feedRef} collapsable={false} onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount} disabled={false} onPress={p.onFeed} label={tr('Your feed')} testID="feed-button" /></View>}
         {!promo && p.info && (
           <View ref={infoRef} collapsable={false}>
             <RailButton icon="info" countNode="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label={tr('About this post')} testID="info-button" />

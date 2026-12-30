@@ -92,8 +92,9 @@ export function syncCloud(cloud: Cloud): Promise<void> {
   return busy;
 }
 async function sync(cloud: Cloud): Promise<void> {
-  const save = useRunStore.getState().save;
-  if (!save) return;
+  const { save, kept } = useRunStore.getState();
+  // (the guided run's save isn't yours: when it ends)
+  if (!save || kept) return;
   const here: Kept = { wins: save.meta.wins, settings: await settingsHere(save.feed) };
   const there = readKept(cloud.read());
   const all = there ? merge(here, there) : sorted(here);

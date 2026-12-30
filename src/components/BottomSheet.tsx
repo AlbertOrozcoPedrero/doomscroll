@@ -3,6 +3,7 @@ import { Animated, Easing, Modal, PanResponder, Platform, ScrollView, StyleSheet
 import { haptic } from '../haptics';
 import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GuideLayer } from './GuideLayer';
 import { S } from './Sticker';
 import { PopoverLayer } from './Popover';
 
@@ -136,6 +137,8 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
         {footer && <View style={{ paddingTop: 10, paddingBottom: insets.bottom + 12 }}>{footer}</View>}
       </Animated.View>
       </View>
+      {/* (the guided run talks in it too) */}
+      {!closing && <GuideLayer sheet />}
       </PopoverLayer>
     </Modal>
   );

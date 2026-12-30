@@ -19,7 +19,7 @@ export interface MinigameDef {
   rules: (b: Balance) => string;
 }
 
-/** The fake ad games (docs/fake-ad-games.md): one per category, with our characters. You play them from the main menu (Minigames). */
+/** The fake ad games (docs/fake-ad-games.md): one per category, with our characters. Their screen is MinigamesScreen.tsx (off the main menu since 2026-12-30). */
 export const MINIGAMES: MinigameDef[] = [
   {
     id: 'skipBeat',

@@ -5,6 +5,7 @@ import { Brain, IconText } from './Icons';
 import { LoadoutBar } from './LoadoutBar';
 import { HandFacts, moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
+import { useGuideSpot } from '../state/guide';
 import { useRunStore } from '../state/runStore';
 import { OutlinedText } from './AnimeText';
 import { NightState, SaveData } from '../game/types';
@@ -71,6 +72,8 @@ const sellInRun = (i: number) => useRunStore.getState().sellObject(i);
 export function Hud({ night, gained = tonightClout(night), friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, big, grow, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
+  const targetRef = useRef<React.ComponentRef<typeof View>>(null);
+  useGuideSpot('target', targetRef);
   const bump = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!pulse) return;
@@ -83,7 +86,7 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
       {/* Phone-style status bar: dopamine on the left (pulled in from the rounded corners) */}
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
-        <View style={styles.leftRow}>
+        <View style={styles.leftRow} ref={targetRef} collapsable={false}>
           <Animated.View style={[styles.earnedRow, { transform: [{ scale: bumpScale }] }]} testID="hud-earned" ref={earnedRef} collapsable={false}>
             <Brain size={19} />
             <OutlinedText style={styles.earned} stroke={2}>{short(earned)}</OutlinedText>

@@ -15,6 +15,8 @@ import { FEED_ICON, FeedSheet } from '../components/DeckCards';
 import { Brain } from '../components/Icons';
 import { Pic } from '../components/Pic';
 import { randomPic } from '../components/randomPic';
+import { lets } from '../state/guide';
+import { GuideSpot } from '../components/GuideSpot';
 import { S, sticker, StickerButton } from '../components/Sticker';
 import { BOSS_COLOR } from '../components/Tip';
 import { bossText } from '../game/bosses';
@@ -44,7 +46,8 @@ function Stamp({ wait, testID }: { wait: number | null; testID: string }) {
   );
 }
 
-function Target({ save, day }: { save: SaveData; day: number }) {
+/** One of a round's targets, as this run has them (How to play too) */
+export function RoundTarget({ save, day }: { save: SaveData; day: number }) {
   const now = day === save.day;
   const done = day < save.day;
   const boss = bossFor(save, day);
@@ -86,13 +89,15 @@ export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => vo
       </View>
 
       <View style={[styles.body, { paddingBottom: insets.bottom + 14 }]}>
+        <GuideSpot id="start" style={styles.round}>
         {Array.from({ length: NIGHTS_PER_ROUND }, (_, i) => start + i).map((d) => (
-          <Target key={d} save={save} day={d} />
+          <RoundTarget key={d} save={save} day={d} />
         ))}
         <View style={styles.foot}>
-          <StickerButton kind="dark" icon={FEED_ICON} onPress={() => setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
+          <StickerButton kind="dark" icon={FEED_ICON} onPress={() => lets('other') && setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
           <StickerButton label={tr('Start scrolling')} onPress={onPlay} style={{ flex: 1 }} testID="play-night" />
         </View>
+        </GuideSpot>
       </View>
       <FeedSheet visible={feedOpen} onClose={() => setFeedOpen(false)} deck={save.deck ?? []} save={save} testID="round-deck" />
     </View>
@@ -106,7 +111,8 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
-  body: { flex: 1, justifyContent: 'flex-end', gap: 13, paddingHorizontal: 18 },
+  body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 18 },
+  round: { gap: 13 },
 
   target: { ...sticker, borderRadius: 17, paddingHorizontal: 14, justifyContent: 'center', gap: 2 },
   now: { minHeight: 68, paddingVertical: 8 },

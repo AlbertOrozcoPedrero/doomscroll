@@ -33,6 +33,8 @@ import { Clout } from './Icons';
 import { useHeldPic } from './HeldPic';
 import { ItemPic, STORE_PIC } from './ItemPic';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
+import { GuideSpot } from './GuideSpot';
+import { useGuideSpot } from '../state/guide';
 import { sticker, StickerButton } from './Sticker';
 import { ItemTip } from './Tip';
 import { tr } from '../i18n';
@@ -328,6 +330,7 @@ export function LoadoutBar(props: Props) {
       <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
         {f && <ItemTip id={f.id} title={friendHandle(f)} lines={friendLines(f, facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown))} note={RARITY[f.rarity].label} noteColor={RARITY[f.rarity].color} testID={`friend-info-${f.id}`} />}
         {o && open && (
+          <GuideSpot id={onUseObject && !blocked ? 'use' : null}>
           <ItemTip id={o.id} title={objectLabel(o)} lines={(props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)).map((l) => (save ? { ...l, text: withObjectNow(o, save, l.text) } : l))} testID={`object-info-${o.id}`}>
             {onUseObject &&
               (blocked ? (
@@ -345,6 +348,7 @@ export function LoadoutBar(props: Props) {
                 />
               ))}
           </ItemTip>
+          </GuideSpot>
         )}
       </Popover>
     </View>
@@ -513,6 +517,7 @@ function Item(p: {
     haptic('tap');
     tapAnchor(ref, (a) => cb.current.onTap(a));
   };
+  useGuideSpot(p.place === 'object-0' ? 'object' : null, ref);
   const moving = useRef(false);
   const pan = useRef(
     PanResponder.create({

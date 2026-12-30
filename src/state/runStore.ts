@@ -12,12 +12,14 @@ import {
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '../game/friendShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { canPlayAs, characterOf } from '../game/characters';
+import { guidedSave, guidedShop } from '../game/guidedRun';
 import { NightResult, SaveData } from '../game/types';
 import { TRYING } from '../trying';
 import { usePremium } from './premium';
 
 export type Screen =
-  | { name: 'menu' }
+  /** `newRun`: straight on to starting one */
+  | { name: 'menu'; newRun?: boolean }
   /** the shop */
   | { name: 'home' }
   /** right after a batch you beat: what it paid, then the shop */
@@ -31,6 +33,8 @@ export type Screen =
 export interface RunState {
   save: SaveData | null;
   screen: Screen;
+  /** During the guided run: your own save, untouched. `save` is the lesson's, which is never stored */
+  kept: SaveData | null;
 
   /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
   hydrate(loaded: SaveData): void;
@@ -48,6 +52,9 @@ export interface RunState {
   /** Start a new run (as the last character when not given). One that needs Premium, without it: back to the menu */
   newRun(character?: string): void;
   abandon(): void;
+  /** The guided run (state/guide.ts), and back to your own save */
+  startGuided(): void;
+  endGuided(newRun?: boolean): void;
   /** The night is over: bank it and go to what it paid, then the shop (or the summary when the run is over) */
   bankNight(result: NightResult): void;
 
@@ -78,6 +85,7 @@ export const useRunStore = create<RunState>()((set, get) => {
   return {
     save: null,
     screen: { name: 'menu' },
+    kept: null,
 
     hydrate: (kept) => {
       // (Test mode is only for us: a player's save can't have it on)
@@ -109,6 +117,14 @@ export const useRunStore = create<RunState>()((set, get) => {
       set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
+    startGuided: () => {
+      const own = get().kept ?? get().save;
+      if (own) set({ kept: own, save: { ...guidedSave(), feed: own.feed }, screen: { name: 'night', key: Date.now(), intro: false } });
+    },
+    endGuided: (newRun) => {
+      const { kept } = get();
+      if (kept) set({ save: kept, kept: null, screen: { name: 'menu', ...(newRun ? { newRun } : {}) } });
+    },
     bankNight: (result) => {
       const cur = get().save;
       if (!cur) return;
@@ -117,14 +133,15 @@ export const useRunStore = create<RunState>()((set, get) => {
       const next = applyResult(cur, result);
       const ended = next.runOver || next.runWon;
       // On to what it paid. Game over / won have their summary.
-      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'payout', result } });
+      set({ save: ended ? next : get().kept ? guidedShop(next) : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'payout', result } });
     },
 
     buyFriend: (id) => edit((s) => buyFriend(s, id)),
-    sellFriend: (i) => edit((s) => sellFriendAt(s, i)),
-    newFriendSet: () => edit((s) => newFriendSet(s)),
+    // (the lesson needs what's in it: nothing is sold or changed there)
+    sellFriend: (i) => get().kept || edit((s) => sellFriendAt(s, i)),
+    newFriendSet: () => get().kept || edit((s) => newFriendSet(s)),
     buyObject: (id) => edit((s) => buyObject(s, id)),
-    sellObject: (i) => edit((s) => sellObjectAt(s, i)),
+    sellObject: (i) => get().kept || edit((s) => sellObjectAt(s, i)),
     buyObjectPack: (id) => edit((s) => buyObjectPack(s, id)),
     applyPackObject: (i, ids) => edit((s) => applyPack(s, i, ids)),
     applyOwnedObject: (i, ids) => edit((s) => applyOwned(s, i, ids)),
@@ -133,9 +150,9 @@ export const useRunStore = create<RunState>()((set, get) => {
   };
 });
 
-/** Write every change of the save to storage. Returns the unsubscribe function. */
+/** Write every change of the save to storage (your own: never the guided run's). Returns the unsubscribe function. */
 export function persistRun(write: (s: SaveData) => void): () => void {
   return useRunStore.subscribe((state, prev) => {
-    if (state.save && state.save !== prev.save) write(state.save);
+    if (state.save && !state.kept && !prev.kept && state.save !== prev.save) write(state.save);
   });
 }

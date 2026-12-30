@@ -20,6 +20,7 @@ import { postArt } from '../components/PostCard';
 import { CloutStill, StillClout } from '../components/CloutSpot';
 import { applyResult, startNight } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
+import { guideDid, lets } from '../state/guide';
 import { Screen, useRunStore } from '../state/runStore';
 import { HomeScreen } from './HomeScreen';
 import { NEXT, NightScreen, swipedOn } from './NightScreen';
@@ -94,11 +95,12 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   const pan = useMemo(() => {
     const back = () => void Animated.spring(y, { toValue: from, useNativeDriver: false, friction: 7 }).start();
     return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => waits && !going.current && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
+      onMoveShouldSetPanResponderCapture: (_, g) => waits && !going.current && lets('on') && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
       onPanResponderMove: (_, g) => y.setValue(from + Math.min(0, g.dy)),
       onPanResponderRelease: (_, g) => {
         if (!swipedOn(g, H)) return back();
         haptic('select');
+        guideDid('on');
         goOn(NEXT);
       },
       onPanResponderTerminate: back,
@@ -107,8 +109,9 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   // (keyboard and wheel for quick web testing)
   useEffect(() => {
     if (!waits || Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const onKey = (e: KeyboardEvent) => void ((e.key === 'ArrowDown' || e.key === ' ') && goOn(NEXT));
-    const onWheel = (e: WheelEvent) => void (e.deltaY > 20 && goOn(NEXT));
+    const on = () => lets('on') && (guideDid('on'), goOn(NEXT));
+    const onKey = (e: KeyboardEvent) => void ((e.key === 'ArrowDown' || e.key === ' ') && on());
+    const onWheel = (e: WheelEvent) => void (e.deltaY > 20 && on());
     window.addEventListener('keydown', onKey);
     window.addEventListener('wheel', onWheel);
     return () => {
