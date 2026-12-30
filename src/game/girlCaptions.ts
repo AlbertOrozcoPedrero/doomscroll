@@ -128,6 +128,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'fastball. you blinked, you missed it',
     // 32 close-up under the drinks cooler after a win, teammates laughing
     'WE WON. also i am sticky',
+    // 33 blowing a green bubblegum bubble on the dugout rail, ball in hand
+    'bottom of the ninth. not even nervous',
+    // 34 a bigger cooler shower after a win, gasping at the cold
+    'WE WON. also i am sticky',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -741,6 +745,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'he wanted the cheese one',
     // 24 hot spring under the stars
     'snow in my hair. warm everywhere else',
+    // 25 Patagonia, wind whipping braid, open sky over her head
+    'patagonia wind tried to steal my braid',
+    // 26 sled across a frozen lake, the dogs out of the picture
+    'the dogs know the way. i just hold on',
+    // 27 on the slow train, no reflection in the window
+    'the slow train is the best train',
   ],
   marisol: [
     // 1 diving off a Maldives bungalow deck
@@ -789,6 +799,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'first in. always 💙',
     // 23 blue-hour walk out of the sea in Bali
     'meet me at the bar? 😉',
+    // 24 diving off a Maldives bungalow deck
+    'first in the water, as always 💙',
+    // 25 kneeling at Navagio with a shell to her ear, the shipwreck behind
+    'found a shipwreck. kept a shell, left the ship 😘',
   ],
   juno: [
     // 1 New York rooftop at blue hour
@@ -837,6 +851,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'caught you',
     // 23 pigeons burst around her in Venice
     'i came for the photo. the pigeons came for me',
+    // 24 red double-decker on a London bridge
+    'waited 40 minutes for the bus to line up. worth it',
+    // 25 Seoul observation deck at night
+    'found the view. you\'re welcome',
   ],
   priya: [
     // 1 Petra's Treasury through the canyon
@@ -886,6 +904,36 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     // 23 the Alhambra reflected at blue hour
     'i read about this place for years',
     // 24 the Registan in Samarkand
+    'got lost twice. worth it both times',
+    // 25 Petra's Treasury through the canyon, notebook closed
+    'walked the siq and then... petra. i gasped out loud',
+    // 26 Machu Picchu clouds, llama eating her hat
+    'machu picchu with my new llama friend',
+    // 27 Taj Mahal through an archway
+    'the taj mahal, twice. sketch #1 of many',
+    // 28 Giza pyramids at sunrise from a camel, notebook closed
+    '4,500 years old and still the best view. pyramids!',
+    // 29 Cappadocia hot-air balloon basket, notebook closed
+    'sketching cappadocia from a balloon. hands shaking',
+    // 30 sitting by a blue door in Chefchaouen, a cat asleep beside her
+    'got lost in chefchaouen on purpose. sketched every door',
+    // 31 Grand Canyon at sunset, notebook on the rock
+    'millions of years in one canyon. sunset did the rest',
+    // 32 Stonehenge at dawn, behind her notebook
+    'stonehenge at dawn. still no idea how they did it 🤯',
+    // 33 Chichén Itzá pyramid, behind her notebook
+    'el castillo at chichén itzá. sketched every step',
+    // 34 Borobudur stupas at sunrise, behind her notebook
+    'borobudur at sunrise. 72 stupas, 1 very happy nerd',
+    // 35 gasp inside the Colosseum, notebook closed
+    'the colosseum. reading every plaque out loud, sorry',
+    // 36 Neuschwanstein in snow, notebook closed on the railing
+    'a real fairy-tale castle. yes, i\'m sketching the towers',
+    // 37 looking up at the Leshan Buddha, behind her notebook
+    'how do you sketch something this big? slowly',
+    // 38 the Alhambra reflected at blue hour, seen from behind
+    'i read about this place for years',
+    // 39 the Registan in Samarkand, notebook closed
     'got lost twice. worth it both times',
   ],
 };

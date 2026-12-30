@@ -142,6 +142,7 @@ Already done: all 13, in her chat "Kaede" (01 dunk low angle, 02 beach volley du
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 hockey puck detail, slapshot; 15 night sprints alone in the stadium; 16 face-paint selfie on the team bus; 17 volleyball dig dive; 18 pitcher wind-up at dusk; 19 POV: tossing you the basketball; 20 muddy rugby grin in the rain.
 Pictures 25-29 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 2, beach volleyball spike from the other side of the net, the ball coming at you; 26 = 3, night match point, bouncing the ball before her serve; 27 = 17, volleyball dig dive; 28 = 18, pitcher wind-up at dusk; 29 = 22, cooler shower after a win.
 Pictures 30-32 (2026-12-30, second round of the review): 30 = 25, beach volleyball smash over a high net, from below, the ball coming at you; 31 = 28, pitcher mid-stride at dusk, arm cocked back; 32 = 29, close-up under the drinks cooler after a win, teammates laughing.
+Pictures 33-34 (2026-12-30, third round of the review): 33 = 31, blowing a green bubblegum bubble on the dugout rail, ball in hand; 34 = 32, a bigger cooler shower after a win, gasping at the cold.
 ```
 
 ```
@@ -396,6 +397,7 @@ Sheet expressions: quiet smile, awe-struck, laughing in the wind.
 Her 13 places: 01 a Norwegian fjord from a cliff edge, her legs dangling; 02 the northern lights over a red cabin in the snow, her in the doorway; 03 an Icelandic waterfall, her tiny at its foot; 04 the Swiss Alps, a train crossing a stone viaduct, her at the window; 05 the Dolomites at sunrise, peaks glowing, her with a thermos; 06 a turquoise glacier lake in the Rockies, a canoe; 07 Patagonian peaks behind a wild lake, wind whipping her braid; 08 a glacier hike, crampons, blue ice cave; 09 the Scottish Highlands in mist, a stone bridge; 10 a mountain hut at night, stars, her by the window with cocoa; 11 a snowy summit selfie, the clouds below; 12 the Lofoten islands, red fishing huts on blue water; 13 a mountain lake reflecting the peak perfectly, her reflection too.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Lena", 4 chats, no redos).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 dog sled across a frozen lake; 15 Kirkjufell at blue hour; 16 Faroe Islands waterfall into the sea; 17 rowing to Lake Bled church at dawn; 18 Mount Fuji in winter, hot chocolate; 19 ice hotel selfie; 20 on the Trolltunga ledge.
+Pictures 25-27 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 7, Patagonia, wind whipping braid, open sky over her head; 26 = 14, sled across a frozen lake, the dogs out of the picture; 27 = 21, on the slow train, no reflection in the window.
 ```
 
 ```
@@ -410,6 +412,7 @@ Sheet expressions: sultry half-smile, wink, splash laugh.
 Her 13 places (12 of 13 in swimwear): 01 diving off the deck of an overwater bungalow in the Maldives; 02 the edge of an infinity pool in Santorini, blue domes behind; 03 the bow of a white yacht off Capri, the Faraglioni rocks behind; 04 Copacabana beach with Sugarloaf Mountain, walking the shoreline with a coconut; 05 floating in a Mexican cenote, light beams through the water; 06 jumping off a little wooden boat on the Amalfi coast; 07 snorkelling over a coral reef with sea turtles; 08 a paddleboard on the Bora Bora lagoon at blue hour; 09 the granite boulders of a Seychelles beach; 10 paddling out to surf a Hawaiian wave; 11 the bow of a long-tail boat among Thailand's limestone cliffs; 12 the Marina Bay Sands rooftop infinity pool in Singapore at night; 13 a beach bonfire under a blue starry night, in a blue sarong dress.
 Already done: all 13 + sheet (2026-12-18, ChatGPT project "Marisol", 4 chats; sheet redone with natural proportions, 01 redone front-on).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Navagio shipwreck beach from above; 15 Whitehaven Beach sand swirls; 16 Tulum ruins, looking back; 17 Maldives sandbank at sunrise; 18 Bahamas swimming pigs; 19 Blue Grotto of Capri reflection; 20 Sarakiniko white rocks, Milos.
+Pictures 24-25 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 1, diving off a Maldives bungalow deck; 25 = 14, kneeling at Navagio with a shell to her ear, the shipwreck behind.
 ```
 
 ```
@@ -424,6 +427,7 @@ Sheet expressions: sly smile, wide-eyed wonder, laughing on the run.
 Her 13 places: 01 New York from a rooftop at blue hour; 02 a big Tokyo crossing at night, rain, umbrellas; 03 the Eiffel Tower from a Paris balcony at dawn; 04 a red double-decker bus on a London bridge; 05 the Hong Kong skyline from the harbour ferry; 06 a Seoul palace gate at night, blue lanterns; 07 Dubai from a sky-high window; 08 a Venice gondola under a bridge; 09 the Sagrada Família towers in Barcelona; 10 an Istanbul ferry with seagulls; 11 a yellow tram up a Lisbon hill (blue azulejo tiles everywhere); 12 Prague's old bridge in the morning fog; 13 Amsterdam canal houses and bikes, her on a bike.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Juno"; 07, 10, 11 redone in fresh chats, 08 redone for scale).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Singapore Supertrees at night; 15 Golden Gate in the fog; 16 selfie on the Bund, Shanghai; 17 Trevi Fountain coin toss; 18 POV: Copenhagen's Nyhavn by boat; 19 Chicago L platform at night; 20 Sydney ferry, Opera House.
+Pictures 24-25 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 4, red double-decker on a London bridge; 25 = 21, Seoul observation deck at night.
 ```
 
 ```
@@ -438,6 +442,7 @@ Sheet expressions: amazed gasp, focused sketching, delighted laugh.
 Her 13 places: 01 Petra's Treasury through the narrow canyon; 02 Machu Picchu in the morning clouds, a llama beside her; 03 the Taj Mahal reflected in its long pool; 04 the pyramids of Giza at sunrise from a camel; 05 Angkor Wat at dawn, lotus pond; 06 the Great Wall winding over blue hills; 07 hot-air balloons over Cappadocia, her in a basket; 08 the blue streets of Chefchaouen, her sketching on a step; 09 the Grand Canyon at sunset; 10 the Uyuni salt flat mirror, sky above and below; 11 the stone heads of Easter Island; 12 the red torii tunnel in Kyoto, her looking back; 13 the stars over the desert from her tent, the Milky Way.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Priya", 4 chats; 08 hat shrunk by editing the original).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 sketching at Stonehenge at dawn; 15 Chichén Itzá pyramid; 16 Borobudur stupas at sunrise; 17 gasp inside the Colosseum; 18 sketching Neuschwanstein in snow; 19 soaked at Iguazu Falls; 20 sketch of the Library of Celsus, Ephesus.
+Pictures 25-39 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 1, Petra's Treasury through the canyon, notebook closed; 26 = 2, Machu Picchu clouds, llama eating her hat; 27 = 3, Taj Mahal through an archway; 28 = 4, Giza pyramids at sunrise from a camel, notebook closed; 29 = 7, Cappadocia hot-air balloon basket, notebook closed; 30 = 8, sitting by a blue door in Chefchaouen, a cat asleep beside her; 31 = 9, Grand Canyon at sunset, notebook on the rock; 32 = 14, Stonehenge at dawn, behind her notebook; 33 = 15, Chichén Itzá pyramid, behind her notebook; 34 = 16, Borobudur stupas at sunrise, behind her notebook; 35 = 17, gasp inside the Colosseum, notebook closed; 36 = 18, Neuschwanstein in snow, notebook closed on the railing; 37 = 21, looking up at the Leshan Buddha, behind her notebook; 38 = 23, the Alhambra reflected at blue hour, seen from behind; 39 = 24, the Registan in Samarkand, notebook closed.
 ```
 
 
