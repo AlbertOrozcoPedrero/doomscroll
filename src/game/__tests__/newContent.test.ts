@@ -71,8 +71,8 @@ describe('the friends that make big hands', () => {
     expect(eff('clout5.like.2', { clout5: 0 })).toBeNull();
     expect(eff('used.like.x0.2', facts)).toEqual({ op: 'x', value: 3.4 });
     expect(eff('used.like.x0.2', { used: 0 })).toBeNull();
-    expect(friendText(FRIEND_MAP['used.like.x0.2'])).toBe('For each object used this run: ×0.2 more Rush');
-    expect(friendText(FRIEND_MAP['clout5.like.2'])).toBe('For every 5 clout you have: +2 Rush');
+    expect(friendText(FRIEND_MAP['used.like.x0.2'])).toBe("On every hit, I give ×1 Rush, and ×0.2 more for each object you've used this run");
+    expect(friendText(FRIEND_MAP['clout5.like.2'])).toBe('On every hit, I give +2 Rush for every 5 👑 clout you have');
   });
 
   it('brings another copy of the last object used, when there is room', () => {

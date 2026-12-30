@@ -39,9 +39,9 @@ describe('the roster', () => {
   it('shows as its @name; its text says what it does', () => {
     const f = FRIEND_MAP['pets.seen.4'];
     expect(friendHandle(f)).toBe('@walkies.wes');
-    expect(friendText(f)).toBe('[type:pets] posts: +4 Dopamine');
-    expect(friendText(FRIEND_MAP['viral.like.12'])).toBe('[icon:flame] Viral posts: +12 Rush');
-    expect(friendText(FRIEND_MAP['duet.seen.30'])).toBe('[tag:duet] posts: +30 Dopamine');
+    expect(friendText(f)).toBe('When a [type:pets] post scores, I give +4 Dopamine');
+    expect(friendText(FRIEND_MAP['viral.like.12'])).toBe('When a [post:viral] post scores, I give +12 Rush');
+    expect(friendText(FRIEND_MAP['duet.seen.30'])).toBe('When a [tag:duet] post scores, I give +30 Dopamine');
   });
 
   it('the Collection lists every friend in its own tab', () => {
@@ -205,7 +205,7 @@ describe('friends that look at the hand, the night and the rules', () => {
     const full = posts('pets', 'pets', 'pets', 'food', 'food');
     expect(score(full, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(score(full, []).mult + 3);
     expect(score(TRIPLE, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(p.mult + 2);
-    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe('Grows +1 Rush for good each time a Triple-Double scores (currently +2)');
+    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe("When you make a Triple-Double hit, I grow by +1 Rush. I give all I've grown on every hit (currently +2)");
   });
 
   it('rule.again scores the last post 2 more times; rule.copy does what the friend to its right does', () => {
@@ -225,7 +225,7 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(last(undefined, 'rule.again')).toEqual([undefined, again, again]);
     expect(last('relatable', 'rule.again')).toEqual([undefined, { seal: 'relatable' }, again, again]);
     expect(last(undefined, 'rule.copy', 'rule.again')).toEqual([undefined, { friend: 'rule.copy' }, { friend: 'rule.copy' }, again, again]);
-    expect(friendText(FRIEND_MAP['rule.again'])).toBe("A hit's 5th post scores 2 extra times");
+    expect(friendText(FRIEND_MAP['rule.again'])).toBe('When the 5th post of a hit scores, I make it score 2 more times');
   });
 
   it('rules change the night: skips, saves, hands (and no saves)', () => {

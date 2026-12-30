@@ -3,7 +3,7 @@
  * upgrade, one a round), what each upgrade card says and does, and a won playable ad's prize.
  */
 import { runBalance } from './runBalance';
-import { FILTERS, rarityBonus, SEALS, SUITS } from './deck';
+import { layerText, SUITS } from './deck';
 import { getBalance } from './balance';
 import { TYPE_MAP } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
@@ -195,12 +195,10 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
   // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
   const extras: string[] = [];
-  if (card.rarity === 'rare' || card.rarity === 'trending' || card.rarity === 'viral') extras.push(tr`[post:${card.rarity}] ${rarityBonus(card.rarity, b)} in its hit`);
-  if (card.filter && FILTERS[card.filter as keyof typeof FILTERS]) {
-    const f = FILTERS[card.filter as keyof typeof FILTERS];
-    extras.push(`${f.glyph} ${f.name}: ${f.text(b)}`);
+  for (const [kind, id] of [['post', card.rarity], ['filter', card.filter], ['tag', card.seal]] as const) {
+    const text = id && layerText(kind, id, b);
+    if (text) extras.push(text);
   }
-  if (card.seal && SEALS[card.seal as keyof typeof SEALS]) extras.push(`[tag:${card.seal}] ${SEALS[card.seal as keyof typeof SEALS].text(b)}`);
   return { seen: [def.view[0] + upS, def.view[1] + upS], like: [def.like[0] + upL, def.like[1] + upL], extras };
 }
 

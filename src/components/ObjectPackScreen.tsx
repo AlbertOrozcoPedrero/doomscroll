@@ -600,11 +600,11 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         ) : info && !done && using === null ? (
           <GuideSpot id="pack-use">
           <View style={styles.info} testID="pack-tip">
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.infoName}>{objectLabel(info)}</Text>
-              <TipLines lines={[{ text: withObjectNow(info, save, packObjectText(info, b)) }]} size={14} />
+            <View style={styles.infoHead}>
+              <Text style={styles.infoName} numberOfLines={2}>{objectLabel(info)}</Text>
+              {!held && <StickerButton size="s" label={label} onPress={() => use(picked!, sel)} disabled={!!why} style={styles.useBtn} testID="pack-use" />}
             </View>
-            {!held && <StickerButton size="s" label={label} onPress={() => use(picked!, sel)} disabled={!!why} style={styles.useBtn} testID="pack-use" />}
+            <TipLines lines={[{ text: withObjectNow(info, save, packObjectText(info, b)) }]} size={14} />
           </View>
           </GuideSpot>
         ) : null}
@@ -661,11 +661,14 @@ const styles = StyleSheet.create({
 
   area: { flex: 1, zIndex: 1 },
   areaOn: { borderRadius: 14, boxShadow: '0px 0px 0px 4px #ffd23f, 0px 0px 18px 6px rgba(255,210,63,0.7)' },
-  infoRoom: { height: INFO_H, justifyContent: 'center', zIndex: 2 },
-  info: { ...sticker, borderRadius: 17, backgroundColor: S.box, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  infoName: { color: S.gold, fontFamily: FONT.black, fontSize: 16, lineHeight: 21 },
-  cant: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22, textAlign: 'center' },
-  useBtn: { maxWidth: 130 },
+  // (a long sentence grows up, never under the objects)
+  infoRoom: { height: INFO_H, justifyContent: 'flex-end', zIndex: 2 },
+  info: { ...sticker, borderRadius: 17, backgroundColor: S.box, paddingHorizontal: 14, paddingVertical: 9, gap: 4 },
+  // (its sentence takes the whole width, under them)
+  infoHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  infoName: { flex: 1, color: S.gold, fontFamily: FONT.black, fontSize: 16, lineHeight: 21 },
+  cant: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  useBtn: { maxWidth: 180 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   post: { borderRadius: 12 },
   postDim: { opacity: 0.4 },

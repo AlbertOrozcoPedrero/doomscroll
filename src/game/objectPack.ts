@@ -30,7 +30,7 @@ import type { Balance } from './balance';
 import { randomPost } from './deck';
 import { runBalance } from './runBalance';
 import { addFriend, addFriendWhy, drawFriends, friendPool, rollBuzz } from './friends';
-import { countUse, giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, resolveGives, runText, objectOdds, useUp } from './objects';
+import { countUse, giveCard, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, resolveGives, runText, objectOdds, typeBonusText, useUp } from './objects';
 import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
@@ -281,31 +281,29 @@ export function applyOwned(save: SaveData, index: number, postIds: string[]): Sa
 /** Done or Skip: the pack closes (what you didn't use is lost) */
 export const closeObjectPack = (save: SaveData): SaveData => (save.objectPack ? { ...save, objectPack: null } : save);
 
-/** What an object does in a pack, in token text: "Up to 3 posts you pick become [type:food] posts" */
+/** What an object does in a pack, in token text: "Pick up to 3 posts: they become [type:food] posts for the rest of the run" */
 export function packObjectText(o: ObjectDef, b: Balance): string {
   const g = o.gives;
   const n = maxPosts(o, b);
   const many = n > 1;
-  const plus = b.objects.typeBonus;
   switch (g.kind) {
     case 'type':
-      return many
-        ? tr`Up to ${n} posts you pick become ${givesText(g)} posts${plus ? tr` and give +${plus} Dopamine` : ''}`
-        : tr`1 post you pick becomes a ${givesText(g)} post${plus ? tr` and gives +${plus} Dopamine` : ''}`;
+      return many ? tr`Pick up to ${n} posts: they become [type:${g.id}] posts for the rest of the run${typeBonusText(b)}` : tr`Pick 1 post: it becomes a [type:${g.id}] post for the rest of the run${typeBonusText(b)}`;
     case 'filter':
-      return many ? tr`Up to ${n} posts you pick get the ${givesText(g)} filter` : tr`1 post you pick gets the ${givesText(g)} filter`;
+      if (g.id === 'goldhour') return many ? tr`Pick up to ${n} posts: they get [filter:goldhour]` : tr('Pick 1 post: it gets [filter:goldhour]');
+      return many ? tr`Pick up to ${n} posts: they get [filter:${g.id}] for the rest of the run` : tr`Pick 1 post: it gets [filter:${g.id}] for the rest of the run`;
     case 'seal':
-      return many ? tr`Up to ${n} posts you pick get ${givesText(g)}` : tr`1 post you pick gets ${givesText(g)}`;
+      return many ? tr`Pick up to ${n} posts: they get [tag:${g.id}] for the rest of the run` : tr`Pick 1 post: it gets [tag:${g.id}] for the rest of the run`;
     case 'rarity':
-      return many ? tr`Up to ${n} posts you pick become ${givesText(g)}` : tr`1 post you pick becomes ${givesText(g)}`;
+      return many ? tr`Pick up to ${n} posts: they become [post:${g.id}] for the rest of the run` : tr`Pick 1 post: it becomes [post:${g.id}] for the rest of the run`;
     case 'layer':
-      return many ? tr`Up to ${n} posts you pick get ${givesText(g)}` : tr`1 post you pick gets ${givesText(g)}`;
+      return many ? tr`Pick up to ${n} posts: they get a random rarity, filter or hashtag` : tr('Pick 1 post: it gets a random rarity, filter or hashtag');
     case 'delete':
-      return many ? tr`Up to ${n} posts you pick leave your feed for good` : tr`1 post you pick leaves your feed for good`;
+      return many ? tr`Pick up to ${n} posts: they leave your feed for the rest of the run` : tr('Pick 1 post: it leaves your feed for the rest of the run');
     case 'bonus':
-      return many ? tr`Up to ${n} posts you pick give +${b.objects.bonus} Dopamine for the rest of the run` : tr`1 post you pick gives +${b.objects.bonus} Dopamine for the rest of the run`;
+      return many ? tr`Pick up to ${n} posts: they give +${b.objects.bonus} Dopamine more for the rest of the run` : tr`Pick 1 post: it gives +${b.objects.bonus} Dopamine more for the rest of the run`;
     case 'copy':
-      return g.id === 1 ? tr('A copy of 1 post you pick joins your feed') : tr`${g.id} copies of 1 post you pick join your feed`;
+      return g.id === 1 ? tr('Pick 1 post: 1 copy of it joins your feed for the rest of the run') : tr`Pick 1 post: ${g.id} copies of it join your feed for the rest of the run`;
     default:
       return runText(g, b) ?? '';
   }

@@ -81,7 +81,7 @@ function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
       <Icon name={icon} size={20} color={color} />
       <Text style={styles.rowLabel}>{label}</Text>
       <View style={{ flex: 1 }}>
-        <RichText text={text} size={15} iconTypes />
+        <RichText text={text} size={15} />
       </View>
     </View>
   );
@@ -99,7 +99,7 @@ function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
                   <Icon name={def.glyph} size={56} color="#fff" strokeWidth={1.8} />
                 </View>
                 <Text style={styles.title}>{def.name}</Text>
-                <RichText text={def.rules(b)} size={16} iconTypes center />
+                <RichText text={def.rules(b)} size={16} center />
                 {stakes ? (
                   <View style={styles.rows}>
                     <Row icon="tap" label={tr('Play')} text={stakes.play} />

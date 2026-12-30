@@ -232,12 +232,12 @@ function PostCardBase(p: Props) {
               <Icon name={game.glyph} size={84} color="#fff" strokeWidth={1.8} />
             </View>
             <Text style={styles.promoName}>{game.name}</Text>
-            <RichText text={game.rules(getBalance())} size={15} iconTypes center />
+            <RichText text={game.rules(getBalance())} size={15} center />
             <View style={styles.stakes}>
               <View style={styles.stakeRow}>
                 <Icon name="tap" size={18} />
                 <Text style={styles.stakeLabel}>{tr('Play')}</Text>
-                <RichText text={describePlayable(post.playable.play)} size={14} iconTypes />
+                <RichText text={describePlayable(post.playable.play)} size={14} />
               </View>
               <View style={styles.stakeRow}>
                 <Icon name="trophy" size={18} color={colors.gold} />
@@ -247,7 +247,7 @@ function PostCardBase(p: Props) {
               <View style={styles.stakeRow}>
                 <Icon name="skull" size={18} color={colors.danger} />
                 <Text style={styles.stakeLabel}>{tr('Lose')}</Text>
-                <RichText text={describePlayable(post.playable.lose)} size={14} iconTypes />
+                <RichText text={describePlayable(post.playable.lose)} size={14} />
               </View>
             </View>
             <Pressable onPress={p.onPlay} disabled={!!post.playable.result} style={[styles.getBtn, styles.playBtn, !!post.playable.result && styles.getBtnDone]} testID="play-ad">
@@ -349,7 +349,7 @@ export function PostRail(p: RailProps) {
             <RailButton icon="info" countNode="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label={tr('About this post')} testID="info-button" />
           </View>
         )}
-        <RailButton icon="more" disabled={false} onPress={p.onOptions} label={tr('Options')} testID="options-button" />
+        <RailButton icon="more" countNode={tr('more')} disabled={false} onPress={p.onOptions} label={tr('Options')} testID="options-button" />
       </View>
 
       <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" width={savedWidth(Math.max(1, counts.saved))} testID="saved-popover">

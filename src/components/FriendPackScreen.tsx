@@ -18,7 +18,7 @@ import { PackProps, PackStories, StoryItem } from './PackStories';
 import { Pic } from './Pic';
 import { RarityFrame, RarityIcon } from './PostLook';
 import { stickerSm } from './Sticker';
-import { TipLines } from './Tip';
+import { Explained, TipLines } from './Tip';
 import { tr } from '../i18n';
 
 /** (behind a friend with no picture) */
@@ -53,7 +53,7 @@ export function FriendPackScreen(p: PackProps) {
           {f.buzz && <RarityIcon rarity={f.buzz} size={22} style={styles.buzz} testID={`buzz-${id}`} />}
         </>
       ),
-      info: <TipLines lines={lines} size={16} />,
+      info: <><TipLines lines={lines} size={16} /><Explained texts={lines.map((l) => l.text)} size={14} /></>,
       why: applyPackWhy(save, i, []),
     };
   });

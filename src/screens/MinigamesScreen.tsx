@@ -90,7 +90,7 @@ export function MinigamesScreen({ b, player, onBack }: Props) {
           ))}
         </View>
         <View style={[sticker, styles.info]} testID="minigame-info">
-          <RichText text={def.rules(b)} size={14} iconTypes />
+          <RichText text={def.rules(b)} size={14} />
         </View>
       </ScrollView>
 

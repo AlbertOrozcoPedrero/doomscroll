@@ -41,7 +41,7 @@ describe('Your feed sheet at night', () => {
     await show(save, store);
     expect(screen.getByTestId('opt-tonight')).toBeTruthy();
     const tabs = screen.getAllByRole('tab').map((t) => t.props.testID);
-    expect(tabs).toEqual(['opt-tab-tonight', 'opt-tab-run']);
+    expect(tabs).toEqual(['opt-tab-tonight', 'opt-tab-run', 'opt-tab-effects']);
   });
 
   it('posts already scrolled by this pass are greyed out, the rest are not', async () => {
@@ -100,7 +100,7 @@ describe('filters on screen', () => {
     await act(async () => void jest.advanceTimersByTime(100));
     // named once: its own line, with what it does (no chip by the title too)
     expect(screen.queryByTestId('filter-chip-sparkle')).toBeNull();
-    expect(screen.getByTestId('post-info-food-2')).toHaveTextContent(/Sparkle:/);
+    expect(screen.getByTestId('post-info-food-2')).toHaveTextContent(/Sparkle/);
   });
 
   it('a post\'s info, always in this order: name, Seen / Like, rarity, filter, hashtag (each named once)', async () => {
@@ -113,7 +113,7 @@ describe('filters on screen', () => {
     const info = screen.getByTestId('post-info-food-2');
     const text = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === 'string' ? c : text(c as { children: unknown[] }))).join(' ');
     const all = text(info as unknown as { children: unknown[] }).replace(/\s+/g, ' ');
-    const at = ['Food post', '+15 Dopamine in its hit', 'Sparkle:', '#duet'].map((w) => all.indexOf(w));
+    const at = ['Food post', '+15 Dopamine in its hit', 'Sparkle', '#duet'].map((w) => all.indexOf(w));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(all.split('Sparkle').length - 1).toBe(1);
@@ -197,7 +197,7 @@ describe('the info button under Your feed', () => {
     expect(screen.queryByTestId('info-popover')).toBeNull();
     await press();
     const info = screen.getByTestId('post-info-p');
-    for (const t of [/Pets post/, /7/, /\+15\s*Dopamine\s*in\s*its\s*hit/, /Gold\s*Hour:/, /#motivation/]) expect(info).toHaveTextContent(t);
+    for (const t of [/Pets post/, /7/, /\+15\s*Dopamine\s*in\s*its\s*hit/, /Gold\s*Hour/, /#motivation/]) expect(info).toHaveTextContent(t);
   });
 
   it("Sparkle's luck, and what a bad post does", async () => {

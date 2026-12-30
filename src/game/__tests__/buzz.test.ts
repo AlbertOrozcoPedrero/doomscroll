@@ -78,7 +78,7 @@ describe('getting one', () => {
   });
 
   it('its tooltip says so in a line of its own, and a saved run keeps it', () => {
-    expect(friendLines({ ...FRIEND_MAP['pets.seen.4'], buzz: 'viral' }, 'x').map((l) => l.text)).toEqual(['x', `[icon:flame] Viral: every hit ×${B.viral} Rush`]);
+    expect(friendLines({ ...FRIEND_MAP['pets.seen.4'], buzz: 'viral' }, 'x').map((l) => l.text)).toEqual(['x', `[post:viral]: every hit ×${B.viral} Rush`]);
     expect(friendLines(FRIEND_MAP['pets.seen.4'], 'x')).toHaveLength(1);
     const kept = migrateSave(JSON.parse(JSON.stringify(makeSave({ friends: ['pets.seen.4'], buzz: { 'pets.seen.4': 'rare' } }))));
     expect(friendsOf(kept!)[0].buzz).toBe('rare');

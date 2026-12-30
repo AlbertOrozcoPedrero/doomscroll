@@ -116,7 +116,7 @@ export function describeAction(a: Action): string {
     case 'dopamineTarget':
       return tr`+${Math.round(a.pct * 100)}% of the target 🧠`;
     case 'postRarity':
-      return a.rarity === 'rare' ? tr('This post went rare') : a.rarity === 'trending' ? tr('This post went trending') : a.rarity === 'viral' ? tr('This post went viral') : tr('This post went common');
+      return a.rarity === 'rare' ? tr('This post went [post:rare]') : a.rarity === 'trending' ? tr('This post went [post:trending]') : a.rarity === 'viral' ? tr('This post went [post:viral]') : tr('This post went common');
     case 'doubleEarned':
       return tr`Your 🧠 doubled (max [+${a.max}])`;
   }

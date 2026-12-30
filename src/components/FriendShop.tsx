@@ -45,6 +45,7 @@ import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
 import { CloutSpot, EARS_TOP, hasEars, STATUS_H, StatusRow, statusTop } from './CloutSpot';
 import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
+import { RunMenuButton } from './RunMenu';
 import { Burnable } from './Burnable';
 import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
 import { tr } from '../i18n';
@@ -294,6 +295,8 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
   const b = runBalance(save);
   const objects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
   const ears = hasEars(insets.top);
+  // (no room for them beside your clout: under it)
+  const under = useWindowDimensions().width < 360 || ears;
   const labels = (
     <View style={styles.barLabels}>
       <Text style={styles.label}>{tr`Following ${save.friends.filter(friendOf).length}/${b.friends.slots}`}</Text>
@@ -304,10 +307,13 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
     <View style={[styles.barWrap, { paddingTop: statusTop(insets.top) }]} testID="friend-shop-bar">
       {/* your clout, top right as on every screen; beside it how full your bar is (beside a notch there's no room: under it) */}
       <StatusRow topInset={insets.top} style={styles.status}>
-        {ears ? <View /> : labels}
+        <View style={styles.left}>
+          <RunMenuButton save={save} />
+          {!under && labels}
+        </View>
         <CloutSpot value={save.clout} />
       </StatusRow>
-      {ears && <View style={{ marginTop: Math.max(0, insets.top - EARS_TOP - STATUS_H), marginBottom: 7 }}>{labels}</View>}
+      {under && <View style={{ marginTop: ears ? Math.max(0, insets.top - EARS_TOP - STATUS_H) : 0, marginBottom: 7 }}>{labels}</View>}
       <LoadoutBar
         friends={save.friends}
         grown={save.grown}
@@ -558,6 +564,7 @@ const styles = StyleSheet.create({
 
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, zIndex: 10 },
   status: { marginHorizontal: 2, marginBottom: 8 },
+  left: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   barLabels: { flexDirection: 'row', gap: 14 },
   label: { color: C.dim, fontFamily: FONT.heavy, fontSize: 12 },
 

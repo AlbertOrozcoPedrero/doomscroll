@@ -1,10 +1,12 @@
 /**
  * What's inside a tooltip, the same everywhere (its box, and where it points: Popover.tsx): a picture, a name, maybe a
- * short note in a colour, and what it does. `children`: anything under that (a button, more lines).
+ * short note in a colour, what it does, and under a line what each rarity, filter or hashtag it names does. `children`: anything under that (a button, more lines).
  */
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BOSS_MAP, bossText } from '../game/bosses';
+import { getBalance } from '../game/balance';
+import { layersNamed } from '../game/deck';
 import { BossId, TypeId } from '../game/types';
 import { friendOf } from '../game/friends';
 import { FONT } from './AnimeText';
@@ -24,9 +26,21 @@ export function TipLines({ lines, size }: { lines: TipLine[]; size: number }) {
       {lines.map((l, i) => (
         <View key={i}>
           {!!l.label && <Text style={[st.note, { color: S.gold }]}>{l.label}</Text>}
-          <RichText text={l.text} size={size} iconTypes />
+          <RichText text={l.text} size={size} />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Under a line, what the rarities, filters and hashtags its text names do (none: nothing) */
+export function Explained({ texts, size = 13 }: { texts: string[]; size?: number }) {
+  const named = layersNamed(texts, getBalance());
+  if (!named.length) return null;
+  return (
+    <View style={st.explained} testID="explained">
+      <View style={st.line} />
+      {named.map((t) => <RichText key={t} text={t} size={size} color={S.soft} />)}
     </View>
   );
 }
@@ -40,11 +54,12 @@ export function Tip({ pic, title, note, noteColor = S.gold, text, lines, childre
           <View style={st.words}>
             {!!title && <Text style={st.title} numberOfLines={2}>{title}</Text>}
             {!!note && <Text style={[st.note, { color: noteColor }]}>{note}</Text>}
-            {!!text && <RichText text={text} size={14} iconTypes />}
+            {!!text && <RichText text={text} size={14} />}
             {lines && <TipLines lines={lines} size={14} />}
           </View>
         </View>
       )}
+      <Explained texts={[...(text ? [text] : []), ...(lines ?? []).map((l) => l.text)]} />
       {children}
     </View>
   );
@@ -86,6 +101,8 @@ const st = StyleSheet.create({
   words: { flex: 1, gap: 2 },
   title: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   lines: { gap: 6 },
+  explained: { gap: 7 },
+  line: { height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.28)' },
   note: { fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16 },
   boss: { width: TIP_PIC, height: TIP_PIC, borderRadius: TIP_PIC / 2, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
 });

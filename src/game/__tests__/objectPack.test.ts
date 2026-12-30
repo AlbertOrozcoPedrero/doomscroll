@@ -393,10 +393,10 @@ describe('what an object says it does', () => {
   const says = (id: string) => objectTexts(OBJECT_MAP[id], BASE).map((l) => `${l.label}: ${l.text}`);
 
   it('one that changes posts: in the feed and in a pack, with the same number of posts', () => {
-    expect(says('make.relatable')).toEqual(['In the feed: The post on screen gets [tag:relatable]', 'In a pack: 1 post you pick gets [tag:relatable]']);
+    expect(says('make.relatable')).toEqual(['In the feed: The post on screen gets [tag:relatable] for the rest of the run', 'In a pack: Pick 1 post: it gets [tag:relatable] for the rest of the run']);
     expect(says('glow.up')).toEqual([
-      'In the feed: The post on screen and the next good one give +20 Dopamine for the rest of the run',
-      'In a pack: Up to 2 posts you pick give +20 Dopamine for the rest of the run',
+      'In the feed: The post on screen and the next good one give +20 Dopamine more for the rest of the run',
+      'In a pack: Pick up to 2 posts: they give +20 Dopamine more for the rest of the run',
     ]);
   });
 

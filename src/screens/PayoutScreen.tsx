@@ -15,6 +15,7 @@ import { ItemPic } from '../components/ItemPic';
 import { Pic } from '../components/Pic';
 import type { ViewRef } from '../components/Popover';
 import { randomPic } from '../components/randomPic';
+import { RunMenuButton } from '../components/RunMenu';
 import { S, sticker, StickerButton } from '../components/Sticker';
 import { likesLeftText } from '../game/engine';
 import { friendHandle, friendOf } from '../game/friends';
@@ -91,12 +92,13 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
       <LinearGradient colors={['rgba(19,11,42,0)', 'rgba(19,11,42,0.8)', S.night[2]]} locations={[0, 0.45, 1]} style={styles.shade} pointerEvents="none" />
       <View style={[styles.top, { top: statusTop(insets.top) }]}>
         <StatusRow topInset={insets.top}>
-          <View />
+          <RunMenuButton save={collected ? save : { ...save, clout: beforePay(save) }} />
           <CloutSpot value={collected ? save.clout : beforePay(save)} />
         </StatusRow>
       </View>
 
-      <View style={[styles.body, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 14 }]}>
+      {/* (it reaches the top: the menu button under it still takes its touches) */}
+      <View pointerEvents="box-none" style={[styles.body, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 14 }]}>
         <GuideSpot id="collect" style={styles.paid}>
         {/* (many friends' doings scroll) */}
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.cards} showsVerticalScrollIndicator={false} bounces={false}>

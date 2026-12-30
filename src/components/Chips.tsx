@@ -2,9 +2,9 @@ import { FONT } from './AnimeText';
 import { StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
-import { BAD_POSTS, BadKind } from '../game/deck';
-import { PostKind, TagId, TypeId } from '../game/types';
-import { EditionName } from './Views';
+import { BAD_POSTS, BadKind, FILTERS } from '../game/deck';
+import { FilterId, PostKind, TagId, TypeId } from '../game/types';
+import { EditionName, FilterName, TypeName } from './Views';
 import { RARITY, RarityName } from '../theme';
 import { capital, tr } from '../i18n';
 import { keyedWord, wordsOf } from './keyWords';
@@ -116,11 +116,6 @@ export function RarityChip({ rarity }: { rarity: RarityName }) {
   );
 }
 
-/** A post edition (Rare / Trending / Viral) named in text: its icon and name in its colour (no chip: chips are #tags) */
-export function PostRarityChip({ rarity }: { rarity: 'rare' | 'trending' | 'viral' }) {
-  return <EditionName rarity={rarity} />;
-}
-
 /** A flat 🧠 change: "+5 🧠" in a chip with just a border (no fill); red for a loss. */
 export function GainChip({ value, small = true }: { value: string; small?: boolean }) {
   const neg = /^[−-]/.test(value);
@@ -133,11 +128,11 @@ export function GainChip({ value, small = true }: { value: string; small?: boole
 }
 
 /**
- * Renders effect text with references boxed:
- * [type:pets] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
+ * Renders effect text with its references drawn: a category, rarity or filter as its icon and name in its colour, the rest boxed:
+ * [type:pets] [post:viral] [filter:bw] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
  * It starts with a capital, and its key words are in their colours (keyWords.tsx).
  */
-export function RichText({ text, color = '#fff', size = 13, iconTypes, center }: { text: string; color?: string; size?: number; iconTypes?: boolean; center?: boolean }) {
+export function RichText({ text, color = '#fff', size = 13, center }: { text: string; color?: string; size?: number; center?: boolean }) {
   const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
   return (
     <View style={[styles.inline, center && { justifyContent: 'center' }]}>
@@ -159,12 +154,13 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         }
         const [k, v] = m[1].split(':');
         if (k === 'all') return <AllChip key={i} small />;
-        if (k === 'type') return <TypeChip key={i} type={v as TypeId} small iconOnly={iconTypes} />;
+        if (k === 'type') return <TypeName key={i} type={v as TypeId} size={size} />;
         if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
         if (k === 'rarity' && v in RARITY) return <RarityChip key={i} rarity={v as RarityName} />;
-        if (k === 'post' && (v === 'rare' || v === 'trending' || v === 'viral')) return <PostRarityChip key={i} rarity={v} />;
+        if (k === 'post' && (v === 'rare' || v === 'trending' || v === 'viral')) return <EditionName key={i} rarity={v} size={size} />;
+        if (k === 'filter' && v in FILTERS) return <FilterName key={i} filter={v as FilterId} size={size} />;
         if (k === 'see' || k === 'like') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
@@ -298,7 +294,7 @@ export function ChoiceDetail({
       </Text>
     );
   }
-  if (kind === 'category' && !keyId.includes(':')) return <RichText text={fallback} size={14} iconTypes center />;
+  if (kind === 'category' && !keyId.includes(':')) return <RichText text={fallback} size={14} center />;
   if (kind === 'category') {
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (

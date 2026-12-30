@@ -63,12 +63,10 @@ export function objectNow(o: ObjectDef, save: SaveData): string | null {
   return null;
 }
 
-/** Its text with that in it: "(up to +12, currently +7)", or at the end */
+/** Its text with that in it: "(12 at most, currently +7)", or at the end */
 export function withObjectNow(o: ObjectDef, save: SaveData, text: string): string {
   const now = objectNow(o, save);
   if (!now) return text;
-  // ("(up to" in the player's language)
-  const upTo = text.indexOf(tr('(up to '));
-  const end = upTo < 0 ? -1 : text.indexOf(')', upTo);
+  const end = text.indexOf(')');
   return end < 0 ? text + tr` (currently ${now})` : text.slice(0, end) + tr`, currently ${now}` + text.slice(end);
 }

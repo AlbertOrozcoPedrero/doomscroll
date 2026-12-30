@@ -17,6 +17,7 @@ import { Pic } from '../components/Pic';
 import { randomPic } from '../components/randomPic';
 import { lets } from '../state/guide';
 import { GuideSpot } from '../components/GuideSpot';
+import { RunMenuButton } from '../components/RunMenu';
 import { S, sticker, StickerButton } from '../components/Sticker';
 import { BOSS_COLOR } from '../components/Tip';
 import { bossText } from '../game/bosses';
@@ -88,12 +89,13 @@ export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => vo
       <LinearGradient colors={['rgba(19,11,42,0)', 'rgba(19,11,42,0.8)', S.night[2]]} locations={[0, 0.45, 1]} style={[styles.fade, { height: H * 0.75 }]} pointerEvents="none" />
       <View style={[styles.top, { top: statusTop(insets.top) }]}>
         <StatusRow topInset={insets.top}>
-          <View />
+          <RunMenuButton save={save} />
           <CloutSpot value={save.clout} />
         </StatusRow>
       </View>
 
-      <View style={[styles.body, { paddingBottom: insets.bottom + 14 }]}>
+      {/* (it reaches the top: the menu button under it still takes its touches) */}
+      <View pointerEvents="box-none" style={[styles.body, { paddingBottom: insets.bottom + 14 }]}>
         <GuideSpot id="start" style={styles.round}>
         {Array.from({ length: NIGHTS_PER_ROUND }, (_, i) => start + i).map((d) => (
           <RoundTarget key={d} save={save} day={d} />

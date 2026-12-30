@@ -92,7 +92,7 @@ export interface FilterDef {
 export const FILTER_IDS: FilterId[] = ['bw', 'goldhour', 'sparkle'];
 const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? tr`1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
 export const FILTERS: Record<FilterId, FilterDef> = {
-  bw: { name: tr('Black & White'), glyph: '◐', text: () => tr('wild: it counts as any category'), wild: true },
+  bw: { name: tr('Black & White'), glyph: '◐', text: () => tr('it counts as any category'), wild: true },
   goldhour: {
     name: tr('Gold Hour'), glyph: '◒',
     text: (b) => tr`×${b.filters.goldHourXMult} Rush · ${oneIn(b.filters.goldHourFadeChance)} it wears off after the target`,
@@ -108,6 +108,18 @@ export const FILTERS: Record<FilterId, FilterDef> = {
 /** What a rarity does, on the pot its post goes into: "+10 dopamine", "+2 Rush", "×2 Rush" ('' for common) */
 export const rarityBonus = (r: Rarity, b: Balance) =>
   r === 'rare' ? tr`+${b.editions.hypedChips} Dopamine` : r === 'trending' ? tr`+${b.editions.trendingMult} Rush` : r === 'viral' ? tr`×${b.editions.viralXMult} Rush` : '';
+export type LayerKind = 'post' | 'filter' | 'tag';
+/** A rarity, filter or hashtag and what it does on a post, in token text: "[post:viral]: ×2 Rush in its hit" (null: there's no such thing) */
+export function layerText(kind: LayerKind, id: string, b: Balance): string | null {
+  if (kind === 'post') return id === 'rare' || id === 'trending' || id === 'viral' ? tr`[post:${id}]: ${rarityBonus(id, b)} in its hit` : null;
+  const does = kind === 'filter' ? FILTERS[id as FilterId]?.text(b) : SEALS[id as SealId]?.text(b);
+  return does ? `[${kind}:${id}]: ${does}` : null;
+}
+/** What each rarity, filter and hashtag a text names does, in its order. Not the one a friend has itself ("[post:viral]: every hit ×1.2 Rush"): it's said there */
+export const layersNamed = (texts: string[], b: Balance): string[] => {
+  const named = texts.flatMap((t) => [...t.replace(/^\[post:\w+\]:/, '').matchAll(/\[(post|filter|tag):(\w+)\]/g)]);
+  return [...new Set(named.map((m) => layerText(m[1] as LayerKind, m[2], b)))].filter((t) => t !== null);
+};
 /** A filter's chip label: "◆ Sharpen" */
 export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
 /** Is this filter wild (Black & White: any category)? */

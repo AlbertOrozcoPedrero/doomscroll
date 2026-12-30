@@ -117,8 +117,8 @@ describe('in a night', () => {
 
 it('their texts', () => {
   const text = (id: string) => friendText(FRIEND_MAP[id]);
-  expect(text('likes.seen.2')).toBe("Posts, for each time you've liked them this run: +2 Dopamine");
-  expect(text('liked5.like.x1.5')).toBe("Posts you've liked 5 or more times this run: ×1.5 Rush");
-  expect(text('skipped3.like.x1.5')).toBe("Posts you've skipped 3 or more times: ×1.5 Rush, and their skips go back to 0");
-  expect(text('rule.skipup.2')).toBe('Every good post you skip gives +2 Dopamine more for the rest of the run');
+  expect(text('likes.seen.2')).toBe("When a post scores, I give +2 Dopamine for each time you've liked it this run");
+  expect(text('liked5.like.x1.5')).toBe("When a post you've liked 5 or more times this run scores, I give ×1.5 Rush");
+  expect(text('skipped3.like.x1.5')).toBe("When a post you've skipped 3 or more times this run scores, I give ×1.5 Rush and its skips go back to 0");
+  expect(text('rule.skipup.2')).toBe('When you skip a good post, I make it give +2 Dopamine more for the rest of the run');
 });

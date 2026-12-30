@@ -7,8 +7,10 @@ import { TYPE_MAP, TYPES } from '../content';
 import { newSave, UPGRADES } from '../economy';
 import { BOSSES } from '../bosses';
 import { describeChoice, GOING_VIRAL } from '../shop';
-import { TypeId } from '../types';
+import { FILTERS } from '../deck';
+import { FilterId, TypeId } from '../types';
 
+const LAYER_WORD: Record<string, string> = { rare: 'Hyped', trending: 'Trending', viral: 'Viral' };
 const ICON_WORD: Record<string, string> = { heart: 'likes', zzz: 'sleepiness', brain: '🧠' };
 
 /** RichText tokens → plain words: "[type:pets] [see] +2" → "Pets Seen +2" */
@@ -24,7 +26,9 @@ export function plain(text: string): string {
       if (k === 'both') return 'Seen/Like';
       if (k === 'all') return 'any category';
       if (k === 'icon') return ICON_WORD[v] ?? v;
-      if (k === 'post' || k === 'rarity' || k === 'kind' || k === 'app') return v;
+      if (k === 'post') return LAYER_WORD[v] ?? v;
+      if (k === 'filter') return FILTERS[v as FilterId]?.name ?? v;
+      if (k === 'rarity' || k === 'kind' || k === 'app') return v;
       if (/^[+−-]\d/.test(k)) return k;
       return inner;
     })

@@ -230,7 +230,7 @@ function EntryRow({ e }: { e: CollectionEntry }) {
             </View>
           )}
         </View>
-        {e.lines ? <TipLines lines={e.lines} size={13} /> : <RichText text={e.description} size={13} iconTypes />}
+        {e.lines ? <TipLines lines={e.lines} size={13} /> : <RichText text={e.description} size={13} />}
       </View>
       {e.got && <Icon name="star" size={30} fill={S.gold} strokeWidth={1.5} outline={INK} />}
     </View>
