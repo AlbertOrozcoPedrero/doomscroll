@@ -69,6 +69,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'HEMOS GANADO. y además estoy pegajosa',
     'última entrada. ni un poquito nerviosa',
     'HEMOS GANADO. y además estoy pegajosa',
+    'listos. ya. no parpadees',
   ],
   nia: [
     'te lo juro, desde la playa esta ola era más pequeña',
@@ -179,6 +180,10 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'bajará cuando ella lo decida',
     'un rayo de sol. dos gatos. cero paz',
     'novedades del punto: no hay bufanda',
+    'sumi me miró a los ojos y lo hizo igualmente',
+    'hora del láser, mi cardio favorito',
+    'feliz cumple a mis bebés 🎂 solo tarta de atún',
+    'abriste UNA lata y ahora tienes dos mejores amigos',
   ],
   sol: [
     'día de protección. muerde la manga, no a mí. normalmente',
@@ -284,6 +289,10 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'tanghulu. 9/10. el crujido lo es todo',
     'la cena. sin juzgar',
     'base crujiente de encaje. es este',
+    'boba rosa bajo la lluvia. 7/10, la lluvia un 10',
+    'otra vez dentro del bar de ramen. es un estilo de vida',
+    'la cena. sin juzgar',
+    'base crujiente de encaje. es este',
   ],
   bianca: [
     'del fuego directa a tu corazón. mamma mia',
@@ -310,6 +319,12 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'de aquí no se va nadie hasta que se acabe',
     'comida bajo los limoneros. invito yo',
     'he hecho para seis. o para mí',
+    'pincha, pincha, aceite de oliva, romero. repetir para siempre',
+    'ragú desde las 6. la paciencia es un ingrediente',
+    'quién le ha dejado entrar. QUIÉN. 🍍❌',
+    'le falta albahaca. no. es perfecta. yo soy perfecta',
+    'de aquí no se va nadie hasta que se acabe',
+    'he hecho para seis. o para mí',
   ],
   lulu: [
     'el macaron de arriba siempre es el mejor. lo necesito',
@@ -335,6 +350,10 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'no estoy llorando. es que es preciosa',
     'una parada más de la lista ❄️',
     'la última fresa es MÍA',
+    'una pared entera de dónuts. ¿me ayudas a elegir uno?',
+    'café n.º 147 de la lista. esta torre es ilegal',
+    'macarons, intento n.º 4. del 1 al 3 no se habla',
+    'la lista ya va por 301 cafeterías. solo crece',
   ],
   ama: [
     'agitado, no removido. las miniburgers, invita la casa 😉',
@@ -361,6 +380,10 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'viernes a tope. me encanta esto',
     'por nosotros 🥂',
     'canción lenta, copa fuerte',
+    'el tiki bar está abierto. primero gambas, luego baile 🥥',
+    'una ronda más, dijeron. nunca es una ronda más',
+    'primero pide un deseo',
+    'viernes a tope. me encanta esto',
   ],
   // travel
   lena: [

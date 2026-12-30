@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import { GIRL_ART, POST_ART } from '../../components/postArt.generated';
 import { GIFT_GIRLS } from '../../game/girls';
-import { BAD_PIC_IDS, BOY_PIC_IDS } from '../../game/artIds.generated';
+import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../../game/artIds.generated';
 import { CHARACTER_MAP } from '../../game/characters';
 import { BAD_KINDS, BAD_POSTS } from '../../game/deck';
 import { useVotes } from '../../state/votes';
@@ -68,7 +68,8 @@ describe('GalleryScreen', () => {
   });
 
   it('like or dislike the big picture; the same one again takes it back', async () => {
-    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ 'hana-2': { likes: 1200, dislikes: 3 } }) })) as never;
+    const second = ART_IDS.pets!.filter((id) => id.startsWith('hana-'))[1]; // retired pictures change which one it is
+    global.fetch = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ [second]: { likes: 1200, dislikes: 3 } }) })) as never;
     const on = (id: string) => screen.getByTestId(id).props.accessibilityState.selected;
     await render(<GalleryScreen onBack={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('gallery-cover-hana'));
@@ -77,11 +78,11 @@ describe('GalleryScreen', () => {
     expect([on('gallery-like'), on('gallery-dislike')]).toEqual([true, false]);
     await fireEvent.press(screen.getByTestId('gallery-dislike'));
     expect([on('gallery-like'), on('gallery-dislike')]).toEqual([false, true]);
-    expect(useVotes.getState().mine).toEqual({ 'hana-2': -1 });
+    expect(useVotes.getState().mine).toEqual({ [second]: -1 });
     // everyone's, with yours in, big and in the list
     expect(screen.getByTestId('gallery-dislike')).toHaveTextContent('4');
-    expect(screen.getByTestId('gallery-dislike-hana-2-mine', { includeHiddenElements: true })).toHaveTextContent('4');
-    expect(screen.getByTestId('gallery-like-hana-2', { includeHiddenElements: true })).toHaveTextContent('1k');
+    expect(screen.getByTestId(`gallery-dislike-${second}-mine`, { includeHiddenElements: true })).toHaveTextContent('4');
+    expect(screen.getByTestId(`gallery-like-${second}`, { includeHiddenElements: true })).toHaveTextContent('1k');
     await fireEvent.press(screen.getByTestId('gallery-next'));
     expect(on('gallery-dislike')).toBe(false);
     await fireEvent.press(screen.getByTestId('gallery-prev'));

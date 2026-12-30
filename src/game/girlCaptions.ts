@@ -132,6 +132,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'bottom of the ninth. not even nervous',
     // 34 a bigger cooler shower after a win, gasping at the cold
     'WE WON. also i am sticky',
+    // 35 sprint blocks under floodlights, her face in the centre
+    'set. go. don\'t blink',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -345,6 +347,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'one sunbeam. two cats. zero peace',
     // 24 cats in the knitting yarn
     'knitting update: there is no scarf',
+    // 25 Sumi pushing coffee off the table, drawn again
+    'sumi looked me in the eyes and did it anyway',
+    // 26 the same laser pointer pounce, Sumi's back legs right
+    'laser pointer time, my favorite cardio',
+    // 27 cat birthday, both cats in her arms, tuna cake
+    'happy birthday to my babies 🎂 tuna cake only',
+    // 28 POV from above: opening a can, both cats staring, Hana laughing on the kitchen floor
+    'you opened ONE can and now you have two best friends',
   ],
   sol: [
     // 1 bite suit, Malinois leaping
@@ -546,6 +556,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'dinner. don\'t judge me',
     // 23 sizzling dumpling plate
     'lacy bottoms. this is the one',
+    // 24 soaked on a city crossing in the rain with her bubble tea, no shop
+    'pink boba in the rain. 7/10, the rain gets 10',
+    // 25 inside the ramen bar, lifting noodles from a big bowl, rain outside
+    'inside the ramen shop again. it\'s a lifestyle',
+    // 26 in front of the full konbini fridge, arms full, no reflection
+    'dinner. don\'t judge me',
+    // 27 the same sizzling dumpling plate, sharp all the way up
+    'lacy bottoms. this is the one',
   ],
   bianca: [
     // 1 wood-fired pizza out of the oven
@@ -596,6 +614,18 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'lunch under the lemons. you\'re invited',
     // 24 pink tagliatelle from above
     'i made enough for six. or for me',
+    // 25 dimpling focaccia on a wooden table in a sunny kitchen
+    'poke, poke, olive oil, rosemary. repeat forever',
+    // 26 the same ragù, nothing mirrored in the lid
+    'ragù since 6am. patience is an ingredient',
+    // 27 pineapple outrage at the table, pointing at the hand that holds it
+    'who let him in. WHO. 🍍❌',
+    // 28 winking, a spoonful of sauce by her lips
+    'needs basil. no. it\'s perfect. i am perfect',
+    // 29 walking in with the cake in both hands, friends clapping
+    'nobody leaves until it\'s gone',
+    // 30 holding up pink tagliatelle in both hands behind a wooden table
+    'i made enough for six. or for me',
   ],
   lulu: [
     // 1 reaching for the top of a macaron tower
@@ -644,6 +674,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'one more stop on the list ❄️',
     // 23 fighting over the last strawberry
     'the last strawberry is MINE',
+    // 24 the same doughnut wall, no camera
+    'a whole wall of doughnuts. help me pick one?',
+    // 25 the same croquembouche window, no camera
+    'café #147 on the list. this tower is illegal',
+    // 26 the same cracked macarons, disappointed, a small tear
+    'macaron attempt #4. we don\'t talk about 1-3',
+    // 27 the same café notebook, its photos turned to face her
+    'the list is now 301 cafés. it only grows',
   ],
   ama: [
     // 1 shaking a cocktail behind a pink-lit bar, sliders on the counter
@@ -694,6 +732,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'to us 🥂',
     // 24 piano bar, raspberry cocktail
     'slow song, strong drink',
+    // 25 closer at the tiki bar at sunset, chin on her hand, coconut drink and coconut shrimp
+    'tiki bar is open. shrimp first, then dancing 🥥',
+    // 26 the same booth with friends, every shot held by a hand
+    'one more round they said. it\'s never one more round',
+    // 27 the same flaming shot, close up, the bar behind her drawn again
+    'make a wish first',
+    // 28 rooftop bar at night from below, pouring a pink cocktail into a huge glass
+    'friday rush. i love it here',
   ],
   // travel
   lena: [
