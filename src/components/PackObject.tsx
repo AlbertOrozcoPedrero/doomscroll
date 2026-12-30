@@ -97,7 +97,6 @@ export function PackObject({ id, width, x, y, turn, on, off, away, enabled, ente
     })(),
   ).current;
   const straight = up.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const o = OBJECT_MAP[id];
   return (
     <Animated.View
       {...pan.panHandlers}
@@ -125,18 +124,30 @@ export function PackObject({ id, width, x, y, turn, on, off, away, enabled, ente
         accessibilityState={{ selected: on, disabled: off && !on }}
         testID={testID.replace('drag', 'object')}
       >
-        <View style={[styles.pic, { borderBottomColor: RARITY[o.tier].color }]}>
-          <ItemPic id={id} size={width - EDGE * 2} height={width - EDGE * 2} />
-        </View>
-        <View style={styles.name}>
-          <Text style={[styles.nameText, width < 88 && { fontSize: 9 }]} numberOfLines={2}>{objectLabel(o)}</Text>
-        </View>
+        <Face id={id} width={width} />
         {/* (dimmed under a veil, not see-through: the cards overlap) */}
         {off && !on && !lifted && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.veil]} />}
       </Pressable>
     </Animated.View>
   );
 }
+
+/** what's on a card: its picture, its tier's colour, its name */
+function Face({ id, width }: { id: string; width: number }) {
+  const o = OBJECT_MAP[id];
+  return (
+    <>
+      <View style={[styles.pic, { borderBottomColor: RARITY[o.tier].color }]}>
+        <ItemPic id={id} size={width - EDGE * 2} height={width - EDGE * 2} />
+      </View>
+      <View style={styles.name}>
+        <Text style={[styles.nameText, width < 88 && { fontSize: 9 }]} numberOfLines={2}>{objectLabel(o)}</Text>
+      </View>
+    </>
+  );
+}
+/** The card alone, as in the fan (what jumps out of the box: BoxOpen) */
+export const ObjectFace = ({ id, width }: { id: string; width: number }) => <View style={[styles.card, { width, height: width + NAME_H }]}><Face id={id} width={width} /></View>;
 
 const styles = StyleSheet.create({
   // (web: a finger on it drags it, not the page)

@@ -19,12 +19,14 @@
  * An Algorithm pack has no posts: your kinds of hand and their levels are there instead; the ones the object in your hand levels up light up.
  * (A Friend pack and a Feed pack have a screen of their own: PackStories.)
  *
- * Opening: the posts fly up from the bottom in order, then the fan comes up.
+ * Opening: a parcel opens in the middle and its objects jump out into the fan (BoxOpen), then the posts fly up from the bottom
+ * in order; the other packs: once the packet has burnt, the posts, then the fan comes up.
  *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
  * the rarity's frame, the filter on the picture and the hashtag's sticker.
  */
 import { FONT } from './AnimeText';
+import { BoxOpen, BoxOpenProps } from './BoxOpen';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
@@ -44,11 +46,13 @@ import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
 import type { ViewRef } from './Popover';
 import { TipLines } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
-import { playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
+import { endFx, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
 import { PACK_OPEN_MS } from './FxLayer';
 import { HandLevel, HandLevelList } from './HandLevels';
 import { C, ShopBar } from './FriendShop';
+import { PARCEL_H } from './PackOffer';
 import { OBJECT_ART } from './friendArt.generated';
+
 import { Finger, NAME_H, PackObject } from './PackObject';
 import { S, sticker, StickerButton } from './Sticker';
 import { PICS } from './postArt.generated';
@@ -288,16 +292,52 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const postH = Math.max(70, Math.min(POST_H, areaH ? (areaH - 6 - GAP * (rows - 1)) / rows : POST_H));
 
   // the pack opening: its posts fly up from the bottom in order, then the fan comes up (0 → 1 each)
-  const objIn = useRef(objs.map(() => new Animated.Value(ANIMATE ? 0 : 1))).current;
+  // (a parcel just bought: its objects come out of it instead, `landed`: the ones that have)
+  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack === 'objects') : undefined));
+  const [box, setBox] = useState<Omit<BoxOpenProps, 'onOut' | 'onLand' | 'onDone'> | null>(null);
+  const [landed, setLanded] = useState<number[]>([]);
+  const screenRef = useRef<ViewRef>(null);
+  const fan = useRef<ViewRef>(null);
+  const inBox = (i: number) => !!opening && !landed.includes(i);
+  const objIn = useRef(objs.map(() => new Animated.Value(ANIMATE && !opening ? 0 : 1))).current;
   const postIn = useRef(new Map(posts.map((c) => [c.id, new Animated.Value(ANIMATE ? 0 : 1)]))).current;
+  const startPosts = useRef(() => {});
   useEffect(() => {
     if (!ANIMATE) return;
     const go = (v: Animated.Value, ms: number, native: boolean) => Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.back(1.1)), useNativeDriver: native });
+    const postsIn = Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460, true)));
+    if (opening?.kind === 'pack') {
+      let open = true;
+      const ready = packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], 0);
+      void Promise.all([opening.from, rectOf(screenRef), rectOf(fan)]).then(([from, screen, row]) => {
+        if (!open) return;
+        // (no telling where they are: it's all just there)
+        if (!from || !screen || !row) {
+          setLanded(objs.map((_, i) => i));
+          return postsIn.start();
+        }
+        const middle = { x: screen.w / 2, y: screen.h * 0.49 };
+        setBox({
+          count: opening.count,
+          from: { x: from.x - screen.x + from.w / 2, y: from.y - screen.y + PARCEL_H / 2 },
+          middle,
+          objects: objs.map((x) => x.id),
+          cardW,
+          to: objs.map((_, i) => ({ x: row.x - screen.x + inFan(i).x + cardW / 2, y: row.y - screen.y + inFan(i).y + cardH / 2, turn: inFan(i).turn })),
+          ready,
+        });
+      });
+      startPosts.current = () => open && postsIn.start();
+      return () => {
+        open = false;
+        endFx(opening.key);
+      };
+    }
     // (the packet burns first)
     const wait = useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
     let here = true;
     void packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], wait).then(() => here && Animated.parallel([
-      Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460, true))),
+      postsIn,
       Animated.sequence([Animated.delay(posts.length ? 450 : 0), Animated.stagger(90, objIn.map((v) => go(v, 420, false)))]),
     ]).start());
     return () => void (here = false);
@@ -360,7 +400,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     return true;
   };
   const pickObject = (i: number) => {
-    if (busy || done || pack.used.includes(i)) return;
+    if (busy || done || pack.used.includes(i) || inBox(i)) return;
     setCant(null);
     setResult(null);
     setPicked(picked === i ? null : i);
@@ -488,6 +528,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
+      {opening && <View ref={screenRef} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none" />}
       {/* your bar, exactly where it is in the shop */}
       <View style={styles.bar}>
         <ShopBar
@@ -563,7 +604,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       </View>
 
       {/* the pack's objects, at your thumb (all used: Done, in their place) */}
-      <View style={{ height: cardH + (objs.length > 3 ? 38 : 24), zIndex: 5, justifyContent: 'flex-end' }}>
+      <View ref={fan} collapsable={false} style={{ height: cardH + (objs.length > 3 ? 38 : 24), zIndex: 5, justifyContent: 'flex-end' }}>
         {done ? (
           <StickerButton label={tr('Done')} onPress={onClose} testID="pack-done" />
         ) : (
@@ -579,8 +620,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
                 {...inFan(k)}
                 on={picked === i}
                 off={off}
-                away={using === i}
-                enabled={!busy && using === null}
+                away={using === i || inBox(i)}
+                enabled={!busy && using === null && !inBox(i)}
                 enter={objIn[i]}
                 cardRef={cardRef(i)}
                 onTap={() => pickObject(i)}
@@ -593,6 +634,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           })
         )}
       </View>
+      {box && <BoxOpen {...box} onOut={() => startPosts.current()} onLand={(i) => setLanded((l) => [...l, i])} onDone={() => setBox(null)} />}
     </LinearGradient>
   );
 }

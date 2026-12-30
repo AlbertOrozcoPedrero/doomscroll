@@ -34,7 +34,7 @@ import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useFx } from '../state/f
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
-import { facesSeed, Parcel, PARCEL_H, Requests } from './PackOffer';
+import { facesSeed, Parcel, Requests } from './PackOffer';
 import { PackPic, VoucherPic } from './ShopPics';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
@@ -225,8 +225,6 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   );
 }
 
-/** how tall a pack is without its button, as it flies to be opened, and its corners (its shadow's) */
-export const packShape = (k: ObjectPackKind) => (k === 'objects' ? { h: PARCEL_H, r: 12 } : { h: CARD_H, r: 19 });
 /** A pack (not an object: it never goes to your bar), "1/3" (`children`: its button; `seed`: facesSeed): a parcel, friend requests or a foil packet with its kind's picture */
 export function PackFace({ kind: k, count, seed, children }: { kind: ObjectPackKind; count: string; seed: string; children?: React.ReactNode }) {
   const kind = PACK_KINDS[k];

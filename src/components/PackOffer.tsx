@@ -18,10 +18,10 @@ export const PARCEL_H = Math.round(W / PARCEL_SHAPE);
 const BARS = [2, 1, 1, 2, 3, 1, 1, 1, 2, 2, 1, 1, 3, 2, 1, 1, 2, 1, 1, 2, 1, 1, 3, 1, 2, 2, 1, 1, 2, 1, 3, 1, 1, 2, 2];
 
 /** The parcel, what's in it on its label (`count`: "1/3") */
-export function Parcel({ count, children }: { count: string; children?: ReactNode }) {
+export function Parcel({ count, art = PARCEL, children }: { count: string; /** its picture, if not the closed one's (BoxOpen) */ art?: number; children?: ReactNode }) {
   return (
     <View style={{ width: W }}>
-      <Pic source={PARCEL} style={{ width: W, height: PARCEL_H }} testID="parcel" />
+      <Pic source={art} style={{ width: W, height: PARCEL_H }} testID="parcel" />
       <View style={styles.label}>
         <Text style={styles.labelName}>{tr('Objects')}</Text>
         <Text style={styles.labelCount}>{count}</Text>
