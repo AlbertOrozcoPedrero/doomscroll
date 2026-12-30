@@ -3,8 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { CloutSpot, EARS_TOP, hasEars, STATUS_H, STATUS_PAD, statusTop } from './CloutSpot';
 import { Brain, IconText } from './Icons';
 import { LoadoutBar } from './LoadoutBar';
-import { HandFacts, moveFriend } from '../game/friends';
-import { moveObject } from '../game/objects';
+import { HandFacts } from '../game/friends';
 import { useGuideSpot } from '../state/guide';
 import { useRunStore } from '../state/runStore';
 import { OutlinedText } from './AnimeText';
@@ -65,8 +64,8 @@ interface Props {
 export const tonightClout = (n: NightState) => n.filterClout ?? 0;
 
 /** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
-const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
-const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
+const moveInRun = (from: number, to: number) => useRunStore.getState().moveFriend(from, to);
+const moveObjectInRun = (from: number, to: number) => useRunStore.getState().moveObject(from, to);
 const sellInRun = (i: number) => useRunStore.getState().sellObject(i);
 
 export function Hud({ night, gained = tonightClout(night), friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, big, grow, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {

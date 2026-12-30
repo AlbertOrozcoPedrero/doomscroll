@@ -75,3 +75,6 @@ sound-samples/
 
 # What players wrote to us (scripts/feedback.ts): local only, never committed (the repo is public)
 feedback/
+
+# The runs players played (scripts/runs.ts): local only, never committed
+runs/

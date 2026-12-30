@@ -1,8 +1,8 @@
 /**
  * New run: who you play as. The one picked, big on their category's colour, over the roster: all 16 pairs at once, by
  * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
- * ability (abilities.ts), said under the roster. A star on whoever you've won a run as, a lock on whoever needs Premium:
- * you can look at them, and Start is how to get it.
+ * ability (abilities.ts), said under the roster. A star on whoever you've won a run as, whoever needs Premium is in black and
+ * white behind a lock, in the roster and big: you can look at them, and Start is how to get it.
  */
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -43,7 +43,15 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: S.box }]} testID="new-run-screen">
       <View style={{ flex: 1 }}>
-        <CharacterPortrait id={id} style={StyleSheet.absoluteFill} testID={`new-run-portrait-${id}`} />
+        <View style={[StyleSheet.absoluteFill, styles.own]}>
+          <CharacterPortrait id={id} style={StyleSheet.absoluteFill} testID={`new-run-portrait-${id}`} />
+          {!canPlayAs(id, premium) && <View style={[StyleSheet.absoluteFill, styles.gray]} />}
+          {!canPlayAs(id, premium) && (
+            <View style={[styles.lock, styles.bigLock]} testID="new-run-locked">
+              <Icon name="lock" size={120} color="#fff" strokeWidth={2} shadow={false} />
+            </View>
+          )}
+        </View>
         <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
           <BackButton onPress={onBack} testID="new-run-back" />
           <Segment options={[{ id: 'girl', label: tr('Girl') }, { id: 'boy', label: tr('Boy') }]} value={c.who} onChange={(w) => w !== c.who && setId(c.pair)} testID="new-run-who" />
@@ -61,7 +69,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                 // (by its place: Girl / Boy changes the tile's picture, not the tile)
                 key={slot}
                 onPress={() => setId(x.id)}
-                style={[styles.cell, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
+                style={[styles.cell, styles.own, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
                 accessibilityRole="button"
                 accessibilityLabel={locked ? tr`${x.name}, needs Premium` : won ? tr`${x.name}, run won` : x.name}
                 accessibilityState={{ selected: on }}
@@ -73,6 +81,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                     <CharacterTile id={k} width={cell - 4} height={Math.round(cell * 1.2) - 4} />
                   </View>
                 ))}
+                {locked && <View style={[StyleSheet.absoluteFill, styles.gray]} />}
                 {locked && (
                   <View style={styles.lock} testID={`lock-${x.id}`}>
                     <Icon name="lock" size={20} color="#fff" strokeWidth={2.6} shadow={false} />
@@ -104,8 +113,12 @@ const styles = StyleSheet.create({
   panel: { ...sticker, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, backgroundColor: S.box, paddingHorizontal: 16, paddingTop: 18, gap: 18 },
   roster: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, justifyContent: 'center' },
   cell: { borderRadius: 11, overflow: 'hidden', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 0px 0px 1.5px ${INK}` },
+  // (the grey only takes the colour of what's in its own box)
+  own: { isolation: 'isolate' },
+  gray: { backgroundColor: '#808080', mixBlendMode: 'saturation' },
   star: { position: 'absolute', right: 0, bottom: 0 },
-  lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(20,10,45,0.5)', alignItems: 'center', justifyContent: 'center' },
+  lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(20,10,45,0.4)', alignItems: 'center', justifyContent: 'center' },
+  bigLock: { backgroundColor: 'rgba(20,10,45,0.25)', opacity: 0.8 },
   // (its name and four lines' room, so the screen doesn't jump from one to another)
   ability: { minHeight: 126, justifyContent: 'center' },
   abilityName: { color: S.gold, fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },

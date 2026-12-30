@@ -4,8 +4,6 @@ import { SaveData } from '../game/types';
 import { useRunStore } from '../state/runStore';
 import { FriendShop } from '../components/FriendShop';
 import { facesSeed } from '../components/PackOffer';
-import { moveFriend } from '../game/friends';
-import { moveObject } from '../game/objects';
 import { FeedPackScreen } from '../components/FeedPackScreen';
 import { FriendPackScreen } from '../components/FriendPackScreen';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
@@ -29,8 +27,8 @@ export function HomeScreen({ save, onStart }: Props) {
         save={save}
         onUse={(i, ids) => run().applyPackObject(i, ids)}
         onUseOwned={(i, ids) => run().applyOwnedObject(i, ids)}
-        onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
-        onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
+        onMoveFriend={(from, to) => run().moveFriend(from, to)}
+        onMoveObject={(from, to) => run().moveObject(from, to)}
         onSellFriend={(i) => run().sellFriend(i)}
         onSellObject={(i) => run().sellObject(i)}
         onClose={() => run().closeObjectPack()}
@@ -55,8 +53,8 @@ export function HomeScreen({ save, onStart }: Props) {
         playFx({ kind: 'pack', seed: facesSeed(save, p.id), pack: packKind(p), count: `${s.picks}/${s.objects}`, from: at });
       }}
       onBuyVoucher={(id) => run().buyVoucher(id)}
-      onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
-      onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
+      onMoveFriend={(from, to) => run().moveFriend(from, to)}
+      onMoveObject={(from, to) => run().moveObject(from, to)}
       onNext={onStart}
     />
   );

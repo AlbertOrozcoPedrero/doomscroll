@@ -1,12 +1,12 @@
-// The gallery's votes and the players' feedback (Cloudflare Workers, free plan). See README.md.
+// The gallery's votes, the players' feedback and their runs (Cloudflare Workers, free plan). See README.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "doomscroll",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  "durable_objects": { "bindings": [{ "name": "TALLY", "class_name": "Tally" }, { "name": "FEEDBACK", "class_name": "Feedback" }] },
+  "durable_objects": { "bindings": [{ "name": "TALLY", "class_name": "Tally" }, { "name": "FEEDBACK", "class_name": "Feedback" }, { "name": "RUNS", "class_name": "Runs" }] },
   // Free plan: Durable Objects must use SQLite storage.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tally", "Feedback"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tally", "Feedback"] }, { "tag": "v2", "new_sqlite_classes": ["Runs"] }],
   // one address can't send more than this a minute (a phone sends a few at most)
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 30, "period": 60 } }]
 }

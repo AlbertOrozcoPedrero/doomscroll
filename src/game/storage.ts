@@ -5,19 +5,30 @@ import { newRun, newSave } from './economy';
 import { isFeed, isPlayable } from './characters';
 import { SaveData } from './types';
 import { picFromIndex, pinDeckArt } from './postArt';
+import { gameVersion, Going } from './record';
+import { nightSeed } from './rng';
 
 const KEY = 'doomscroll/save/v3';
 
-export async function loadSave(): Promise<SaveData> {
+type Stored = Partial<SaveData> & Partial<Going>;
+export const loadSave = async (): Promise<SaveData> => (await loadRun()).save;
+/** Your save, with the target you're on and the run's record */
+export async function loadRun(): Promise<Going & { save: SaveData }> {
   let raw: string | null = null;
+  const none = { tonight: null, record: null };
   try {
     raw = await AsyncStorage.getItem(KEY);
-    if (!raw) return newSave();
-    return migrateSave(JSON.parse(raw) as Partial<SaveData>);
+    if (!raw) return { save: newSave(), ...none };
+    const { tonight, record, ...kept } = JSON.parse(raw) as Stored;
+    const save = migrateSave(kept);
+    if (kept.version !== SAVE_VERSION) return { save, ...none };
+    // (its posts and numbers are the ones of its version: after an update, that target starts again)
+    const on = tonight?.v === gameVersion() && tonight.night.seed === nightSeed(save.seed, save.day);
+    return { save, tonight: on ? tonight! : null, record: record?.seed === save.seed ? record : null };
   } catch {
     // never lose a save silently: keep the unreadable one aside before starting fresh
     if (raw) await AsyncStorage.setItem(`${KEY}/broken`, raw).catch(() => {});
-    return newSave();
+    return { save: newSave(), ...none };
   }
 }
 
@@ -131,11 +142,20 @@ function withoutUnknownCards(raw: SaveData): SaveData {
   };
 }
 
-export async function writeSave(save: SaveData): Promise<void> {
-  try {
-    await AsyncStorage.setItem(KEY, JSON.stringify(save));
-  } catch {
-    // Storage unavailable: keep playing in memory.
-  }
+let next: Stored | null = null;
+let writing: Promise<void> | null = null;
+/** All of it at once, so a game closed at any moment never finds half of an action. What one action changes goes in one write, and the newest always goes last */
+export function writeSave(save: SaveData, going: Going = { tonight: null, record: null }): Promise<void> {
+  next = { ...save, ...going };
+  return (writing ??= (async () => {
+    await null;
+    while (next) {
+      const now = next;
+      next = null;
+      // (storage unavailable: keep playing in memory)
+      await AsyncStorage.setItem(KEY, JSON.stringify(now)).catch(() => {});
+    }
+    writing = null;
+  })());
 }
 

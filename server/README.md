@@ -1,10 +1,11 @@
 # The game's server
 
-A small Cloudflare Worker (free plan). It counts the gallery's likes and dislikes, and keeps the feedback players write in Settings. It never knows who sent them.
+A small Cloudflare Worker (free plan). It counts the gallery's likes and dislikes, keeps the feedback players write in Settings, and the runs they play. It never knows who sent them.
 
 - **To see the votes:** `npx tsx scripts/votes.ts` from the repo's folder.
 - **To get the feedback:** `npx tsx scripts/feedback.ts`.
-- The totals are public (the gallery shows them); the feedback needs the key in `secrets/server-key` (local only).
+- **To get the runs played:** `npx tsx scripts/runs.ts` (`--id=<id>`: one, target by target).
+- The totals are public (the gallery shows them); the feedback and the runs need the key in `secrets/server-key` (local only).
 - **To publish a change** of this folder: `npm run deploy` here (`npm install` once, and `npx wrangler login` once per computer). Pushing to GitHub does not publish it.
 - **To change the key:** put a new one in `secrets/server-key`, then here `npx wrangler secret put READ_KEY < ../secrets/server-key`.
 - **To try it on this computer:** `READ_KEY=test` in `server/.dev.vars`, `npm run dev` here, start the game with `EXPO_PUBLIC_SERVER_URL=http://localhost:8788`, and run the scripts with that and `SERVER_KEY=test`.
@@ -17,6 +18,15 @@ A small Cloudflare Worker (free plan). It counts the gallery's likes and dislike
 - **Feedback:** also 5 messages a day per phone. The phone's id isn't kept with the message.
 - Over a limit, votes wait on the phone and go another day.
 - **What's left:** a script using many addresses, or up to 40 made-up phones a day from one. Only Apple's App Attest and Google's Play Integrity stop that (they need the developer accounts and a real build). A picture with a sudden pile of dislikes: be suspicious.
+
+## The runs played
+- A run is its seed and everything the player did, in order (`src/game/record.ts`): enough to play it again exactly (`src/state/replay.ts`). It has no name and no phone id.
+- The game sends it after each target, at its end, and when it's left for another. A full one is a few KB. The web version and development send nothing, unless `EXPO_PUBLIC_SERVER_URL` says where to.
+- **It only plays the same with the numbers it was played with** (`v`: the version and a mark of its numbers). To replay runs of an older build, check out its commit.
+- **Something new the player can do in a run** needs its word in `src/game/record.ts` and `src/state/replay.ts`, or the runs stop playing the same: `src/state/__tests__/runs.test.ts`.
+- **To stop collecting them:** `COLLECT_RUNS = false` in `src/index.ts`, and publish: the phones stop by themselves.
+- Limits a day: 600 from one phone, 3,000 from one address, 12,000 in all (each is about 5 of the free plan's 100,000 rows, and the votes need theirs).
+- **Before any build that sends them goes out:** the privacy policy (`store/privacy-policy.md`, and its published page) says nothing about how you play is sent. It must say this first, and so must the privacy answers in App Store Connect and Google Play.
 
 ## Replacing a disliked picture
 1. Draw the new one and save it with the character's **next number**, never the old one (the report says which), with its captions in every language: the steps are the same as for any new picture (`CLAUDE.md`, `scripts/post-art-prompt.md`).

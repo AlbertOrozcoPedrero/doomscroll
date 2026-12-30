@@ -96,7 +96,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
         <Icon name="exit" size={22} color={colors.danger} />
         <Text style={styles.menuText}>{tr('Main menu')}</Text>
       </View>
-      <Text style={styles.menuSub}>{tr('This target restarts when you continue')}</Text>
+      <Text style={styles.menuSub}>{tr('Your run is saved')}</Text>
     </Pressable>
   );
   return (

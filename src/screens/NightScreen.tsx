@@ -31,7 +31,8 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { PackModal } from '../components/PackModal';
 import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
-import { createNightStore, Fx, NightStore } from '../state/nightStore';
+import { gameVersion } from '../game/record';
+import { createNightStore, Fx, NightStore, NightStoreState } from '../state/nightStore';
 import { guideSee, lets } from '../state/guide';
 import { GuideSpot } from '../components/GuideSpot';
 import { useRunStore } from '../state/runStore';
@@ -58,7 +59,7 @@ interface Props {
   here?: boolean;
   /** The night is over: hand its result to the run */
   onFinish: (result: NightResult) => void;
-  /** Leave to the main menu (tonight restarts on Continue) */
+  /** Leave to the main menu (Continue comes back to where you were) */
   onExit: () => void;
   /** tests: drive a pre-seeded night store */
   store?: NightStore;
@@ -147,7 +148,19 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     else haptic(e.kind);
   };
 
-  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), editSave: (fn) => run().apply(fn) }, intro ? undefined : { phase: 'playing' }));
+  // (left halfway: it goes on where it was. The guided run has its own)
+  const [left] = useState(() => (injected || useRunStore.getState().kept ? null : useRunStore.getState().tonight));
+  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), editSave: (fn) => run().apply(fn), did: (act) => run().did(act) }, left ?? (intro ? undefined : { phase: 'playing' })));
+  // what you do is kept after each action: closing the game doesn't start the target again
+  useEffect(() => {
+    if (injected) return;
+    if (!left) run().did('N');
+    const keep = ({ phase, night }: Pick<NightStoreState, 'phase' | 'night'>) => run().keepNight({ v: gameVersion(), phase, night });
+    keep(store.getState());
+    return store.subscribe((s, was) => {
+      if (s.night !== was.night || s.phase !== was.phase) keep(s);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const A = store.getState; // actions always see the latest state
   const night = useStore(store, (s) => s.night);
   // everything tonight can show was decided when it started: load its pictures now (cached ones cost nothing)
@@ -905,7 +918,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       <ConfirmModal
         visible={overlay === 'exitAsk'}
         title={tr('Leave now?')}
-        message={tr('Your progress on this target is lost. Your run is saved: Continue from the main menu restarts this target.')}
+        message={tr('Your run is saved. Continue from the main menu brings you back to this post.')}
         confirmLabel={tr('Leave')}
         destructive
         onCancel={() => {

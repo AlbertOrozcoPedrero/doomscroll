@@ -13,6 +13,9 @@ import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { canPlayAs, characterOf } from '../game/characters';
 import { guidedSave, guidedShop } from '../game/guidedRun';
+import { moveFriend } from '../game/friends';
+import { moveObject } from '../game/objects';
+import { Going, newRecord, RunRecord, Tonight, wrote } from '../game/record';
 import { NightResult, SaveData } from '../game/types';
 import { TRYING } from '../trying';
 import { usePremium } from './premium';
@@ -35,9 +38,17 @@ export interface RunState {
   screen: Screen;
   /** During the guided run: your own save, untouched. `save` is the lesson's, which is never stored */
   kept: SaveData | null;
+  /** The target you're on, after your last action (null: not on one) */
+  tonight: Tonight | null;
+  /** Everything you've done this run (record.ts); null: it started before runs were written down */
+  record: RunRecord | null;
 
   /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
-  hydrate(loaded: SaveData): void;
+  hydrate(loaded: SaveData, going?: Going): void;
+  /** The target's posts, after each action (NightScreen) */
+  keepNight(t: Tonight): void;
+  /** Writes an action down in the run's record. The guided run's aren't */
+  did(act: string): void;
   /** Escape hatch for small edits: `apply(s => ({ ...s, feed }))` — always gets the latest save. */
   apply(fn: (s: SaveData) => SaveData): void;
 
@@ -58,6 +69,9 @@ export interface RunState {
   /** The night is over: bank it and go to what it paid, then the shop (or the summary when the run is over) */
   bankNight(result: NightResult): void;
 
+  moveFriend(from: number, to: number): void;
+  moveObject(from: number, to: number): void;
+
   // shop
   /** the shop's Friends stage (friendShop.ts) */
   buyFriend(offerId: string): void;
@@ -76,32 +90,44 @@ export interface RunState {
 }
 
 export const useRunStore = create<RunState>()((set, get) => {
-  const edit = (fn: (s: SaveData) => SaveData) => {
-    const s = get().save;
+  // `act`: what you did, for the run's record (only if it changed something)
+  const edit = (fn: (s: SaveData) => SaveData, act?: string) => {
+    const { save: s, kept, record } = get();
     if (!s) return;
     const next = fn(s);
-    if (next !== s) set({ save: next });
+    if (next !== s) set({ save: next, ...(act && !kept ? { record: wrote(record, act) } : {}) });
   };
   return {
     save: null,
     screen: { name: 'menu' },
     kept: null,
+    tonight: null,
+    record: null,
 
-    hydrate: (kept) => {
+    hydrate: (kept, going) => {
       // (Test mode is only for us: a player's save can't have it on)
       const loaded = kept.test && !TRYING ? { ...kept, test: undefined } : kept;
-      const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
-      set({ save: ensureShop(s), screen: { name: 'menu' } });
+      const over = loaded.runOver || loaded.runWon;
+      set({ save: ensureShop(over ? newRun(loaded) : loaded), screen: { name: 'menu' }, tonight: (!over && going?.tonight) || null, record: (!over && going?.record) || null });
+    },
+    keepNight: (tonight) => {
+      if (!get().kept) set({ tonight });
+    },
+    did: (act) => {
+      const { kept, record } = get();
+      if (!kept && record) set({ record: wrote(record, act) });
     },
     apply: edit,
 
     canContinue: () => {
-      const s = get().save;
-      return !!s && s.day > 1 && !s.runOver && !s.runWon;
+      const { save: s, tonight } = get();
+      return !!s && (s.day > 1 || !!tonight) && !s.runOver && !s.runWon;
     },
     resume: () => {
       const s = get().save;
       if (!s) return;
+      // on a target: where you left it
+      if (get().tonight) return set({ screen: { name: 'night', key: Date.now(), intro: false } });
       // The very first night (and every new run) starts straight away: no shop before you've played.
       if (!s.firstNightDone || s.day === 1) set({ screen: { name: 'night', key: Date.now() } });
       else set({ screen: { name: 'home' } });
@@ -114,9 +140,13 @@ export const useRunStore = create<RunState>()((set, get) => {
       const s = get().save;
       if (!s) return;
       if (!canPlayAs(character ?? characterOf(s).id, usePremium.getState().owned)) return set({ screen: { name: 'menu' } });
-      set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
+      const save = ensureShop(newRun(character ? { ...s, character } : s));
+      set({ save, tonight: null, record: newRecord(save), screen: { name: 'night', key: Date.now() } });
     },
-    abandon: () => edit((s) => newRun(s)),
+    abandon: () => {
+      const s = get().save;
+      if (s) set({ save: newRun(s), tonight: null, record: null });
+    },
     startGuided: () => {
       const own = get().kept ?? get().save;
       if (own) set({ kept: own, save: { ...guidedSave(), feed: own.feed }, screen: { name: 'night', key: Date.now(), intro: false } });
@@ -133,26 +163,32 @@ export const useRunStore = create<RunState>()((set, get) => {
       const next = applyResult(cur, result);
       const ended = next.runOver || next.runWon;
       // On to what it paid. Game over / won have their summary.
-      set({ save: ended ? next : get().kept ? guidedShop(next) : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'payout', result } });
+      const { kept, record } = get();
+      const wroteIt = record && { ...wrote(record, `E:${result.total}`), ends: record.ends + 1, ...(ended ? { over: true as const } : {}) };
+      set({ ...(kept ? {} : { tonight: null, record: wroteIt }), save: ended ? next : get().kept ? guidedShop(next) : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'payout', result } });
     },
 
-    buyFriend: (id) => edit((s) => buyFriend(s, id)),
+    moveFriend: (from, to) => edit((s) => moveFriend(s, from, to), `mf:${from},${to}`),
+    moveObject: (from, to) => edit((s) => moveObject(s, from, to), `mo:${from},${to}`),
+
+    buyFriend: (id) => edit((s) => buyFriend(s, id), `bf:${id}`),
     // (the lesson needs what's in it: nothing is sold or changed there)
-    sellFriend: (i) => get().kept || edit((s) => sellFriendAt(s, i)),
-    newFriendSet: () => get().kept || edit((s) => newFriendSet(s)),
-    buyObject: (id) => edit((s) => buyObject(s, id)),
-    sellObject: (i) => get().kept || edit((s) => sellObjectAt(s, i)),
-    buyObjectPack: (id) => edit((s) => buyObjectPack(s, id)),
-    applyPackObject: (i, ids) => edit((s) => applyPack(s, i, ids)),
-    applyOwnedObject: (i, ids) => edit((s) => applyOwned(s, i, ids)),
-    closeObjectPack: () => edit((s) => closeObjectPack(s)),
-    buyVoucher: (id) => edit((s) => buyVoucher(s, id)),
+    sellFriend: (i) => get().kept || edit((s) => sellFriendAt(s, i), `sf:${i}`),
+    newFriendSet: () => get().kept || edit((s) => newFriendSet(s), 'r'),
+    buyObject: (id) => edit((s) => buyObject(s, id), `bo:${id}`),
+    sellObject: (i) => get().kept || edit((s) => sellObjectAt(s, i), `so:${i}`),
+    buyObjectPack: (id) => edit((s) => buyObjectPack(s, id), `bp:${id}`),
+    applyPackObject: (i, ids) => edit((s) => applyPack(s, i, ids), `u:${i};${ids}`),
+    applyOwnedObject: (i, ids) => edit((s) => applyOwned(s, i, ids), `w:${i};${ids}`),
+    closeObjectPack: () => edit((s) => closeObjectPack(s), 'c'),
+    buyVoucher: (id) => edit((s) => buyVoucher(s, id), `bv:${id}`),
   };
 });
 
 /** Write every change of the save to storage (your own: never the guided run's). Returns the unsubscribe function. */
-export function persistRun(write: (s: SaveData) => void): () => void {
+export function persistRun(write: (s: SaveData, going: Going) => void): () => void {
   return useRunStore.subscribe((state, prev) => {
-    if (state.save && !state.kept && !prev.kept && state.save !== prev.save) write(state.save);
+    const { save, tonight, record } = state;
+    if (save && !state.kept && !prev.kept && (save !== prev.save || tonight !== prev.tonight || record !== prev.record)) write(save, { tonight, record });
   });
 }

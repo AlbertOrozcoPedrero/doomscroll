@@ -56,6 +56,8 @@ export interface NightDeps {
   fx?: (e: Fx) => void;
   /** Change the run's save mid-night (a playable ad's prize). Default: only this store's copy. */
   editSave?: (fn: (s: SaveData) => SaveData) => void;
+  /** Something you did, for the run's record (game/record.ts) */
+  did?: (act: string) => void;
 }
 
 export interface NightStoreState {
@@ -107,6 +109,7 @@ export type NightStore = StoreApi<NightStoreState>;
 
 export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Partial<Pick<NightStoreState, 'night' | 'phase' | 'overlay'>>): NightStore {
   const fx = deps.fx ?? (() => {});
+  const did = deps.did ?? (() => {});
 
   return createStore<NightStoreState>()((set, get) => {
     const editSave = deps.editSave ?? ((fn: (s: SaveData) => SaveData) => get().setSave(fn(get().save)));
@@ -126,11 +129,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       if (paySeals(get().save, night) !== get().save) editSave((sv) => paySeals(sv, night));
     };
     /** Run an engine action on the current night; returns [before, after] or null if nothing changed. */
-    const act = (fn: (n: NightState, ctx: Ctx) => NightState): [NightState, NightState] | null => {
+    const act = (word: string, fn: (n: NightState, ctx: Ctx) => NightState): [NightState, NightState] | null => {
       const { night, ctx } = get();
       if (night.ended) return null;
       const next = fn(night, ctx);
       if (next === night) return null;
+      did(word);
       // (a like pays by how often its post has been liked, a bad post as it's seen)
       const now = friendsNow(get().ctx, night);
       const post = night.posts[night.index];
@@ -189,7 +193,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           return false;
         }
         const wasSeen = !!before.posts[before.index + 1]?.seen;
-        const r = act((n, ctx) => nextPost(ctx, n));
+        const r = act('s', (n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;
         // scrolled past a #duet: a random object
         const got = objectForSkip(get().save, r[1].posts[before.index], r[1].seed, get().ctx.b);
@@ -208,7 +212,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       like: () => {
-        const r = act((n, ctx) => likeCurrent(n, ctx));
+        const r = act('l', (n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
         // (a scored hand flies in with its own moment: only what else the like gave floats)
         const cashed = (r[1].hands ?? []).slice(r[0].hands?.length ?? 0).reduce((t, h) => t + h.extra, 0);
@@ -218,11 +222,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
       toggleSave: () => {
         if (get().isPaused()) return;
-        if (act((n, ctx) => saveToggled(ctx, n))) fx({ type: 'haptic', kind: 'medium' });
+        if (act('v', (n, ctx) => saveToggled(ctx, n))) fx({ type: 'haptic', kind: 'medium' });
       },
       putBack: (index) => {
         if (get().isPaused()) return;
-        if (!act((n, ctx) => putBack(ctx, n, index))) return;
+        if (!act(`p:${index}`, (n, ctx) => putBack(ctx, n, index))) return;
         fx({ type: 'haptic', kind: 'medium' });
       },
       applyObject: (index) => {
@@ -234,6 +238,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (g.kind === 'level' || g.kind === 'run') {
           // it works on your run, not on the post
           if (runUseWhy(s.save, g, true)) return false;
+          did(`o:${index}`);
           const without = useUp(s.save, index);
           const after = runUse(without, g, 'night', s.night.index, id);
           const got = g.kind === 'level' ? null : useResult(without, after);
@@ -243,7 +248,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           fx({ type: 'haptic', kind: 'success' });
           return true;
         }
-        const r = act((n, ctx) => applyObject(ctx, n, id));
+        const r = act(`o:${index}`, (n, ctx) => applyObject(ctx, n, id));
         if (!r) return false;
         editSave((sv) => useUp(sv, index));
         // what the post's Seen changed by (it only floats when a Seen pays right away: a negative one)
@@ -273,7 +278,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (s.overlay !== 'game') return;
         set({ overlay: null });
         const post = s.night.posts[s.night.index];
-        const r = act((n, ctx) => finishMinigame(ctx, n, won));
+        const r = act(`g:${+won}`, (n, ctx) => finishMinigame(ctx, n, won));
         if (!r) return;
         const gained = r[1].earned - r[0].earned;
         if (gained) fx({ type: 'float', amount: gained });
@@ -289,6 +294,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (s.overlay !== 'prize' || !pz || pz.picksLeft <= 0 || pz.taken.includes(key)) return;
         const choice = pz.choices.find((c) => c.key === key);
         if (!choice) return;
+        did(`gp:${key}`);
         editSave((sv) => applyChoice(sv, choice));
         fx({ type: 'haptic', kind: 'success' });
         const left = pz.picksLeft - 1;
@@ -297,6 +303,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
       closePrize: () => {
         if (get().overlay !== 'prize') return;
+        did('gx');
         set({ overlay: null, prize: null });
       },
       outroDone: () => {

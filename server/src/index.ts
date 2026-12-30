@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../../src/game/artIds.generated';
 
 /**
- * The game's server: the gallery's votes and the players' feedback. It never knows who sent them.
+ * The game's server: the gallery's votes, the players' feedback and the runs they play. It never knows who sent them.
  *
  * Votes: one per phone and picture, a like or a dislike.
  *
@@ -18,6 +18,10 @@ import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../../src/game/artIds.generat
  *   GET    /feedback?after=<n>  (Authorization: Bearer READ_KEY)            [{ n, id, at, version, text }, …] after message n, 500 at most
  *   DELETE /feedback  (READ_KEY)  { ids }             only for someone who asks us to delete what they wrote
  *
+ * Runs: everything a run's player did, to play it again and see how the game is played (src/game/record.ts, scripts/runs.ts).
+ *   POST /runs  { phone, run }        the run so far: a longer one replaces it. `phone` is only for the daily limit: it isn't kept
+ *   GET  /runs?after=<n>  (READ_KEY)  [{ n, at, run }, …] new or changed after n, 100 at most
+ *
  * Against cheating: a script can make up phones, so each internet address has a limit a minute (LIMIT) and a day (Daily).
  * A phone over it isn't lost: it gets a 429 and sends its votes again later. Real phones can share an address (a home,
  * a mobile network), so the limits are far above what one needs.
@@ -25,6 +29,7 @@ import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../../src/game/artIds.generat
 interface Env {
   TALLY: DurableObjectNamespace<Tally>;
   FEEDBACK: DurableObjectNamespace<Feedback>;
+  RUNS: DurableObjectNamespace<Runs>;
   LIMIT: RateLimit;
   /** `npx wrangler secret put READ_KEY` (here, in dev: .dev.vars) */
   READ_KEY?: string;
@@ -33,8 +38,9 @@ type Vote = -1 | 0 | 1;
 interface Change { pic: string; vote: Vote }
 
 const MAX_CHANGES = 100;
-/** a day, from one address: phones that had never voted, votes changed, messages; and messages from one phone */
-const DAILY = { phones: 40, votes: 5000, messages: 20, phoneMessages: 5 };
+/** a day, from one address: phones that had never voted, votes changed, messages, runs sent (one for each target); messages and runs from one
+ * phone; and everyone's runs (the free plan writes 100,000 rows a day, about 5 for each: the votes need theirs) */
+const DAILY = { phones: 40, votes: 5000, messages: 20, phoneMessages: 5, runs: 3000, phoneRuns: 600, allRuns: 12_000 };
 /** after this many votes no new ones are taken: they'd still fit in the free plan's 1 GB */
 const MAX_VOTES = 5_000_000;
 
@@ -157,6 +163,44 @@ export class Feedback extends Daily {
   }
 }
 
+/** false: we don't collect them any more (then publish: the phones stop by themselves) */
+const COLLECT_RUNS = true;
+/** a full run is about 5,000 letters */
+const MAX_RUN = 30_000;
+/** no new ones once it's this full (the free plan's limit is 1 GB) */
+const MAX_BYTES = 800_000_000;
+const RUNS_PAGE = 100;
+
+export class Runs extends Daily {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // (`n` grows with every change, so a copy can ask for what's new)
+    ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, n INTEGER NOT NULL, at INTEGER NOT NULL, run TEXT NOT NULL) WITHOUT ROWID;
+      CREATE INDEX IF NOT EXISTS runs_n ON runs (n);
+    `);
+  }
+
+  async add(id: string, run: string, phone: string, address: string): Promise<204 | 429 | 503> {
+    const [everyone, itsPhone, today] = [await this.today('everyone'), await this.today(`phone ${phone}`), await this.today(address)];
+    const sql = this.ctx.storage.sql;
+    return this.ctx.storage.transactionSync(() => {
+      const had = sql.exec<{ size: number }>('SELECT LENGTH(run) AS size FROM runs WHERE id = ?', id).toArray()[0];
+      // (an older copy that arrived late, or the same again)
+      if (had && had.size >= run.length) return 204;
+      if (!had && sql.databaseSize > MAX_BYTES) return 503;
+      if (!this.spend(itsPhone, 'phoneRuns', 1) || !this.spend(today, 'runs', 1) || !this.spend(everyone, 'allRuns', 1)) return 429;
+      const n = (sql.exec<{ n: number | null }>('SELECT MAX(n) AS n FROM runs').one().n ?? 0) + 1;
+      sql.exec('INSERT OR REPLACE INTO runs (id, n, at, run) VALUES (?, ?, ?, ?)', id, n, Date.now(), run);
+      return 204;
+    });
+  }
+
+  after(n: number): { n: number; at: number; run: unknown }[] {
+    return this.ctx.storage.sql.exec<{ n: number; at: number; run: string }>('SELECT n, at, run FROM runs WHERE n > ? ORDER BY n LIMIT ?', n, RUNS_PAGE).toArray().map((r) => ({ ...r, run: JSON.parse(r.run) }));
+  }
+}
+
 const isId = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]{8,40}$/.test(x);
 const isPhone = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
 const isVote = (v: unknown): v is Vote => v === 1 || v === 0 || v === -1;
@@ -178,6 +222,18 @@ function readMessage(body: unknown): { phone: string; message: Message } | null 
   if (!isId(id) || !isPhone(phone) || typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) return null;
   if (typeof version !== 'string' || !/^[\w.+-]{1,20}$/.test(version)) return null;
   return { phone, message: { id, at: Date.now(), version, text: text.trim() } };
+}
+
+const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < 2 ** 32;
+/** Only what a run has, and nothing else that was sent with it */
+function readRun(body: unknown): { phone: string; id: string; run: string } | null {
+  const { phone, run } = (body ?? {}) as { phone?: unknown; run?: Record<string, unknown> | null };
+  if (!isPhone(phone) || !run || typeof run !== 'object') return null;
+  const { id, v, seed, who, test, runs, wins, acts, ends, over } = run;
+  if (!isId(id) || typeof v !== 'string' || !/^[\w.+-]{1,30}$/.test(v) || ![seed, runs, wins, ends].every(isCount)) return null;
+  if (who !== undefined && (typeof who !== 'string' || !WHO.has(who))) return null;
+  if (typeof acts !== 'string' || !/^[\w :;,.+-]+$/.test(acts)) return null;
+  return { phone, id, run: JSON.stringify({ id, v, seed, who, ...(test === true ? { test } : {}), runs, wins, acts, ends, ...(over === true ? { over } : {}) }) };
 }
 
 /** Whoever has the key: us */
@@ -207,8 +263,9 @@ const empty = (status: number) => new Response(null, { status, headers: CORS });
 export default {
   async fetch(req, env): Promise<Response> {
     const { pathname, searchParams } = new URL(req.url);
-    if (pathname !== '/votes' && pathname !== '/feedback') return empty(404);
+    if (pathname !== '/votes' && pathname !== '/feedback' && pathname !== '/runs') return empty(404);
     const votes = pathname === '/votes';
+    const runs = pathname === '/runs';
     if (req.method === 'OPTIONS') return empty(204);
     if (req.method !== 'POST' && !(votes && req.method === 'GET') && !(await isUs(req, env))) return empty(401);
     const address = addressOf(req);
@@ -216,13 +273,22 @@ export default {
     if (!(await env.LIMIT.limit({ key: `${req.method} ${address}` })).success) return empty(429);
     const tally = env.TALLY.getByName('all');
     const feedback = env.FEEDBACK.getByName('all');
+    const played = env.RUNS.getByName('all');
+    if (req.method === 'GET' && runs) return Response.json(await played.after(Number(searchParams.get('after')) || 0));
     if (req.method === 'GET') return Response.json(await (votes ? tally.totals() : feedback.after(Number(searchParams.get('after')) || 0)), { headers: CORS });
 
     const text = await req.text();
     let body: unknown = null;
     try {
-      if (text.length <= 20_000) body = JSON.parse(text);
+      if (text.length <= (runs ? MAX_RUN : 20_000)) body = JSON.parse(text);
     } catch {}
+    if (runs) {
+      if (req.method !== 'POST') return empty(405);
+      if (!COLLECT_RUNS) return empty(410);
+      const sent = readRun(body);
+      if (!sent) return empty(400);
+      return empty(await played.add(sent.id, sent.run, sent.phone, address));
+    }
     if (req.method === 'POST' && votes) {
       const sent = readVotes(body);
       if (!sent) return empty(400);

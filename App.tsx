@@ -7,13 +7,14 @@ import { FxLayer } from './src/components/FxLayer';
 import { GuideLayer } from './src/components/GuideLayer';
 import { ScreenWipe } from './src/components/ScreenWipe';
 import { PopoverLayer } from './src/components/Popover';
-import { loadSave, writeSave } from './src/game/storage';
+import { loadRun, writeSave } from './src/game/storage';
 import { FeedScreen, scrollsOn } from './src/screens/FeedScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { watchCloud } from './src/state/cloud';
 import { watchPremium } from './src/state/premium';
+import { watchRuns } from './src/state/runs';
 import { loadVotes } from './src/state/votes';
 import { colors } from './src/theme';
 
@@ -40,9 +41,10 @@ export default function App() {
   useEffect(() => {
     const stop = persistRun(writeSave);
     const stops = [stop, watchPremium()];
-    loadSave().then((s) => {
-      run().hydrate(s);
+    loadRun().then(({ save, ...going }) => {
+      run().hydrate(save, going);
       stops.push(watchCloud());
+      void watchRuns().then((stop) => stops.push(stop));
     });
     void loadVotes();
     return () => stops.forEach((f) => f());

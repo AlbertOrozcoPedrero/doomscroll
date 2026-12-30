@@ -49,12 +49,15 @@ it('a locked character can be looked at, but Start is Get Premium; with it, they
   usePremium.setState({ owned: false, price: '4,99 €' });
   await render(<NewRunScreen character="freya" wins={{}} onStart={onStart} onBack={() => {}} />);
   expect(screen.getAllByTestId(/^lock-/)).toHaveLength(12);
+  expect(screen.queryByTestId('new-run-locked')).toBeNull();
   await fireEvent.press(screen.getByTestId('character-sol'));
   expect(screen.getByTestId('new-run-name')).toHaveTextContent('Sol');
+  expect(screen.getByTestId('new-run-locked')).toBeTruthy();
   expect(screen.queryByTestId('start-run')).toBeNull();
   expect(screen.getByTestId('get-premium')).toHaveTextContent(/24 more characters · 4,99 €/);
   await act(async () => usePremium.setState({ owned: true }));
   expect(screen.queryAllByTestId(/^lock-/)).toHaveLength(0);
+  expect(screen.queryByTestId('new-run-locked')).toBeNull();
   await fireEvent.press(screen.getByTestId('start-run'));
   expect(onStart).toHaveBeenCalledWith('sol');
 });
