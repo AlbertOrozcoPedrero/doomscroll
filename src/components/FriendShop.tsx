@@ -7,8 +7,9 @@
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
  *    When the next batch of posts has a boss, its card comes first, in its own colour, BOSS where the others have their button.
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
- *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
- *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
+ *    account upgrade and what it does; one a round, a new one after its boss), then two packs (an object pack is a
+ *    parcel, a friend pack is friend requests: PackOffer; the others, foil packets):
+ *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row.
  *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere
  */
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -33,6 +34,7 @@ import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useFx } from '../state/f
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
+import { facesSeed, Parcel, PARCEL_H, Requests } from './PackOffer';
 import { PackPic, VoucherPic } from './ShopPics';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
@@ -223,9 +225,15 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   );
 }
 
-/** A pack: a foil packet with its kind's picture (not an object: it never goes to your bar), "1/3" (`children`: its button) */
-export function PackFace({ kind: k, count, children }: { kind: ObjectPackKind; count: string; children?: React.ReactNode }) {
+/** how tall a pack is without its button, as it flies to be opened, and its corners (its shadow's) */
+export const packShape = (k: ObjectPackKind) => (k === 'objects' ? { h: PARCEL_H, r: 12 } : { h: CARD_H, r: 19 });
+/** A pack (not an object: it never goes to your bar), "1/3" (`children`: its button; `seed`: facesSeed): a parcel, friend requests or a foil packet with its kind's picture */
+export function PackFace({ kind: k, count, seed, children }: { kind: ObjectPackKind; count: string; seed: string; children?: React.ReactNode }) {
   const kind = PACK_KINDS[k];
+  // (their button is under them: they're no card)
+  const under = children && <View style={styles.under}>{children}</View>;
+  if (k === 'objects') return <Parcel count={count}>{under}</Parcel>;
+  if (k === 'friends') return <Requests count={count} seed={seed}>{under}</Requests>;
   return (
     <View style={[styles.card, styles.packCard]}>
       <View style={StyleSheet.absoluteFill}>
@@ -251,10 +259,10 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   const why = buyObjectPackWhy(save, o.id);
   const kind = PACK_KINDS[packKind(o)];
   return (
-    <View ref={ref} collapsable={false} testID={`object-pack-offer-${o.size}`}>
-      <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`}>
+    <View ref={ref} collapsable={false} style={{ height: CARD_H }} testID={`object-pack-offer-${o.size}`}>
+      <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`} seed={facesSeed(save, o.id)}>
       <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={tr`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
-        <Text style={styles.cardBtnText}>{tr('Open')}</Text>
+        <Text style={styles.cardBtnText}>{packKind(o) === 'friends' ? tr('See') : tr('Open')}</Text>
         <Clout size={15} />
         <Text style={styles.cardBtnText}>{objectPackCost(save, o.size, o.kind)}</Text>
       </StickerButton>
@@ -572,6 +580,8 @@ const styles = StyleSheet.create({
   voucherNoneText: { color: C.dim, fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
   // an object pack: a foil packet, its own shape and colours
   packCard: { overflow: 'hidden' },
+  // (level with the voucher's button, a little over what it's for)
+  under: { position: 'absolute', left: 12, right: 12, top: CARD_H - 48 },
   packShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 118 },
   // (its name on a dark band along the top, whatever the print behind it)
   packTop: { alignSelf: 'stretch', marginHorizontal: -10, marginTop: -10, paddingTop: 5, paddingBottom: 4, backgroundColor: 'rgba(16,8,34,0.82)' },

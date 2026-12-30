@@ -501,6 +501,8 @@ export const ES: Record<string, string> = {
   'found nowhere else': 'que no hay en otro sitio',
   'Friend pack': 'Sobre de amigos',
   'Feed pack': 'Sobre del feed',
+  'Follow {0} of {1}': 'Sigue a {0} de {1}',
+  'See': 'Ver',
   'Follow {0} friends': 'Sigue a {0} amigos',
   'Add {0} posts to your feed': 'Añade {0} posts a tu feed',
   'Pick {0} kinds of hit to level up': 'Sube de nivel {0} tipos de hit',

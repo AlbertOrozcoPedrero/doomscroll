@@ -18,6 +18,8 @@ import type { SaveData } from '../game/types';
 import { CHIBI, ChibiMood, FACES, PORTRAITS, TILES } from './characterArt.generated';
 import { FRIEND_ART, OBJECT_ART } from './friendArt.generated';
 import { BOSS_ART, PACK_ART, ROOM_ART, VOUCHER_ART } from './gameArt.generated';
+import { PARCEL } from './offerArt.generated';
+import { facesSeed, requestFaces } from './PackOffer';
 import { preloadNextNight, preloadPics } from './Pic';
 import { Hand, HANDS } from './PickupPanels';
 import { randomPic } from './randomPic';
@@ -40,7 +42,7 @@ export function shopPics(save: SaveData): Pics {
   return [
     ...(s?.friends ?? []).map((o) => itemPic(o.friend)),
     ...(s?.objects ?? []).map((o) => itemPic(o.object)),
-    ...(s?.objectPacks ?? []).map((o) => PACK_ART[packKind(o)]),
+    ...(s?.objectPacks ?? []).flatMap((o) => [PACK_ART[packKind(o)], ...(packKind(o) === 'objects' ? [PARCEL] : packKind(o) === 'friends' ? requestFaces(facesSeed(save, o.id), 5) : [])]),
     ...Object.values(VOUCHER_ART),
     ...save.friends.map(itemPic),
     ...(save.objects ?? []).map(itemPic),

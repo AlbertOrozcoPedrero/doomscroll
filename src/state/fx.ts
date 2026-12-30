@@ -23,8 +23,8 @@ export type FxEvent =
   | { kind: 'sell'; id: string; from: Spot; n: number }
   /** New in your bar: its picture flies into its place there, which bounces (`lift`: it comes up off its card first) */
   | { kind: 'get'; id: string; from: Later<Spot>; lift?: boolean; to: { kind: BarKind; i: number } }
-  /** A pack opened: the packet flies to the centre and burns, with what's in it behind */
-  | { kind: 'pack'; pack: ObjectPackKind; count: string; from: Later<Rect> }
+  /** A pack opened: the packet flies to the centre and burns, with what's in it behind (a friend pack: its faces fly into its screen, which draws them: FacesIn) */
+  | { kind: 'pack'; /** (PackOffer's facesSeed) */ seed: string; pack: ObjectPackKind; count: string; from: Later<Rect> }
   /** A voucher bought: it snaps in two along its dashed line and both pieces burn, the next one under them */
   | { kind: 'voucher'; id: string; text: string; from: Later<Rect> }
   /** Clout a post or a friend pays: its box pops up where it is and flies to your clout (`landed`: it's there) */

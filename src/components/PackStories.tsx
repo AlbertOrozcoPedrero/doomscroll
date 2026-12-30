@@ -6,6 +6,9 @@
  *   carousel  every one of them, small, with its layers: the one on screen is bigger and lit
  *   bottom    its words (a post's: as in the feed), and the button that takes it
  *
+ * A friend pack opens with the offer's faces flying to the carousel and turning into the friends (FacesIn), on black; then
+ * the rest comes in.
+ *
  * A tap on the screen's right or a swipe left: the next one; on its left, or a swipe right: the one before; on one of the
  * carousel: that one. One you take leaves the screen (a post falls into your feed, a friend's face flies into your bar) and
  * the carousel closes up; with none left to take, the pack closes by itself.
@@ -18,8 +21,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/runBalance';
 import { packKind, PACK_KINDS, packSize, picksLeft } from '../game/objectPack';
 import type { FilterId, Rarity, SaveData } from '../game/types';
-import { Rect, useFx } from '../state/fx';
+import { endFx, Rect, rectOf, useFx } from '../state/fx';
 import { FONT } from './AnimeText';
+import { FacesIn, FacesInProps } from './FacesIn';
 import { FeedLook } from './FeedLook';
 import { ShopBar, useOwn } from './FriendShop';
 import { PACK_OPEN_MS } from './FxLayer';
@@ -32,6 +36,8 @@ const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the one you take leaves in this long; the last one: then the pack closes, once it's had time to land */
 const LEAVE_MS = 420;
 const CLOSE_MS = 500;
+/** a friend pack: once its faces are the friends, the rest comes in in this long */
+const SHOW_MS = 320;
 const RING = 36;
 /** a card of the carousel: the one on screen, and how much smaller the rest are */
 const CARD_W = 80;
@@ -42,6 +48,9 @@ const GAP = 9;
 const DRAWN = 1.4;
 /** the white border round a card */
 const EDGE = 3;
+const CARD_R = 14;
+/** how far down the carousel its cards start */
+const CARD_TOP = 13;
 
 /** The handlers every open pack's screen gets (HomeScreen) */
 export interface PackProps {
@@ -111,10 +120,45 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   const [at, setAt] = useState(() => Math.max(0, items.findIndex((_, i) => !pack.used.includes(i))));
   // its packet burns first, and its pictures are there before the first one is
   const [ready, setReady] = useState(!ANIMATE);
+  // a friend pack just bought: the offer's faces turn into the carousel first (`landed`: the ones that have)
+  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack === 'friends') : undefined));
+  const [flight, setFlight] = useState<Pick<FacesInProps, 'seed' | 'from' | 'to'> | null>(null);
+  const [landed, setLanded] = useState<number[]>([]);
+  const root = useRef<React.ComponentRef<typeof View>>(null);
+  const carousel = useRef<React.ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (opening?.kind !== 'pack') return;
+    let here = true;
+    void Promise.all([opening.from, rectOf(root), rectOf(carousel)]).then(([from, screen, row]) => {
+      if (!here) return;
+      // (no telling where they are: the friends are just there)
+      if (!from || !screen || !row) return setLanded(items.map((_, i) => i));
+      const spots = places(items.length, [], 0);
+      setFlight({
+        seed: opening.seed,
+        from: { x: from.x - screen.x, y: from.y - screen.y },
+        to: items.map((_, i) => ({ x: row.x - screen.x + row.w / 2 + spots.get(i)!, y: row.y - screen.y + CARD_TOP + CARD_H / 2, scale: i === 0 ? 1 : SMALL })),
+      });
+    });
+    return () => {
+      here = false;
+      endFx(opening.key);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** everything's there, and answers */
+  const live = ready && (!opening || landed.length >= items.length);
+  const show = useRef(new Animated.Value(opening ? 0 : 1)).current;
+  const [shown, setShown] = useState(!opening);
+  useEffect(() => {
+    if (!live || shown) return;
+    const a = Animated.timing(show, { toValue: 1, duration: SHOW_MS, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    a.start(({ finished }) => finished && setShown(true));
+    return () => a.stop();
+  }, [live, shown, show]);
   useEffect(() => {
     if (!ANIMATE) return;
     let here = true;
-    const wait = useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
+    const wait = !opening && useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
     void packPicsIn(items.map((x) => x.look.art), wait).then(() => here && setReady(true));
     return () => void (here = false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -130,13 +174,13 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   };
   const step = (by: 1 | -1) => {
     const to = near(at, by);
-    if (to !== null && !busy.current && ready && left > 0) {
+    if (to !== null && !busy.current && live && left > 0) {
       haptic('select');
       setAt(to);
     }
   };
   const after = near(at, 1) ?? near(at, -1);
-  const off = left <= 0 || room < 1 || !!items[at].why || leaving;
+  const off = !live || left <= 0 || room < 1 || !!items[at].why || leaving;
   const take = () => {
     if (off || busy.current) return;
     onTake(at, { x: W * 0.2, y: H * 0.3, w: W * 0.6, h: W * 0.6 });
@@ -182,7 +226,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   const next = leaving && left > 0 ? after : null;
 
   return (
-    <View style={[{ flex: 1 }, styles.screen]} testID={kind === 'friends' ? 'friend-pack' : 'feed-pack'}>
+    <View ref={root} collapsable={false} style={[{ flex: 1 }, styles.screen]} testID={kind === 'friends' ? 'friend-pack' : 'feed-pack'}>
       {/* (all of them are there from the start, unseen: the one that comes next has its picture at once) */}
       {ready && items.map((item, i) => {
         const on = i === at && !gone;
@@ -203,6 +247,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
           </Animated.View>
         );
       })}
+      {!shown && <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { zIndex: 3, opacity: Animated.subtract(1, show) }]} pointerEvents="none" />}
       <View style={[StyleSheet.absoluteFill, { zIndex: 3 }]} {...pan.panHandlers}>
         <Pressable haptic={null} style={[styles.side, { left: 0, width: '32%' }]} onPress={() => step(-1)} accessibilityRole="button" accessibilityLabel={tr('The one before')} testID="story-back" />
         <Pressable haptic={null} style={[styles.side, { right: 0, width: '68%' }]} onPress={() => step(1)} accessibilityRole="button" accessibilityLabel={tr('The next one')} testID="story-next" />
@@ -222,31 +267,44 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
             <Text style={styles.skipText}>{tr('Skip')}</Text>
           </Pressable>
         </View>
-        {ready && !gone && !leaving && x.info && <View style={styles.info} pointerEvents="none" testID="pack-info">{x.info}</View>}
+        {live && !gone && !leaving && x.info && <Animated.View style={[styles.info, { opacity: show }]} pointerEvents="none" testID="pack-info">{x.info}</Animated.View>}
 
         <View style={{ flex: 1 }} pointerEvents="none" />
-        {ready && (
+        {(ready || opening) && (
           <View style={{ paddingBottom: insets.bottom + 16 }} pointerEvents="box-none">
-            <View style={styles.carousel} testID="pack-carousel" {...pan.panHandlers}>
+            <View ref={carousel} collapsable={false} style={styles.carousel} testID="pack-carousel" {...pan.panHandlers}>
               {items.map((item, i) => (
-                <Card key={item.key} item={item} x={spots.get(i)} on={i === lit} onPress={() => !busy.current && left > 0 && setAt(i)} />
+                <Card key={item.key} item={item} x={spots.get(i)} on={i === lit} hidden={!!opening && !landed.includes(i)} onPress={() => !busy.current && live && left > 0 && setAt(i)} />
               ))}
             </View>
-            <View pointerEvents="none">
+            <Animated.View style={{ opacity: show }} pointerEvents="none">
               {items.map((item, i) => (
                 <View key={item.key} aria-hidden={i !== at} style={[styles.words, i !== at && styles.unseen, (gone || leaving) && { opacity: 0 }]} testID={i === at ? `story-${item.key}` : undefined}>{item.words}</View>
               ))}
-            </View>
-            <StickerButton label={room < 1 && left > 0 ? full : verb} onPress={take} disabled={off} style={{ marginHorizontal: 18 }} testID="story-take" />
+            </Animated.View>
+            <Animated.View style={{ opacity: show }}>
+              <StickerButton label={room < 1 && left > 0 ? full : verb} onPress={take} disabled={off} style={{ marginHorizontal: 18 }} testID="story-take" />
+            </Animated.View>
           </View>
         )}
       </View>
+      {flight && (
+        <FacesIn
+          {...flight}
+          card={{ w: CARD_W, h: CARD_H, r: CARD_R / DRAWN }}
+          onLand={(i) => {
+            haptic('select');
+            setLanded((l) => [...l, i]);
+          }}
+          onDone={() => setFlight(null)}
+        />
+      )}
     </View>
   );
 }
 
-/** One of the carousel (`x`: where its middle is; none: it's taken, it goes) */
-function Card({ item, x, on, onPress }: { item: StoryItem; x: number | undefined; on: boolean; onPress: () => void }) {
+/** One of the carousel (`x`: where its middle is; none: it's taken, it goes; `hidden`: its face isn't there yet) */
+function Card({ item, x, on, hidden, onPress }: { item: StoryItem; x: number | undefined; on: boolean; hidden: boolean; onPress: () => void }) {
   const gone = x === undefined;
   const at = useRef(new Animated.Value(x ?? 0)).current;
   const size = useRef(new Animated.Value(gone ? 0 : on ? 1 : SMALL)).current;
@@ -268,7 +326,7 @@ function Card({ item, x, on, onPress }: { item: StoryItem; x: number | undefined
     <Animated.View
       pointerEvents={gone ? 'none' : 'auto'}
       aria-hidden={gone}
-      style={[styles.place, { opacity: size.interpolate({ inputRange: [0, SMALL], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: at }, { scale: Animated.multiply(size, 1 / DRAWN) }] }]}
+      style={[styles.place, { opacity: size.interpolate({ inputRange: [0, SMALL], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: at }, { scale: Animated.multiply(size, 1 / DRAWN) }] }, hidden && { opacity: 0 }]}
     >
       <Pressable onPress={onPress} disabled={gone} style={[styles.card, on && styles.lit]} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: on }} testID={`pack-card-${item.key}`}>
         {item.face(CARD_W * DRAWN - EDGE * 2, CARD_H * DRAWN - EDGE * 2)}
@@ -291,8 +349,8 @@ const styles = StyleSheet.create({
   skipText: { color: '#d9d2f3', fontFamily: FONT.heavy, fontSize: 14 },
   info: { marginTop: 12, marginHorizontal: 16, gap: 5, backgroundColor: 'rgba(18,12,36,0.66)', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 9 },
   carousel: { height: CARD_H + 26 },
-  place: { position: 'absolute', left: '50%', top: 13 + CARD_H / 2, width: CARD_W * DRAWN, height: CARD_H * DRAWN, marginLeft: (-CARD_W * DRAWN) / 2, marginTop: (-CARD_H * DRAWN) / 2 },
-  card: { ...sticker, width: '100%', height: '100%', borderWidth: EDGE, borderRadius: 14, overflow: 'hidden', backgroundColor: S.dark },
+  place: { position: 'absolute', left: '50%', top: CARD_TOP + CARD_H / 2, width: CARD_W * DRAWN, height: CARD_H * DRAWN, marginLeft: (-CARD_W * DRAWN) / 2, marginTop: (-CARD_H * DRAWN) / 2 },
+  card: { ...sticker, width: '100%', height: '100%', borderWidth: EDGE, borderRadius: CARD_R, overflow: 'hidden', backgroundColor: S.dark },
   lit: { borderColor: S.gold, boxShadow: '0px 0px 18px 6px rgba(255,210,63,0.75)' },
   unseen: { position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0 },
   words: { paddingHorizontal: 18, gap: 8, marginTop: 4, marginBottom: 16 },
