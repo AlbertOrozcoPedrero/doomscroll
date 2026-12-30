@@ -499,17 +499,25 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   if (o.gives.kind === 'bonus') night = withCards(night, cardsOf(night)?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)));
   // (a random layer that turns out a filter: only on this one)
   night = giveAhead(ctx, night, OBJECT_MAP[objectId].gives);
-  let raw: Post = giveTo(o.gives, was);
+  const next = giveSeen(ctx, night, was, o.gives);
+  const post = next.posts[next.index];
+  const log = { source: `${o.emoji} ${objectLabel(o)}`, text: tr`gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
+  return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
+}
+
+/** Give it to a post you've seen already (on screen, or pushed down by one from your saves): its card gets it, and what the post gives is worked out again */
+function giveSeen(ctx: Ctx, night: NightState, was: Post, g: ObjectGives): NightState {
+  let raw: Post = giveTo(g, was);
   let deck = cardsOf(night);
   const old = deck?.find((c) => c.id === was.card);
   if (deck && old) {
-    const card = keepPic(old, giveCard(o.gives, old, ctx.b), was.pic && girlPic(was.pic));
+    const card = keepPic(old, giveCard(g, old, ctx.b), was.pic && girlPic(was.pic));
     deck = deck.map((c) => (c.id === old.id ? card : c));
     if (card.type !== old.type) {
       // a new category: it gets a picture of it (postArt.ts restickDeck), and it's dealt again as one of that category
       // (her account, her caption)
       deck = restickDeck(cardsOf(night)!, deck, night.art ?? planNightArt(night.seed));
-      raw = { ...feedPost(ctx, withCards(night, deck), was.index, was.slot), rarity: raw.rarity };
+      raw = { ...feedPost(ctx, withCards(night, deck), was.index, was.slot), rarity: raw.rarity, ...(was.fromSaves ? { fromSaves: true } : {}) };
     } else if (card.pic !== undefined && was.pic === undefined) raw = withPic(raw, card.pic);
   }
   // what it gives, from its own values (before tonight's effects), as if it had just been seen
@@ -519,7 +527,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   delete fresh.sparkled;
   const v = valuePost(ctx, { ...night, typeSeen: seenOf }, fresh);
   const luck = (v.seen.sparkled?.clout ?? 0) - (was.sparkled?.clout ?? 0);
-  const next = setPost(
+  return setPost(
     {
       ...withCards(night, deck),
       typeSeen: { ...seenOf, [v.seen.type]: (seenOf[v.seen.type] ?? 0) + 1 },
@@ -527,9 +535,6 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     },
     { ...v.seen, ...(was.saved ? { saved: true } : {}) },
   );
-  const post = next.posts[next.index];
-  const log = { source: `${o.emoji} ${objectLabel(o)}`, text: tr`gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
-  return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
 }
 
 /** A category, a filter or more dopamine goes on the next good posts too (balance objects.maxPosts in all, the one on screen included, as in a pack) */
@@ -541,12 +546,19 @@ function giveAhead(ctx: Ctx, night: NightState, g: ObjectGives): NightState {
     // (made now: the feed is the same whenever it's made)
     while (n.posts.length <= j) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
     const p = n.posts[j];
-    const card = p.seen || p.type === 'ads' ? undefined : cardsOf(n)?.find((c) => c.id === p.card);
+    // (one seen already, behind one from your saves: only while you can still like it)
+    const card = (p.seen && !undecided(p)) || p.type === 'ads' ? undefined : cardsOf(n)?.find((c) => c.id === p.card);
     // (one that has the filter already: the one after it)
     if (!card || postHas(g, card)) continue;
     left--;
+    const more = { ...card, bonus: (card.bonus ?? 0) + ctx.b.objects.bonus };
+    if (p.seen) {
+      if (g.kind === 'bonus') n = withCards(n, cardsOf(n)!.map((c) => (c.id === card.id ? more : c)));
+      n = giveSeen(ctx, n, p, g);
+      continue;
+    }
     const before = cardsOf(n)!;
-    const given = g.kind === 'bonus' ? { ...card, bonus: (card.bonus ?? 0) + ctx.b.objects.bonus } : keepPic(card, giveCard(g, card, ctx.b), g.kind === 'filter' && p.pic ? girlPic(p.pic) : undefined);
+    const given = g.kind === 'bonus' ? more : keepPic(card, giveCard(g, card, ctx.b), g.kind === 'filter' && p.pic ? girlPic(p.pic) : undefined);
     const deck = restickDeck(before, before.map((c) => (c.id === card.id ? given : c)), n.art ?? planNightArt(n.seed));
     n = withCards(n, deck);
     n = { ...n, posts: n.posts.map((x, i) => (i === j ? feedPost(ctx, n, x.index, x.slot) : x)) };

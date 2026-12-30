@@ -2,7 +2,7 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS } from '../deck';
-import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight } from '../engine';
+import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, putBack, startNight, toggleSave } from '../engine';
 import { ART_IDS } from '../artIds.generated';
 import { FRIEND_MAP, FRIENDS } from '../friends';
 import { buyObject, buyObjectWhy, objectCost, rollSuggestions, sellObjectAt } from '../friendShop';
@@ -142,6 +142,48 @@ describe('an object that changes several posts, at night', () => {
     if (o.gives.kind === 'filter') for (const p of ahead) expect(p.filter).toBe(o.gives.id);
     if (o.gives.kind === 'bonus') for (const p of ahead) expect(p.viewSteps!.some((x) => x.delta === BASE.objects.bonus)).toBe(true);
     if (o.gives.kind !== 'type') for (const p of ahead) if (n.posts[p.index]) expect(p.pic).toBe(n.posts[p.index].pic);
+  });
+
+  /** A saved post back on screen, with the good one you were looking at right behind it */
+  function broughtBack(id: string) {
+    const free = (_: Ctx, m: NightState) => cur(m).type !== 'ads' && !!cur(m).card && !applyObjectWhy(_, m, id);
+    const first = playTo(makeSave(), 2, free);
+    const { ctx } = first;
+    let n = nextPost(ctx, toggleSave(ctx, first.n));
+    while (!free(ctx, n)) n = nextPost(ctx, { ...n, sleepiness: 0 });
+    return { ctx, n: putBack(ctx, n, 0), behind: cur(n) };
+  }
+
+  it.each(['make.sparkle', 'glow.up', 'make.fitness'])('%s on a post back from your saves: the one you were looking at, now right behind it, gets it too', (id) => {
+    const o = OBJECT_MAP[id];
+    const { ctx, n, behind } = broughtBack(id);
+    expect(n.posts[n.index + 1].id).toBe(behind.id);
+    const used = applyObject(ctx, n, id);
+    expect(changed(n, used)).toHaveLength(BASE.objects.maxPosts[o.gives.kind as 'type' | 'filter' | 'bonus']);
+    const [on, next] = [used.posts[used.index], used.posts[used.index + 1]];
+    for (const p of [on, next]) {
+      const card = used.deck!.find((c) => c.id === p.card)!;
+      if (o.gives.kind === 'type') expect([p.type, card.type, p.pic]).toEqual(['fitness', 'fitness', card.pic]);
+      if (o.gives.kind === 'filter') expect([p.filter, card.filter]).toEqual(['sparkle', 'sparkle']);
+      if (o.gives.kind === 'bonus') expect([card.bonus, p.viewSteps!.some((x) => x.delta === BASE.objects.bonus)]).toEqual([BASE.objects.bonus, true]);
+      expect(p.seen).toBe(true);
+    }
+    // still the one from your saves, and nothing counts twice
+    expect([on.fromSaves, next.fromSaves]).toEqual([true, undefined]);
+    expect(used.seenCount).toBe(n.seenCount);
+    const total = (x: NightState) => Object.values(x.typeSeen).reduce((a, k) => a + (k ?? 0), 0);
+    expect(total(used)).toBe(total(n));
+    // scrolling on to it keeps it
+    const later = nextPost(ctx, likeCurrent(used, ctx));
+    expect(cur(later)).toEqual(next);
+  });
+
+  it('a liked post pushed behind the one from your saves is left alone: the next good one gets it', () => {
+    const { ctx, n: back, behind } = broughtBack('make.sparkle');
+    const n = { ...back, posts: back.posts.map((p) => (p.id === behind.id ? { ...p, liked: true } : p)) };
+    const used = applyObject(ctx, n, 'make.sparkle');
+    expect(used.posts[used.index + 1].filter).toBeUndefined();
+    expect(changed(n, used)).toHaveLength(2);
   });
 
   it('a hashtag, a rarity: only the post on screen', () => {
