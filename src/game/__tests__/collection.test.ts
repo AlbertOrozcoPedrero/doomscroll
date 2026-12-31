@@ -5,8 +5,7 @@ import { BOSSES } from '../bosses';
 import { collectionEntries, CollectionTab, GROUPS, hasRarity, viewCollection } from '../collection';
 import { PLAYABLE } from '../characters';
 import { BAD_KINDS, BAD_POSTS, FILTER_IDS, SEAL_IDS } from '../deck';
-import { newSave, UPGRADES } from '../economy';
-import { ctxFromSave, skipsLeft, startNight } from '../engine';
+import { UPGRADES } from '../economy';
 import { HAND_IDS, HAND_NAMES } from '../hands';
 import { OBJECT_PACK_KINDS } from '../objectPack';
 
@@ -48,16 +47,6 @@ describe('collection', () => {
 
   it('a tab with one group has no title', () => {
     expect(viewCollection(all, { ...base, tab: 'hands' }).map((s) => s.title)).toEqual([null]);
-  });
-
-  it('Late Coffee says how many skips you get, as many as the night gives', () => {
-    const coffee = UPGRADES.find((u) => u.id === 'coffee')!;
-    for (const level of [0, 1, 4]) {
-      const save = newSave(1);
-      const run = { ...save, upgrades: { ...save.upgrades, coffee: level } };
-      const ctx = ctxFromSave(run);
-      expect(coffee.describe(level, ctx.b)).toBe(`${skipsLeft(ctx, startNight(run))} skips per target`);
-    }
   });
 
   it('one A–Z list', () => {

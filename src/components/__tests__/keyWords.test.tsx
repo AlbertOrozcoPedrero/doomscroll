@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { RARITY, DOPAMINE_WORD, HIT_WORD, RUSH_WORD } from '../../theme';
+import { BUTTON_WORD, RARITY, DOPAMINE_WORD, HIT_WORD, RUSH_WORD } from '../../theme';
 import { RichText } from '../Chips';
 import { CLOUT_COLOR } from '../Icons';
 import { runsOf, wordsOf } from '../keyWords';
@@ -22,4 +22,12 @@ it('a text starts with a capital, and shows its key words in colour', async () =
   await render(<RichText text="wastes a Rush, really" />);
   expect(screen.getByText('Wastes')).toBeTruthy();
   expect(StyleSheet.flatten(screen.getByText('Rush').props.style).color).toBe(RUSH_WORD);
+});
+
+it("a post's buttons are named with their icon, in their own colour, whatever the word's form", async () => {
+  await render(<RichText text="When you [skip:Skip] a post you've [like:Liked], 2 [save:Saves]" />);
+  for (const [k, w] of [['skip', 'Skip'], ['like', 'Liked'], ['save', 'Saves']]) {
+    expect(screen.getByTestId(`button-name-${k}`)).toHaveTextContent(new RegExp(`^${w},?$`));
+    expect(StyleSheet.flatten(screen.getByText(new RegExp(`^${w},?$`)).props.style).color).toBe(BUTTON_WORD);
+  }
 });

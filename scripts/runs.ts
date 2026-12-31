@@ -59,6 +59,10 @@ async function main() {
   console.log(`${all.length} runs: ${all.length - real.length} in Test mode, ${real.length - same.length} of another version, ${played.length - good.length} that don't play the same`);
   console.log(`\n${good.length} played again: ${won.length} won, ${lost.length} lost, ${left.length} left for another, ${good.length - won.length - lost.length - left.length} not finished`);
   if (won.length + lost.length) console.log(`Wins: ${Math.round((100 * won.length) / (won.length + lost.length))}% of the finished ones`);
+  for (const d of [...new Set(good.map((p) => p.run.difficulty ?? 1))].sort()) {
+    const on = (ps: typeof good) => ps.filter((p) => (p.run.difficulty ?? 1) === d).length;
+    console.log(`Difficulty ${d}: ${on(won)} won, ${on(lost)} lost`);
+  }
   list('Lost on target', lost.map((p) => String(p.r.results.length)));
   list('Left on target', left.map((p) => String(p.r.save.day)));
   list('Friends at the end', good.flatMap((p) => p.r.save.friends), 30);

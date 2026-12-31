@@ -260,6 +260,8 @@ export interface MetaStats {
   lifetimeDopamine: number;
   /** Runs won as each character, by id (a girl and her boy each have their own): their star on New run */
   wins: Record<string, number>;
+  /** The highest difficulty beaten as each character, by id (difficulty.ts beatenAs: also counts stars from before them) */
+  beaten: Record<string, number>;
 }
 
 /** A post forced by a deck card: anything left out is rolled as usual */
@@ -293,6 +295,10 @@ export interface SaveData {
   day: number;
   /** Test mode (Settings): the shop is free */
   test?: boolean;
+  /** The difficulty of this run (difficulty.ts); missing: the first */
+  difficulty?: number;
+  /** This run is won, for the first time as this character on this difficulty */
+  firstWin?: true;
   /** Who you play as (characters.ts ids); missing on old saves = Freya */
   character?: string;
   /** Whose posts your feed shows (Settings); missing = the girls' */

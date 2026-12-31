@@ -1,11 +1,11 @@
 /**
- * What follows you to another phone: your stars (`meta.wins`) and settings (whose posts, language). Not the run.
+ * What follows you to another phone: your stars (`meta.wins`), the difficulties you've beaten (`meta.beaten`) and settings (whose posts, language). Not the run.
  *
  *   iPhone   iCloud, with the player's own account: we never see it.
  *   Android  nothing to do here: Google's own backup brings the whole save back (allowBackup, on by default).
  *            Play Games' saves need an id from Play Console; its place is `openCloud`.
  *
- * Two phones never lose a star: of each character, the most wins either has. Settings: the last ones changed.
+ * Two phones never lose a star: of each character, the most wins and the highest difficulty either has. Settings: the last ones changed.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
@@ -20,9 +20,10 @@ const CLOUD_KEY = 'doomscroll.v1';
 /** here: the settings as they were last time, and when they changed (0: never) */
 const KEY = 'doomscroll/cloud/v1';
 const MAX_WINS = 100_000;
+const MAX_DIFFICULTY = 100;
 
 interface Settings { feed?: Feed; lang?: Lang; at: number }
-export interface Kept { wins: Record<string, number>; settings: Settings }
+export interface Kept { wins: Record<string, number>; beaten: Record<string, number>; settings: Settings }
 
 export interface Cloud {
   read(): string | null;
@@ -44,13 +45,19 @@ function openCloud(): Cloud | null {
   };
 }
 
+/** By character: only real ones, and numbers that make sense */
+const counts = (x: unknown, max: number): Record<string, number> =>
+  Object.fromEntries(Object.entries((x ?? {}) as Record<string, unknown>).filter((w): w is [string, number] => isPlayable(w[0]) && Number.isInteger(w[1]) && (w[1] as number) > 0 && (w[1] as number) <= max));
+
 /** What's in the cloud, only what makes sense (null: nothing, or it can't be read) */
 export function readKept(text: string | null): Kept | null {
   try {
-    const { wins, settings } = JSON.parse(text ?? 'null') as { wins?: Record<string, unknown>; settings?: Partial<Record<keyof Settings, unknown>> };
+    const { wins, beaten, settings } = JSON.parse(text ?? 'null') as { wins?: unknown; beaten?: unknown; settings?: Partial<Record<keyof Settings, unknown>> };
     const at = Number(settings?.at);
     return {
-      wins: Object.fromEntries(Object.entries(wins ?? {}).filter((w): w is [string, number] => isPlayable(w[0]) && Number.isInteger(w[1]) && (w[1] as number) > 0 && (w[1] as number) <= MAX_WINS)),
+      wins: counts(wins, MAX_WINS),
+      // (more than this version has: another phone's is newer, and it stays)
+      beaten: counts(beaten, MAX_DIFFICULTY),
       settings: {
         ...(isFeed(settings?.feed) ? { feed: settings.feed } : {}),
         ...(LANGS.includes(settings?.lang as Lang) ? { lang: settings!.lang as Lang } : {}),
@@ -63,13 +70,14 @@ export function readKept(text: string | null): Kept | null {
   }
 }
 
-export function merge(a: Kept, b: Kept): Kept {
-  const who = [...new Set([...Object.keys(a.wins), ...Object.keys(b.wins)])].sort();
-  return {
-    wins: Object.fromEntries(who.map((id) => [id, Math.max(a.wins[id] ?? 0, b.wins[id] ?? 0)])),
-    settings: b.settings.at > a.settings.at ? b.settings : a.settings,
-  };
-}
+/** Of each character, the most of the two */
+const most = (a: Record<string, number>, b: Record<string, number>) =>
+  Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].sort().map((id) => [id, Math.max(a[id] ?? 0, b[id] ?? 0)]));
+export const merge = (a: Kept, b: Kept): Kept => ({
+  wins: most(a.wins, b.wins),
+  beaten: most(a.beaten, b.beaten),
+  settings: b.settings.at > a.settings.at ? b.settings : a.settings,
+});
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const sorted = (k: Kept) => merge(k, k);
 
@@ -95,7 +103,7 @@ async function sync(cloud: Cloud): Promise<void> {
   const { save, kept } = useRunStore.getState();
   // (the guided run's save isn't yours: when it ends)
   if (!save || kept) return;
-  const here: Kept = { wins: save.meta.wins, settings: await settingsHere(save.feed) };
+  const here: Kept = { wins: save.meta.wins, beaten: save.meta.beaten, settings: await settingsHere(save.feed) };
   const there = readKept(cloud.read());
   const all = there ? merge(here, there) : sorted(here);
   if (!same(all.settings, here.settings)) {
@@ -106,9 +114,10 @@ async function sync(cloud: Cloud): Promise<void> {
   const { feed } = all.settings;
   useRunStore.getState().apply((s) => {
     // (as it is now: a run may have just been won)
-    const { wins } = merge({ wins: s.meta.wins, settings: { at: 0 } }, { wins: all.wins, settings: { at: 0 } });
+    const [wins, beaten] = [most(s.meta.wins, all.wins), most(s.meta.beaten, all.beaten)];
+    const news = !same(wins, most(s.meta.wins, {})) || !same(beaten, most(s.meta.beaten, {}));
     const taken = !same(all.settings, here.settings) && s.feed !== feed;
-    return same(wins, sorted({ wins: s.meta.wins, settings: { at: 0 } }).wins) && !taken ? s : { ...s, ...(taken ? { feed } : {}), meta: { ...s.meta, wins } };
+    return !news && !taken ? s : { ...s, ...(taken ? { feed } : {}), meta: { ...s.meta, wins, beaten } };
   });
   const empty = !Object.keys(all.wins).length && !all.settings.at;
   if (!empty && !same(all, there && sorted(there))) cloud.write(JSON.stringify(all));
@@ -120,7 +129,7 @@ export function watchCloud(cloud = openCloud()): () => void {
   // (listening first: that's what makes the iPhone bring the newest)
   const off = cloud.onChange(() => void syncCloud(cloud));
   const stop = useRunStore.subscribe((now, was) => {
-    if (now.save && (now.save.meta.wins !== was.save?.meta.wins || now.save.feed !== was.save?.feed)) void syncCloud(cloud);
+    if (now.save && (now.save.meta.wins !== was.save?.meta.wins || now.save.meta.beaten !== was.save?.meta.beaten || now.save.feed !== was.save?.feed)) void syncCloud(cloud);
   });
   void syncCloud(cloud);
   return () => {

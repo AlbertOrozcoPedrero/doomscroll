@@ -10,7 +10,7 @@
 import { runBalance } from './runBalance';
 import { addFriend, addFriendWhy, drawFriends, FRIEND_MAP, friendPool, friendPrice, rollBuzz, sellFriend } from './friends';
 import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellObject, objectOdds } from './objects';
-import { roundPrice } from './balance';
+import { roundPrice, shopPrice } from './balance';
 import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
 import { Buzz, FriendOffer, ObjectOffer, SaveData, ShopState } from './types';
@@ -67,7 +67,7 @@ export function withFriendStage(save: SaveData, shop: ShopState): ShopState {
 export function friendCost(save: SaveData, friendId: string, buzz?: Buzz): number {
   const b = runBalance(save);
   const f = FRIEND_MAP[friendId];
-  return !f || b.shop.free ? 0 : friendPrice({ ...f, buzz }, b);
+  return f ? shopPrice(friendPrice({ ...f, buzz }, b), b) : 0;
 }
 
 /** Why this offer can't be added right now (null = it can) */
@@ -94,9 +94,8 @@ export const sellFriendAt = (save: SaveData, index: number): SaveData => sellFri
 /** The next "New set" price: base, +step for each set already bought this morning (0 on Test) */
 export function newSetCost(save: SaveData): number {
   const b = runBalance(save);
-  if (b.shop.free) return 0;
   const paid = (save.shop?.friendSets ?? 0) - (b.friends.freeSets ?? 0);
-  return paid < 0 ? 0 : roundPrice(b.friends.newSetBase + b.friends.newSetStep * paid, b);
+  return paid < 0 ? 0 : shopPrice(roundPrice(b.friends.newSetBase + b.friends.newSetStep * paid, b), b);
 }
 
 /** Refresh: pay, and the suggestions (friends you have now are left out) and the packs are rolled again, bought ones too. The voucher stays. */
@@ -115,7 +114,7 @@ export function newFriendSet(save: SaveData): SaveData {
 export function objectCost(save: SaveData, objectId: string): number {
   const b = runBalance(save);
   const o = OBJECT_MAP[objectId];
-  return !o || b.shop.free ? 0 : objectPrice(o, b);
+  return o ? shopPrice(objectPrice(o, b), b) : 0;
 }
 
 /** Why this object offer can't be bought right now (null = it can) */

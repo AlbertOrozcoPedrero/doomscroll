@@ -29,6 +29,7 @@ import { dealtThisPass } from '../game/deck';
 import { barSpot, FxEvent, PAID_MS, playFx, useFx, rectOf, useStagePlace } from '../state/fx';
 import { useFriendPulse } from '../state/friendPulse';
 import { MinigameHost } from '../components/minigames/MinigameHost';
+import { PostTimer } from '../components/PostTimer';
 import { PackModal } from '../components/PackModal';
 import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
@@ -275,7 +276,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
 
   /** the finger is moving the feed */
   const dragging = useRef(false);
-  const goNext = useCallback(() => {
+  const goNext = useCallback((timeUp = false) => {
     if (!canSwipe()) return;
     if (mustStay(A().night)) {
       // no scrolls left: it springs back
@@ -295,7 +296,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         foreseeTo(A().night.index - foreseeBack.current);
         return;
       }
-      if (!A().swipe()) {
+      if (!A().swipe(timeUp)) {
         // nothing to move to: slide back
         busy.current = false;
         foreseeTo(A().night.index - foreseeBack.current);
@@ -481,6 +482,18 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     return () => clearTimeout(t);
   }, [liked, night.index, night.ended, phase, overlay, handQ.length, goNext]);
 
+  const likeNow = useCallback((timeUp = false) => {
+    const { index } = A().night;
+    A().like(timeUp);
+    if (A().night.posts[index].liked) setLiked(index);
+  }, [A]);
+  /** The post's time ran out (difficulty.ts): on to the next one; no skips left, it's liked. A finger on it goes first */
+  const timeUp = () => {
+    if (dragging.current || !canSwipe()) return;
+    if (mustStay(A().night)) likeNow(true);
+    else goNext(true);
+  };
+
   const current = night.posts[night.index];
   // what's on tonight (boss, buffs…): either side of your hand
   const activeTile = useMemo(() => <ActiveTile night={night} width={W} places={ctx.b.hand.size} />, [night, W, ctx]);
@@ -488,16 +501,13 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const postActions = useMemo(
     () => ({
       like: () => {
-        if (!lets('like')) return;
-        const { index } = A().night;
-        A().like();
-        if (A().night.posts[index].liked) setLiked(index);
+        if (lets('like')) likeNow();
       },
       save: () => saveNow.current(),
       options: () => lets('other') && A().open('options'),
       feed: () => lets('feed') && A().open('feed'),
     }),
-    [A],
+    [A, likeNow],
   );
   // tries to like a post Rage bait locks: the lock shakes
   const [lockTries, setLockTries] = useState(0);
@@ -756,6 +766,11 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const still = here && phase === 'playing' && !handsPending && !flight;
   useEffect(() => guideSee({ day: save.day, night, overlay, still }), [save.day, night, overlay, still]);
 
+  // the clock: not while something covers the post or is being used on it, nor once it's liked and about to go
+  const using = useFx((s) => s.using);
+  const { postSeconds } = ctx.b.night;
+  const ticking = still && !overlay && !using && !night.ended && !!current && !current.liked && !current.playable;
+
   /** the one being put back is in the feed by now */
   const backIn = (p: Post) => current?.id === p.id;
   const hand = <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} last={lastHand} />;
@@ -821,6 +836,11 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           {/* over the posts, like your bar: these stay put while the posts scroll under them */}
           {current && (
             <View style={StyleSheet.absoluteFill} pointerEvents={flight ? 'none' : 'box-none'} testID="night-fixed">
+              {!!postSeconds && (
+                <Animated.View style={[styles.timer, { top: topOffset, marginTop: barPush }]} pointerEvents="none">
+                  <PostTimer seconds={postSeconds} running={ticking} turn={night} onUp={timeUp} />
+                </Animated.View>
+              )}
               {!current.playable && (
                 <Animated.View style={[styles.handRow, { top: topOffset + 10, marginTop: barPush }]} pointerEvents="box-none">
                   <View style={styles.hand} pointerEvents="none">{hand}</View>
@@ -975,6 +995,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
 }
 
 const styles = StyleSheet.create({
+  timer: { position: 'absolute', left: 0, right: 0 },
   handRow: { position: 'absolute', left: 0, right: 0 },
   hand: { alignItems: 'center' },
   // (over the hand's own line)

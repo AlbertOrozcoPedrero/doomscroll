@@ -27,7 +27,7 @@ interface Props {
   canContinue: boolean;
   onContinue: () => void;
   /** Start a new run as this character */
-  onNewRun: (character: string) => void;
+  onNewRun: (character: string, difficulty: number) => void;
   /** Straight on to starting a new run (from the guided run) */
   starting?: boolean;
   /** End the current run without starting a new night */
@@ -133,11 +133,12 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
       {picking && (
         <NewRunScreen
           character={characterOf(save).id}
-          wins={save.meta.wins}
+          meta={save.meta}
+          test={save.test}
           onBack={() => setPicking(false)}
-          onStart={(c) => {
+          onStart={(c, difficulty) => {
             setPicking(false);
-            onNewRun(c);
+            onNewRun(c, difficulty);
           }}
         />
       )}

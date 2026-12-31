@@ -7,6 +7,8 @@ import { Icon, IconName } from './Icons';
 import { BossPic } from './BossPic';
 import { BOSS_MAP, bossText } from '../game/bosses';
 import { bossFor, NIGHTS_PER_ROUND, roundOf, totalNights } from '../game/run';
+import { difficultyOf } from '../game/difficulty';
+import { DifficultyRules } from './DifficultyPicker';
 import { FILTER_IDS, LayerKind, layerText, SEAL_IDS } from '../game/deck';
 import { runBalance } from '../game/runBalance';
 import { NightState, SaveData } from '../game/types';
@@ -56,6 +58,12 @@ function Bosses({ save, night }: { save: SaveData; night?: NightState }) {
   const rounds = Array.from({ length: Math.min(total, beaten + 1) }, (_, i) => i + 1);
   return (
     <View style={{ gap: 10 }} testID="opt-bosses">
+      {difficultyOf(save) > 1 && (
+        <View style={styles.effects} testID="opt-difficulty">
+          <Text style={[styles.sub, { marginBottom: 0, color: S.gold }]}>{tr`Difficulty ${difficultyOf(save)}`}</Text>
+          <DifficultyRules n={difficultyOf(save)} size={15} />
+        </View>
+      )}
       <Text style={styles.count} testID="opt-bosses-beaten">{tr`${beaten} of ${total} bosses beaten`}</Text>
       {rounds.map((round) => {
         const id = bossFor(save, round * NIGHTS_PER_ROUND)!;

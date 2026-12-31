@@ -12,7 +12,7 @@ export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 /** A round: this many batches of posts (nights), a shop after each; the last one has a boss. */
 export const NIGHTS_PER_ROUND = 3;
 
-export const totalNights = (save: Pick<SaveData, 'test' | 'character'>) => runBalance(save).run.rounds * NIGHTS_PER_ROUND;
+export const totalNights = (save: Pick<SaveData, 'test' | 'character' | 'difficulty'>) => runBalance(save).run.rounds * NIGHTS_PER_ROUND;
 export const roundOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_ROUND) + 1;
 export const isBossNight = (day: number) => day % NIGHTS_PER_ROUND === 0;
 const isMajor = (round: number) => round % 2 === 0 || round >= BASE.run.rounds;

@@ -47,7 +47,7 @@ export function topLiked(save: Pick<SaveData, 'weekLiked' | 'deck'>): TypeId {
 
 export const BOSSES: BossDef[] = [
   // Major
-  { id: 'shadowban', tier: 'major', name: tr('Shadowban'), icon: '🔇', description: tr('The category you liked most since the last boss scores nothing'),
+  { id: 'shadowban', tier: 'major', name: tr('Shadowban'), icon: '🔇', description: tr('The category you [like:Liked] most since the last boss scores nothing'),
     effect: (_b, save) => rules({ banned: topLiked(save) }) },
   { id: 'nofilter', tier: 'major', name: tr('No Filter'), icon: '📸', description: tr('Rarities, filters and hashtags do nothing'),
     effect: () => rules({ noLayers: true }) },
@@ -57,16 +57,16 @@ export const BOSSES: BossDef[] = [
     effect: (b) => rules({ repeat: b.bosses.repost }) },
   { id: 'flopera', tier: 'major', name: tr('Flop Era'), icon: '🪫', description: tr("Your hits' levels don't count"),
     effect: () => ({ noLevels: true }) },
-  { id: 'earlynight', tier: 'major', name: tr('Bedtime'), icon: '🌙', description: tr`${X.fewerHands * BASE.hand.size} likes fewer`,
+  { id: 'earlynight', tier: 'major', name: tr('Bedtime'), icon: '🌙', description: tr`${X.fewerHands * BASE.hand.size} fewer [like:Likes]`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
   // Minor
-  { id: 'badsignal', tier: 'minor', name: tr('Bad Signal'), icon: '📵', description: tr("No saves, and you can't see the next posts"),
+  { id: 'badsignal', tier: 'minor', name: tr('Bad Signal'), icon: '📵', description: tr("No [save:Saves], and you can't see the next posts"),
     effect: () => ({ balance: (t) => ({ ...t, start: { ...t.start, saves: 0 }, foresee: { ...t.foresee, max: 0 } }) }) },
   { id: 'coldstart', tier: 'minor', name: tr('Cold Start'), icon: '💤', description: tr`Your first hit scores ${part(X.firstHand)}`,
     effect: (b) => rules({ firstHand: b.bosses.firstHand }) },
   { id: 'adbreak', tier: 'minor', name: tr('Ad Break'), icon: '📺', description: X.moreBad === 1 ? tr`${X.moreBad} more bad post in your feed` : tr`${X.moreBad} more bad posts in your feed`,
     effect: (b) => rules({ moreBad: b.bosses.moreBad }) },
-  { id: 'sorethumb', tier: 'minor', name: tr('Sore Thumb'), icon: '⏭', description: X.skips === 0.5 ? tr('Half the skips') : tr`Skips ×${X.skips}`,
+  { id: 'sorethumb', tier: 'minor', name: tr('Sore Thumb'), icon: '⏭', description: X.skips === 0.5 ? tr('Half the [skip:Skips]') : tr`[skip:Skips] ×${X.skips}`,
     effect: (b) => ({ balance: (t) => ({ ...t, sleep: { ...t.sleep, skips: Math.ceil(t.sleep.skips * b.bosses.skips) } }) }) },
   { id: 'loweffort', tier: 'minor', name: tr('Low Effort'), icon: '😑', description: tr`Hits below a Triple-Double score ${part(X.lowEffort)}`,
     effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },

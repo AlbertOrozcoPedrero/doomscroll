@@ -2,6 +2,7 @@
  * Hands at night: the hand strip (5 places, what the hand is worth), your saves, the skips left, and the scoring
  * moment (the anime cut-in) (queued; its 🧠 shows in the HUD once it lands; the last hand's plays before the summary).
  */
+import { plain } from '../../game/sim/snapshot';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
@@ -424,7 +425,7 @@ describe('bad posts on screen', () => {
       const n = store.getState().night;
       expect(n.posts[n.index].bad).toBe(bad);
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
-      expect(screen.getByTestId('bad-banner')).toHaveTextContent(BAD_POSTS[bad].text(BASE), { exact: false });
+      expect(screen.getByTestId('bad-banner')).toHaveTextContent(new RegExp(plain(BAD_POSTS[bad].text(BASE)).replace(/ /g, '\\s*'), 'i'));
     }
   });
 });

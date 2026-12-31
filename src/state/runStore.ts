@@ -55,13 +55,14 @@ export interface RunState {
   // navigation
   canContinue(): boolean;
   resume(): void;
-  toMenu(): void;
+  /** `newRun`: straight on to picking who you play as */
+  toMenu(newRun?: boolean): void;
   toHome(): void;
   toRound(): void;
   /** The next batch of posts (`intro` false: straight on from the round's screen) */
   playNight(intro?: boolean): void;
-  /** Start a new run (as the last character when not given). One that needs Premium, without it: back to the menu */
-  newRun(character?: string): void;
+  /** Start a new run (as the last character, on the last difficulty, when not given). One that needs Premium, without it: back to the menu */
+  newRun(character?: string, difficulty?: number): void;
   abandon(): void;
   /** The guided run (state/guide.ts), and back to your own save */
   startGuided(): void;
@@ -132,15 +133,15 @@ export const useRunStore = create<RunState>()((set, get) => {
       if (!s.firstNightDone || s.day === 1) set({ screen: { name: 'night', key: Date.now() } });
       else set({ screen: { name: 'home' } });
     },
-    toMenu: () => set({ screen: { name: 'menu' } }),
+    toMenu: (newRun) => set({ screen: { name: 'menu', ...(newRun ? { newRun } : {}) } }),
     toHome: () => set({ screen: { name: 'home' } }),
     toRound: () => set({ screen: { name: 'round' } }),
     playNight: (intro = true) => set({ screen: { name: 'night', key: Date.now(), intro } }),
-    newRun: (character) => {
+    newRun: (character, difficulty) => {
       const s = get().save;
       if (!s) return;
       if (!canPlayAs(character ?? characterOf(s).id, usePremium.getState().owned)) return set({ screen: { name: 'menu' } });
-      const save = ensureShop(newRun(character ? { ...s, character } : s));
+      const save = ensureShop(newRun({ ...s, ...(character ? { character } : {}), ...(difficulty ? { difficulty } : {}) }));
       set({ save, tonight: null, record: newRecord(save), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => {

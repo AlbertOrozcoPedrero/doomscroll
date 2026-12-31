@@ -26,6 +26,7 @@
  *
  * What's drawn is seeded by the run, the day and the offer: closing the app doesn't change it.
  */
+import { shopPrice } from './balance';
 import type { Balance } from './balance';
 import { randomPost } from './deck';
 import { runBalance } from './runBalance';
@@ -68,7 +69,7 @@ export const mostPosts = (b: Balance) => Math.max(...Object.values(b.objects.max
 /** What a pack costs (0 in Test mode) */
 export function objectPackCost(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind = 'objects'): number {
   const b = runBalance(save);
-  return b.shop.free ? 0 : packSize(size, b).price + (b.objects.packs.more[kind] ?? 0);
+  return shopPrice(packSize(size, b).price + (b.objects.packs.more[kind] ?? 0), b);
 }
 
 // ——— the shop row ———

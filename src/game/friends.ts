@@ -284,19 +284,19 @@ function givesWhat(f: FriendDef): string {
 function postText(t: Extract<FriendTarget, { kind: 'post' }>, give: string): string {
   switch (t.id) {
     case 'saved':
-      return tr`When a post you brought back from your saves scores, ${give}`;
+      return tr`When a post you brought back from your [save:Saves] scores, ${give}`;
     case 'any':
       return tr`When a [post:rare], [post:trending] or [post:viral] post scores, ${give}`;
     case 'fifth':
       return tr`When the 5th post of a hit scores, ${give}`;
     case 'likes':
-      return tr`When a post scores, ${give} for each time you've liked it this run`;
+      return tr`When a post scores, ${give} for each time you've [like:Liked] it this run`;
     case 'firstlike':
-      return tr`When a post scores and it's the 1st time you like it this run, ${give}`;
+      return tr`When a post scores and it's the 1st time you [like:Like] it this run, ${give}`;
     case 'liked5':
-      return tr`When a post you've liked ${LIKED} or more times this run scores, ${give}`;
+      return tr`When a post you've [like:Liked] ${LIKED} or more times this run scores, ${give}`;
     case 'skipped3':
-      return tr`When a post you've skipped ${SKIPPED} or more times this run scores, ${give} and its skips go back to 0`;
+      return tr`When a post you've [skip:Skipped] ${SKIPPED} or more times this run scores, ${give} and its [skip:Skips] go back to 0`;
   }
 }
 /** Works on some hits (the kinds as handHas counts them: a Triple friend works on a Triple-Double, Quad and Penta too) */
@@ -323,7 +323,7 @@ function hitText(has: HandHas, give: string): string {
     case 'rainbow':
       return tr`When you make a hit with 3 or more categories, ${give}`;
     case 'noskips':
-      return tr`When you make a hit with no skips left, ${give}`;
+      return tr`When you make a hit with no [skip:Skips] left, ${give}`;
     case 'layered':
       return tr`On every hit, ${give} if ${LAYERED} or more posts in your feed have a rarity, filter or hashtag`;
   }
@@ -332,7 +332,7 @@ function hitText(has: HandHas, give: string): string {
 function countText(of: Exclude<NightCount, 'grown'>, give: string): string {
   switch (of) {
     case 'skips':
-      return tr`On every hit, ${give} for each skip you have left`;
+      return tr`On every hit, ${give} for each [skip:Skip] you have left`;
     case 'bad':
       return tr`On every hit, ${give} for each bad post you've seen on this target`;
     case 'thin':
@@ -374,11 +374,11 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'noboss':
       return tr("While you follow me, bosses can't do anything to you");
     case 'saves':
-      return tr`I give you ${f.add} more saves on every target`;
+      return tr`I give you ${f.add} more [save:Saves] on every target`;
     case 'skips':
-      return tr`I give you ${f.add} more skips on every target`;
+      return tr`I give you ${f.add} more [skip:Skips] on every target`;
     case 'hands':
-      return tr`I give you ${f.add! * BASE.hand.size} more likes on every target, but you have no saves`;
+      return tr`I give you ${f.add! * BASE.hand.size} more [like:Likes] on every target, but you have no [save:Saves]`;
     case 'pay':
       return tr`When you beat a target, I give you +${f.add} 👑 clout`;
     case 'badpay':
@@ -388,13 +388,13 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'copy':
       return tr('I do the same as the friend to my right');
     case 'clean':
-      return tr('On each target, I take the 1st good post you skip out of your feed for the rest of the run');
+      return tr('On each target, I take the 1st good post you [skip:Skip] out of your feed for the rest of the run');
     case 'thirdlike':
-      return tr`When you like a post for the 3rd time this run, I give you +${f.add} 👑 clout`;
+      return tr`When you [like:Like] a post for the 3rd time this run, I give you +${f.add} 👑 clout`;
     case 'skipup':
-      return tr`When you skip a good post, I make it give +${f.add} Dopamine more for the rest of the run`;
+      return tr`When you [skip:Skip] a good post, I make it give +${f.add} Dopamine more for the rest of the run`;
     case 'makeover':
-      return tr('When you skip a post for the 3rd time this run, I give it a random rarity, filter or hashtag');
+      return tr('When you [skip:Skip] a post for the 3rd time this run, I give it a random rarity, filter or hashtag');
     case 'encore':
       return tr('When you beat a target, I give you a copy of the last object you used, if you have room');
     case 'clone':

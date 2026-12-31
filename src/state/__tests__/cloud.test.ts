@@ -9,10 +9,10 @@ let tell = () => {};
 const cloud: Cloud = { read: () => kept, write: jest.fn((t: string) => void (kept = t)), onChange: (f) => ((tell = f), () => {}) };
 const inCloud = () => JSON.parse(kept!);
 /** a phone with these stars and settings (and nothing else on it) */
-async function phone(wins: Record<string, number> = {}, feed?: 'girls' | 'boys' | 'both') {
+async function phone(wins: Record<string, number> = {}, feed?: 'girls' | 'boys' | 'both', beaten: Record<string, number> = {}) {
   await AsyncStorage.clear();
   const s = makeSave();
-  useRunStore.setState({ save: { ...s, ...(feed ? { feed } : {}), meta: { ...s.meta, wins } } });
+  useRunStore.setState({ save: { ...s, ...(feed ? { feed } : {}), meta: { ...s.meta, wins, beaten } } });
 }
 const here = () => useRunStore.getState().save!;
 beforeEach(() => {
@@ -84,6 +84,25 @@ it('a star won now, or on another phone, goes across by itself; the run in progr
 it('nonsense in the cloud is left out', () => {
   expect(readKept('{{')).toBeNull();
   expect(readKept(null)).toBeNull();
-  expect(readKept(JSON.stringify({ wins: { freya: 1, nobody: 3, hana: -1, mei: 'x', haru: 1e9 }, settings: { feed: 'cats', lang: 'xx', at: Date.now() * 2 } }))).toEqual({ wins: { freya: 1 }, settings: { at: expect.any(Number) } });
+  expect(readKept(JSON.stringify({ wins: { freya: 1, nobody: 3, hana: -1, mei: 'x', haru: 1e9 }, settings: { feed: 'cats', lang: 'xx', at: Date.now() * 2 } }))).toEqual({ wins: { freya: 1 }, beaten: {}, settings: { at: expect.any(Number) } });
   expect(readKept(JSON.stringify({ settings: { at: Date.now() * 2 } }))!.settings.at).toBeLessThanOrEqual(Date.now());
+});
+
+it('difficulties: of each character the highest beaten on either phone; one the cloud had from before them keeps its stars', async () => {
+  kept = JSON.stringify({ wins: { freya: 1 }, settings: { at: 0 } });
+  await phone({ freya: 2, hana: 1 }, undefined, { freya: 2, hana: 1 });
+  await syncCloud(cloud);
+  expect(inCloud()).toMatchObject({ wins: { freya: 2, hana: 1 }, beaten: { freya: 2, hana: 1 } });
+  await phone({ hana: 1 }, undefined, { hana: 3 });
+  await syncCloud(cloud);
+  expect(here().meta.beaten).toEqual({ freya: 2, hana: 3 });
+  expect(inCloud().beaten).toEqual({ freya: 2, hana: 3 });
+  // (a win on a harder one, on this phone, goes up by itself)
+  const stop = watchCloud(cloud);
+  useRunStore.getState().apply((s) => ({ ...s, meta: { ...s.meta, beaten: { ...s.meta.beaten, freya: 3 } } }));
+  await syncCloud(cloud);
+  expect(inCloud().beaten).toEqual({ freya: 3, hana: 3 });
+  stop();
+  // (one this version doesn't have stays, for the phone that has it; nonsense doesn't)
+  expect(readKept(JSON.stringify({ beaten: { freya: 7, hana: 0, mei: 1.5, nobody: 2, haru: 1e6 } }))!.beaten).toEqual({ freya: 7 });
 });

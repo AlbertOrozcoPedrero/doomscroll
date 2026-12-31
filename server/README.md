@@ -24,6 +24,7 @@ A small Cloudflare Worker (free plan). It counts the gallery's likes and dislike
 - A run is its seed and everything the player did, in order (`src/game/record.ts`): enough to play it again exactly (`src/state/replay.ts`). It has no name and no phone id.
 - The game sends it after each target, at its end, and when it's left for another. A full one is a few KB. The web version and development send nothing, unless `EXPO_PUBLIC_SERVER_URL` says where to.
 - **It only plays the same with the numbers it was played with** (`v`: the version and a mark of its numbers). To replay runs of an older build, check out its commit.
+- It says its difficulty (`difficulty`; none: the first one), and what the clock of the harder ones did instead of the player is written apart (`ts`, `tl`).
 - **Something new the player can do in a run** needs its word in `src/game/record.ts` and `src/state/replay.ts`, or the runs stop playing the same: `src/state/__tests__/runs.test.ts`.
 - **To stop collecting them:** `COLLECT_RUNS = false` in `src/index.ts`, and publish: the phones stop by themselves.
 - Limits a day: 600 from one phone, 3,000 from one address, 12,000 in all (each is about 5 of the free plan's 100,000 rows, and the votes need theirs).

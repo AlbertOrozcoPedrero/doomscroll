@@ -1,10 +1,11 @@
+import { ReactNode } from 'react';
 import { FONT } from './AnimeText';
 import { StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { BAD_POSTS, BadKind, FILTERS } from '../game/deck';
 import { FilterId, PostKind, TagId, TypeId } from '../game/types';
-import { EditionName, FilterName, TypeName } from './Views';
+import { ButtonName, EditionName, FilterName, isButton, TypeName } from './Views';
 import { RARITY, RarityName } from '../theme';
 import { capital, tr } from '../i18n';
 import { keyedWord, wordsOf } from './keyWords';
@@ -129,15 +130,20 @@ export function GainChip({ value, small = true }: { value: string; small?: boole
 
 /**
  * Renders effect text with its references drawn: a category, rarity or filter as its icon and name in its colour, the rest boxed:
+ * [like:Likes] [skip:Skipped] [save:Saves] (a post's buttons, with the word as it goes in the sentence)
  * [type:pets] [post:viral] [filter:bw] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
  * It starts with a capital, and its key words are in their colours (keyWords.tsx).
+ * `buttonColor`: the buttons' names on a background their own colour can't be read on. `lineHeight`: for a paragraph, its lines as in a Text.
+ * `lead`: what goes before it on the same line.
  */
-export function RichText({ text, color = '#fff', size = 13, center }: { text: string; color?: string; size?: number; center?: boolean }) {
-  const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
+export function RichText({ text, color = '#fff', size = 13, center, buttonColor, lineHeight, lead, testID }: { text: string; color?: string; size?: number; center?: boolean; buttonColor?: string; lineHeight?: number; lead?: ReactNode; testID?: string }) {
+  // (a button's name keeps the comma after it: on its own it could start the next line)
+  const parts = text.split(/(\[(?:like|skip|save):[^\]]+\][:,.)!]*|\[[^\]]+\])/g).filter(Boolean);
   return (
-    <View style={[styles.inline, center && { justifyContent: 'center' }]}>
+    <View style={[styles.inline, center && { justifyContent: 'center' }, !!lineHeight && { rowGap: 0 }]} testID={testID}>
+      {lead}
       {parts.map((part, i) => {
-        const m = part.match(/^\[(.+)\]$/);
+        const m = part.match(/^\[(.+)\]([:,.)!]*)$/);
         if (!m) {
           return wordsOf(i === 0 ? capital(part) : part).map((word, j) => {
               const w = word.length === 1 ? word[0].text : '';
@@ -146,7 +152,7 @@ export function RichText({ text, color = '#fff', size = 13, center }: { text: st
               ) : w === '👑' ? (
                 <Clout key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : (
-                <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontFamily: FONT.heavy }, j === 0 && /^[:,.)]/.test(part) && { marginLeft: -4 }]}>
+                <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontFamily: FONT.heavy }, !!lineHeight && { lineHeight }, j === 0 && /^[:,.)!]/.test(part) && { marginLeft: -4 }]}>
                   {keyedWord(word)}
                 </IconText>
               );
@@ -154,6 +160,7 @@ export function RichText({ text, color = '#fff', size = 13, center }: { text: st
         }
         const [k, v] = m[1].split(':');
         if (k === 'all') return <AllChip key={i} small />;
+        if (v && isButton(k)) return <ButtonName key={i} button={k} word={v} after={m[2]} size={size} color={buttonColor} textColor={color} />;
         if (k === 'type') return <TypeName key={i} type={v as TypeId} size={size} />;
         if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
@@ -263,9 +270,9 @@ export function ChoiceDetail({
   change?: { from: string; to: string } | null;
 }) {
   if (change) {
-    const toColor = kind === 'phone' ? '#fff' : '#3ddc84';
+    const toColor = '#3ddc84';
     const lead = '';
-    const tail = kind === 'category' ? (keyId.endsWith(':like') ? tr(' 🧠 per like') : tr(' 🧠 per view')) : '';
+    const tail = kind === 'category' ? (keyId.endsWith(':like') ? tr(' 🧠 per Like') : tr(' 🧠 per view')) : '';
     // category upgrades: "+2 → +4 🧠 per view" (the title already says Seen / Like and the category)
     if (kind === 'category')
       return (
@@ -273,15 +280,6 @@ export function ChoiceDetail({
           <Text style={styles.from}>{change.from}</Text>
           <Text style={styles.arrow}> → </Text>
           <IconText style={[styles.to, { color: toColor }]}>{`${change.to}${tail}`}</IconText>
-        </View>
-      );
-    // account upgrades carry action icons ([icon:heart] …), so they go through RichText
-    if (kind === 'phone')
-      return (
-        <View style={styles.inline}>
-          <RichText text={change.from} color="rgba(255,255,255,0.6)" />
-          <Text style={styles.arrow}> → </Text>
-          <RichText text={change.to} color={toColor} />
         </View>
       );
     return (

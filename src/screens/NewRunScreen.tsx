@@ -1,11 +1,14 @@
 /**
  * New run: who you play as. The one picked, big on their category's colour, over the roster: all 16 pairs at once, by
  * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
- * ability (abilities.ts), said under the roster. A star on whoever you've won a run as, whoever needs Premium is in black and
- * white behind a lock, in the roster and big: you can look at them, and Start is how to get it.
+ * ability (abilities.ts), said by them under their name, over the picture, and each character their own difficulties (difficulty.ts), the highest open
+ * one picked. On the roster, the highest difficulty open for each; whoever needs Premium is in black and
+ * white behind a lock, in the roster and big: you can look at them, and Start is how to get it. A swipe over the roster goes
+ * from one to the next, sideways and up or down.
  */
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INK, OutlinedText } from '../components/AnimeText';
@@ -17,22 +20,40 @@ import { BackButton, S, Segment, sticker, StickerButton } from '../components/St
 import { useHardwareBack } from '../components/useHardwareBack';
 import { abilityOf } from '../game/abilities';
 import { PremiumButton } from '../components/PremiumButton';
+import { DifficultyPicker } from '../components/DifficultyPicker';
+import { beatenAs, openFor } from '../game/difficulty';
+import type { MetaStats } from '../game/types';
 import { canPlayAs, CHARACTER_MAP, PLAYABLE } from '../game/characters';
 import { usePremium } from '../state/premium';
 import { FONT } from '../components/AnimeText';
+import { sound } from '../sound';
 import { tr } from '../i18n';
 
 const COLS = 8;
 const GAP = 6;
+/** a finger that moves less than this is a tap */
+const SLOP = 8;
+/** Who a swipe over the roster gets to: from the one it started on, a place for each tile's width or height it moves, never off the edge */
+export function swipeTo(from: number, dx: number, dy: number, w: number, h: number, count: number): number {
+  const at = (v: number, max: number) => Math.max(0, Math.min(max, v));
+  const row = at(Math.floor(from / COLS) + Math.round(dy / h), Math.ceil(count / COLS) - 1);
+  return row * COLS + at((from % COLS) + Math.round(dx / w), COLS - 1);
+}
 /** on the same one for this long: how their run starts is loaded (not everyone's as you tap through them) */
 const SETTLE_MS = 300;
 
-export function NewRunScreen({ character, wins, onStart, onBack }: { character: string; wins: Record<string, number>; onStart: (character: string) => void; onBack: () => void }) {
+export function NewRunScreen({ character, meta, test, onStart, onBack }: { character: string; meta: Pick<MetaStats, 'wins' | 'beaten'>; test?: boolean; onStart: (character: string, difficulty: number) => void; onBack: () => void }) {
   useHardwareBack(onBack);
   const insets = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
+  // (a short phone: what's under the picture closer together, or there'd be no picture)
+  const short = H < 740;
   const [id, setId] = useState(character);
   const c = CHARACTER_MAP[id];
+  // (yours to pick, until you look at someone else)
+  const [picked, setPicked] = useState<{ id: string; n: number } | null>(null);
+  const open = openFor(meta, id, test);
+  const difficulty = picked?.id === id ? picked.n : open;
   const premium = usePremium((s) => s.owned);
   useEffect(() => void preloadPortraits(), []);
   useEffect(() => {
@@ -40,6 +61,29 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
     return () => clearTimeout(t);
   }, [id]);
   const cell = Math.floor((Math.min(W, 520) - 32 - GAP * (COLS - 1)) / COLS);
+  const roster = PLAYABLE.filter((x) => x.who === c.who);
+  const now = useRef({ id, roster, cell });
+  now.current = { id, roster, cell };
+  const from = useRef(0);
+  const [pan] = useState(() => {
+    const moves = (_e: unknown, g: { dx: number; dy: number }) => Math.abs(g.dx) > SLOP || Math.abs(g.dy) > SLOP;
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: moves,
+      onMoveShouldSetPanResponderCapture: moves,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        from.current = now.current.roster.findIndex((x) => x.id === now.current.id);
+      },
+      onPanResponderMove: (_e, g) => {
+        const { roster: all, cell: w, id: was } = now.current;
+        const to = all[swipeTo(from.current, g.dx, g.dy, w + GAP, Math.round(w * 1.2) + GAP, all.length)].id;
+        if (to === was) return;
+        now.current.id = to;
+        sound('pick');
+        setId(to);
+      },
+    });
+  });
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: S.box }]} testID="new-run-screen">
       <View style={{ flex: 1 }}>
@@ -56,13 +100,20 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
           <BackButton onPress={onBack} testID="new-run-back" />
           <Segment options={[{ id: 'girl', label: tr('Girl') }, { id: 'boy', label: tr('Boy') }]} value={c.who} onChange={(w) => w !== c.who && setId(c.pair)} testID="new-run-who" />
         </View>
-        <OutlinedText style={styles.name} stroke={4} wrapStyle={styles.nameAt} testID="new-run-name">{c.name}</OutlinedText>
+        <View style={styles.says} pointerEvents="none">
+          <LinearGradient colors={['rgba(31,18,68,0)', 'rgba(31,18,68,0.82)', 'rgba(31,18,68,0.94)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+          <OutlinedText style={styles.name} stroke={4} testID="new-run-name">{c.name}</OutlinedText>
+          <View testID="new-run-ability">
+            <Text style={styles.abilityName}>{abilityOf(id)!.name}</Text>
+            <RichText text={abilityOf(id)!.text} size={16} />
+          </View>
+        </View>
       </View>
-      <View style={[styles.panel, { paddingBottom: insets.bottom + 20 }]}>
-        <View style={styles.roster} testID="new-run-roster">
-          {PLAYABLE.filter((x) => x.who === c.who).map((x, slot) => {
+      <View style={[styles.panel, { paddingBottom: insets.bottom + (short ? 12 : 20) }, short && { paddingTop: 14, gap: 8 }]}>
+        <View style={styles.roster} testID="new-run-roster" {...pan.panHandlers}>
+          {roster.map((x, slot) => {
             const on = x.id === id;
-            const won = !!wins[x.id];
+            const level = openFor(meta, x.id, test);
             const locked = !canPlayAs(x.id, premium);
             return (
               <Pressable
@@ -72,7 +123,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                 sound="pick"
                 style={[styles.cell, styles.own, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
                 accessibilityRole="button"
-                accessibilityLabel={locked ? tr`${x.name}, needs Premium` : won ? tr`${x.name}, run won` : x.name}
+                accessibilityLabel={locked ? tr`${x.name}, needs Premium` : tr`${x.name}, difficulty ${level}`}
                 accessibilityState={{ selected: on }}
                 testID={`character-${x.id}`}
               >
@@ -88,20 +139,17 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                     <Icon name="lock" size={20} color="#fff" strokeWidth={2.6} shadow={false} />
                   </View>
                 )}
-                {won && (
-                  <View style={styles.star} testID={`star-${x.id}`}>
-                    <Icon name="star" size={18} fill={S.gold} strokeWidth={1.5} outline={INK} />
+                {!locked && (
+                  <View style={styles.level} testID={`level-${x.id}`}>
+                    <Text style={styles.levelText}>{level}</Text>
                   </View>
                 )}
               </Pressable>
             );
           })}
         </View>
-        <View style={styles.ability} testID="new-run-ability">
-          <Text style={styles.abilityName}>{abilityOf(id)!.name}</Text>
-          <RichText text={abilityOf(id)!.text} size={16} />
-        </View>
-        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" /> : <PremiumButton />}
+        <DifficultyPicker value={difficulty} beaten={beatenAs(meta, id)} open={open} name={c.name} onPick={(n) => setPicked({ id, n })} />
+        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id, difficulty)} disabled={difficulty > open} testID="start-run" /> : <PremiumButton />}
       </View>
     </View>
   );
@@ -109,7 +157,8 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
-  nameAt: { position: 'absolute', left: 16, bottom: 10 },
+  // (what they say over the picture's lower part, on a shade)
+  says: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 12 },
   name: { color: '#fff', fontSize: 46, lineHeight: 58 },
   panel: { ...sticker, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, backgroundColor: S.box, paddingHorizontal: 16, paddingTop: 18, gap: 18 },
   roster: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, justifyContent: 'center' },
@@ -117,11 +166,10 @@ const styles = StyleSheet.create({
   // (the grey only takes the colour of what's in its own box)
   own: { isolation: 'isolate' },
   gray: { backgroundColor: '#808080', mixBlendMode: 'saturation' },
-  star: { position: 'absolute', right: 0, bottom: 0 },
+  level: { position: 'absolute', right: -1, bottom: -1, minWidth: 18, height: 18, paddingHorizontal: 4, borderTopLeftRadius: 8, borderWidth: 1.5, borderColor: INK, backgroundColor: S.gold, alignItems: 'center', justifyContent: 'center' },
+  levelText: { color: INK, fontFamily: FONT.black, fontSize: 12, lineHeight: 15 },
   lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(20,10,45,0.4)', alignItems: 'center', justifyContent: 'center' },
   bigLock: { backgroundColor: 'rgba(20,10,45,0.25)', opacity: 0.8 },
-  // (its name and four lines' room, so the screen doesn't jump from one to another)
-  ability: { minHeight: 126, justifyContent: 'center' },
   abilityName: { color: S.gold, fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   on: { boxShadow: `0px 0px 0px 3px ${S.pink}`, transform: [{ scale: 1.14 }], zIndex: 2 },
 });

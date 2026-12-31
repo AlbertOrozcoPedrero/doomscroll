@@ -1,6 +1,6 @@
 /**
  * Every tunable number in the game lives here.
- * One difficulty for everybody (29 Dec 2026); Test mode (Settings) is the same with a free shop.
+ * The numbers are the first difficulty's; `difficulties` says what the others change (difficulty.ts). Test mode (Settings): the same with a free shop.
  */
 import type { TypeId } from './types';
 import type { HandId } from './hands';
@@ -29,7 +29,21 @@ export interface BossRules {
   moreBad?: number;
 }
 
+/** What a difficulty changes, on top of the ones before it (difficulty.ts) */
+export interface Difficulty {
+  /** every target × this, in round numbers */
+  targets?: number;
+  /** everything in the shop costs this much more clout */
+  prices?: number;
+  /** this many skips fewer on every target */
+  fewerSkips?: number;
+  /** seconds for each post: then it's skipped (liked, with no skips left) */
+  postSeconds?: number;
+}
+
 export interface Balance {
+  /** The difficulties, in order: the first one is these numbers as they are */
+  difficulties: Difficulty[];
   /**
    * Clout: the shop's money (Balatro's $), apart from dopamine (the night's score). Every night you pass pays
    * perNight (by night: no boss, a minor one, a major one), + perUnusedHand for each hand left,
@@ -62,7 +76,7 @@ export interface Balance {
   /** hands: hands per night · saves: how many posts you can save in a night (bringing one back doesn't give the save back) */
   start: { hands: number; foresee: number; saves: number };
   /** Gained per upgrade level */
-  perLevel: { likes: number; foresee: number };
+  perLevel: { likes: number; skips: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel.
    *  `layers`: they show their rarity, filter and hashtag (false: only their category; the Buffering boss does it too) */
   foresee: { max: number; maxLevel: number; layers: boolean };
@@ -86,10 +100,6 @@ export interface Balance {
    *  skip any more, only like or save. */
   sleep: {
     skips: number;
-    /** Late Coffee upgrade: −x sleep gain per level */
-    coffeePerLevel: number;
-    /** Late Coffee can't cut sleep gain below this multiplier */
-    coffeeMinMult: number;
   };
 
   /** A run = rounds × 3 nights (run.ts); the third of each has a boss */
@@ -212,6 +222,8 @@ export interface Balance {
   shop: {
     /** TESTING: everything in the shop costs 0 (Test mode turns it on) */
     free: boolean;
+    /** what everything costs on top (a difficulty) */
+    more?: number;
     /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
     priceStep: number;
     /** How likely each kind is among a won playable ad's prizes */
@@ -274,6 +286,8 @@ export interface Balance {
   night: {
     /** Sleepiness carried into a night is capped here */
     maxCarrySleep: number;
+    /** seconds for each post (missing: no hurry) */
+    postSeconds?: number;
   };
 
 
@@ -296,6 +310,12 @@ export interface Balance {
 export const UNLIMITED_SLOTS = 99;
 
 export const BASE: Balance = {
+  difficulties: [
+    {},
+    { targets: 1.2 },
+    { prices: 1, postSeconds: 5 },
+    { fewerSkips: 3, postSeconds: 3 },
+  ],
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per hand left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedHand: 1, interestPer: 5, interestMax: 5 },
   // 4 × 12 + 8 bad posts (2 of each kind) = 56 posts
@@ -322,7 +342,7 @@ export const BASE: Balance = {
     sparkleMultChance: 1 / 3, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10,
   },
   start: { hands: 4, foresee: 3, saves: 2 },
-  perLevel: { likes: 1, foresee: 1 },
+  perLevel: { likes: 1, skips: 2, foresee: 1 },
   foresee: { max: 18, maxLevel: 6, layers: true },
   maxUpgradeLevel: 10,
 
@@ -330,7 +350,7 @@ export const BASE: Balance = {
 
   rewards: { minPositive: 1 },
 
-  sleep: { skips: 15, coffeePerLevel: 0.08, coffeeMinMult: 0.2 },
+  sleep: { skips: 15 },
 
   run: { rounds: 8 },
 
@@ -465,6 +485,9 @@ export const BASE: Balance = {
 
 /** Rounds a price to the shop's step (multiples of 5), never below one step unless it's free. */
 export const roundPrice = (v: number, b: Balance) => (v <= 0 ? 0 : Math.max(b.shop.priceStep, Math.round(v / b.shop.priceStep) * b.shop.priceStep));
+
+/** What something in the shop costs: its price, and what the difficulty adds (nothing in Test mode, where it's free) */
+export const shopPrice = (price: number, b: Balance) => (b.shop.free ? 0 : price + (b.shop.more ?? 0));
 
 let testBalance: Balance | undefined;
 /** The game's numbers. Test mode (Settings, remove before release): everything in the shop is free, refresh too and with

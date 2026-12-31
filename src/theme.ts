@@ -47,3 +47,5 @@ export const DOPAMINE_WORD = '#45b0ff';
 export const RUSH_WORD = '#ff5c70';
 /** a kind of hit, named in a text */
 export const HIT_WORD = '#ffd23f';
+/** Likes, Skips and Saves, named in a text: the post's own buttons */
+export const BUTTON_WORD = '#4fe3d0';

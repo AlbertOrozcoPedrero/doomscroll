@@ -190,7 +190,7 @@ export function runText(g: ObjectGives, b: Balance): string | null {
     if (g.id === 'clout') return tr`Your 👑 clout is doubled (you get ${o.doubleMax} at most)`;
     if (g.id === 'last') return tr('You get a copy of the last object you used');
     if (g.id === 'sell') return tr`You get as much 👑 clout as all your friends sell for (${o.sellMax} at most), and you keep them`;
-    if (g.id === 'slot') return tr`You can follow 1 more friend, but you have ${o.slotSkips} skips fewer on every target for the rest of the run. Once a run`;
+    if (g.id === 'slot') return tr`You can follow 1 more friend, but you have ${o.slotSkips} fewer [skip:Skips] on every target for the rest of the run. Once a run`;
     if (g.id === 'up') return tr('Your last friend leaves, and a random friend a rarity higher takes their place');
     if (g.id === 'objects') return tr('You get 2 random objects, if you have room');
     if (g.id === 'friend') return tr('You get a random friend, if you have room');
@@ -226,7 +226,7 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
     case 'layer':
       return tr('The post on screen gets a random rarity, filter or hashtag');
     case 'delete':
-      return tr('The post on screen leaves your feed for the rest of the run, without using a skip');
+      return tr('The post on screen leaves your feed for the rest of the run, without using a [skip:Skip]');
     case 'bonus':
       return max.bonus > 1 ? tr`${onScreen(max.bonus)} give +${b.objects.bonus} Dopamine more for the rest of the run` : tr`The post on screen gives +${b.objects.bonus} Dopamine more for the rest of the run`;
     case 'copy':

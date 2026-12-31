@@ -133,7 +133,7 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
     out.push({ id: a.id, tab: 'achievements', name: a.name, description: tr`Win a run as ${a.character.name}`, group: a.character.category, types: [], values: [], got: hasAchievement(a, wins), look: { kind: 'character', id: a.character.id } });
   }
   for (const u of offeredUpgrades(b)) {
-    const description = u.describe(1, b);
+    const description = u.describe(b);
     out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.id } });
   }
   // category upgrades are off for now (no offers): not listed

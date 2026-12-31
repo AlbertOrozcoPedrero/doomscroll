@@ -99,7 +99,7 @@ describe('using an object on the post on screen', () => {
   it('is refused once you liked it (it\'s in your hand)', () => {
     const { ctx, n } = playTo(makeSave(), 2, usable('make.goldhour'));
     const liked = likeCurrent(n, ctx);
-    expect(applyObjectWhy(ctx, liked, 'make.goldhour')).toBe('You liked it already');
+    expect(applyObjectWhy(ctx, liked, 'make.goldhour')).toBe('You [like:Liked] it already');
   });
 
   it('keeps the drowsiness built up since the post was seen', () => {

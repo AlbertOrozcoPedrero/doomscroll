@@ -1,9 +1,11 @@
 import { runBalance } from './runBalance';
-import { Balance, BASE as BASE_BALANCE, roundPrice } from './balance';
+import { Balance, BASE as BASE_BALANCE, roundPrice, shopPrice } from './balance';
 import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { newPlayerSeed, rngFor } from './rng';
 import { abilityOf } from './abilities';
+import { characterOf } from './characters';
+import { difficultyOf, openFor } from './difficulty';
 import { startingDeck } from './deck';
 import { pinDeckArt } from './postArt';
 import { SaveData, TypeId, UpgradeId } from './types';
@@ -13,35 +15,28 @@ export interface UpgradeDef {
   id: UpgradeId;
   name: string;
   emoji: string;
-  describe: (level: number, b: Balance) => string;
+  /** what each one you buy gives */
+  describe: (b: Balance) => string;
   /** Overrides Balance.maxUpgradeLevel */
   maxLevel?: (b: Balance) => number;
 }
 
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'likes', name: tr('Like Glove'), emoji: '❤️', describe: (l, b) => tr`${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per target` },
-  {
-    id: 'coffee',
-    name: tr('Late Coffee'),
-    emoji: '☕',
-    describe: (l, b) => tr`${skipsPerNight(l, b)} skips per target`,
-  },
+  // (what it adds, never what you'd have: that depends on your character, friends and difficulty)
+  { id: 'likes', name: tr('Like Glove'), emoji: '❤️', describe: (b) => tr`+${b.perLevel.likes * b.hand.size} [like:Likes] per target` },
+  { id: 'coffee', name: tr('Late Coffee'), emoji: '☕', describe: (b) => tr`+${b.perLevel.skips} [skip:Skips] per target` },
   {
     id: 'foresee',
     name: tr('Sneak Peek'),
     emoji: '🗼',
-    describe: (l, b) => (b.start.foresee + l === 0 ? tr('No posts foreseen') : b.start.foresee + l * b.perLevel.foresee === 1 ? tr('Foresee the next 1 post') : tr`Foresee the next ${b.start.foresee + l * b.perLevel.foresee} posts`),
+    describe: (b) => (b.perLevel.foresee === 1 ? tr('Foresee 1 more post') : tr`Foresee ${b.perLevel.foresee} more posts`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
-  { id: 'vip', name: tr('VIP List'), emoji: '🏆', describe: (_l, b) => tr`Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
-  { id: 'scout', name: tr('Talent Scout'), emoji: '✨', describe: (_l, b) => tr`${b.friends.scout}× Hyped, Trending and Viral friends`, maxLevel: () => 1 },
+  { id: 'vip', name: tr('VIP List'), emoji: '🏆', describe: (b) => tr`Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
+  { id: 'scout', name: tr('Talent Scout'), emoji: '✨', describe: (b) => tr`${b.friends.scout}× Hyped, Trending and Viral friends`, maxLevel: () => 1 },
 ];
 
-export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
-/** How many good posts you can scroll past in a night with this much Late Coffee (engine.ts skipsLeft, on a night just started) */
-export const skipsPerNight = (l: number, b: Balance) => Math.ceil(b.sleep.skips / sleepMultiplier(l, b) - 1e-6);
-
-const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(base * Math.pow(b.costs.growth, level), b));
+const cost = (base: number, level: number, b: Balance) => shopPrice(roundPrice(base * Math.pow(b.costs.growth, level), b), b);
 
 export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
 export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
@@ -116,7 +111,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     runCounts: { seen: {}, liked: {} },
     firstNightDone: false,
     runOver: false,
-    meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0, wins: {} },
+    meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0, wins: {}, beaten: {} },
   };
 }
 
@@ -133,10 +128,11 @@ export function startAs(save: SaveData, character: string | undefined): SaveData
 }
 
 /**
- * Start a fresh run after a game over. Keeps the meta stats, who you play as and who's in your feed. Test mode
- * stays on (Settings).
+ * Start a fresh run after a game over. Keeps the meta stats, who you play as, the difficulty (if it's open for them) and
+ * who's in your feed. Test mode stays on (Settings).
  */
 export function newRun(save: SaveData): SaveData {
-  const s: SaveData = { ...newSave(), ...(save.test ? { test: true } : {}) };
+  const difficulty = Math.min(difficultyOf(save), openFor(save.meta, characterOf(save).id, save.test));
+  const s: SaveData = { ...newSave(), ...(save.test ? { test: true } : {}), ...(difficulty > 1 ? { difficulty } : {}) };
   return { ...startAs(s, save.character), ...(save.feed ? { feed: save.feed } : {}), meta: save.meta, firstNightDone: true };
 }

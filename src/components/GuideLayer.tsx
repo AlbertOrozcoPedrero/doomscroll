@@ -12,6 +12,7 @@ import { Rect, rectOf } from '../state/fx';
 import { endGuide, GUIDE, guideDid, guideSpots, postReady, useGuide } from '../state/guide';
 import { FONT, OutlinedText } from './AnimeText';
 import { Chibi } from './Character';
+import { RichText } from './Chips';
 import { Icon } from './Icons';
 import { keyed } from './keyWords';
 import { Pressable } from './Pressable';
@@ -105,7 +106,7 @@ function Bubble({ step, text, tap, place }: { step: number; text: string; tap?: 
   return (
     <Animated.View style={[styles.bubble, place, { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]} pointerEvents="box-none" testID={`guide-step-${step + 1}`}>
       {/* (a tap on it is a tap on what's under it) */}
-      <View pointerEvents="none"><Text style={styles.text} testID="guide-text">{keyed(text)}</Text></View>
+      <View pointerEvents="none"><RichText text={text} size={16} lineHeight={22} testID="guide-text" /></View>
       <View style={styles.foot} pointerEvents="box-none">
         <Pressable onPress={() => endGuide()} hitSlop={12} accessibilityRole="button" testID="guide-skip">
           <Text style={styles.skip}>{tr('Skip')}</Text>
@@ -140,7 +141,6 @@ const styles = StyleSheet.create({
   clear: { backgroundColor: 'transparent' },
   ring: { position: 'absolute', borderRadius: 14, borderWidth: 3, borderColor: S.gold, boxShadow: '0px 0px 14px 3px rgba(255,210,63,0.6)' },
   bubble: { ...sticker, position: 'absolute', left: 16, right: 16, maxWidth: 420, alignSelf: 'center', borderRadius: 18, backgroundColor: S.box, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 9 },
-  text: { color: '#fff', fontFamily: FONT.heavy, fontSize: 16, lineHeight: 22 },
   foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 26, marginTop: 4 },
   skip: { color: S.soft, fontFamily: FONT.heavy, fontSize: 13, lineHeight: 18 },
   next: { width: 26, height: 26, borderRadius: 13, backgroundColor: S.pink, alignItems: 'center', justifyContent: 'center', transform: [{ scaleX: -1 }] },

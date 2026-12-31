@@ -7,3 +7,7 @@ it('fuzz: a short run keeps every invariant', () => {
   expect(r.nights).toBeGreaterThan(0);
   expect(r.actions).toBeGreaterThan(0);
 });
+
+it('fuzz: on the last difficulty too', () => {
+  expect(fuzzRun({ seed: 2, difficulty: 4, loaded: true, maxNights: 3, maxSteps: 80 }).nights).toBeGreaterThan(0);
+});

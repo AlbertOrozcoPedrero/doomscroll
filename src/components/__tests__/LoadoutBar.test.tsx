@@ -74,7 +74,7 @@ it('at night an object\'s tooltip has Use (it hands its index back), or why it c
   expect(screen.queryByTestId('object-info-make.viral')).toBeNull();
   await fireEvent(screen.getByTestId('object-0'), 'accessibilityTap');
   await measured();
-  expect(screen.getByTestId('object-why')).toHaveTextContent('Not on this post');
+  expect(screen.getByTestId('object-why')).toHaveTextContent('Notonthispost');
   expect(screen.queryByTestId('use-object-0')).toBeNull();
 });
 

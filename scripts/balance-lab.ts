@@ -12,6 +12,7 @@
  *   npx tsx scripts/balance-lab.ts items --name=a,b,c      (plays nothing) friends and buys over saved results: taken when seen, kept, won
  *   npx tsx scripts/balance-lab.ts power --seeds=28        how much each friend and object adds to a night (quick, precise)
  *   npx tsx scripts/balance-lab.ts characters --bots=… --who=none,freya   each pair's ability against none (default: all, p.sharp)
+ *   npx tsx scripts/balance-lab.ts difficulties --bots=… --who=nia --late=0,0.1   each difficulty (no --who: no ability); late: how often a post's time runs out
  *   npx tsx scripts/balance-lab.ts all --bots=…             any of the bots above together
  *   … --bots=planner,careful       only these
  *   … --set='{"balance":{"editions":{"hypedChips":15}},"friends":{"pets.seen.4":{"add":3}},"objects":{"make.bw":{"tier":"uncommon"}}}'
@@ -168,6 +169,7 @@ async function main() {
   const seeds = Array.from({ length: Number(arg('seeds', '100')) }, (_, i) => Number(arg('from', '1000')) + i * 7919);
   const t0 = Date.now();
   await tweak(JSON.parse(arg('set', '{}')));
+  const { BASE } = await import('../src/game/balance');
   const { ABILITIES } = await import('../src/game/abilities');
   const { SKILL_BOTS, THEME_BOTS, PEOPLE_BOTS, HABIT_BOTS, PLAN_BOTS, BREAK_BOTS } = await import('../src/game/sim/bots');
   const { FRIENDS } = await import('../src/game/friends');
@@ -180,6 +182,7 @@ async function main() {
     : exp === 'people' || exp === 'habits' || exp === 'plans' || exp === 'break' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS, break: BREAK_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'all' ? [...SKILL_BOTS, ...PEOPLE_BOTS, ...HABIT_BOTS, ...PLAN_BOTS, ...THEME_BOTS, ...BREAK_BOTS].map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'characters' ? arg('bots', 'p.sharp').split(',').flatMap((bot) => arg('who', ['none', ...Object.keys(ABILITIES)].join()).split(',').map((c) => ({ row: `${bot}/${c}`, bot, params: { ...base, ...(c === 'none' ? {} : { character: c }) } })))
+    : exp === 'difficulties' ? arg('bots', 'p.sharp').split(',').flatMap((bot) => BASE.difficulties.flatMap((d, i) => arg('late', '0').split(',').map(Number).filter((late, k) => !k || BASE.difficulties.slice(0, i + 1).some((x) => x.postSeconds)).map((late) => ({ row: `${bot}/${i + 1}${late ? ` late ${late}` : ''}`, bot, params: { ...base, difficulty: i + 1, late, ...(arg('who') ? { character: arg('who') } : {}) } }))))
     : exp === 'combos' ? [{ row: 'nothing', bot: 'x.keep', params: base }, ...Object.entries(COMBOS).map(([row, give]) => ({ row, bot: 'x.keep', params: { ...base, give } }))]
     : exp === 'builds' ? THEME_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'friends' ? [{ row: 'nothing', bot: 'planner', params: base }, { row: '+5 clout', bot: 'planner', params: { ...base, give: { clout: 5 } } }, ...FRIENDS.map((f) => ({ row: f.id, bot: 'planner', params: { ...base, give: { friends: [f.id] } } }))]
@@ -217,7 +220,7 @@ async function main() {
   }
   if (!rows.length) return console.log('Which one? skills, people, habits, builds, plans, characters, friends, layers, power, value or items');
   // (--who: those rows only: friends --who=egg,…)
-  const who = exp !== 'characters' && arg('who') ? arg('who').split(',') : null;
+  const who = exp !== 'characters' && exp !== 'difficulties' && arg('who') ? arg('who').split(',') : null;
   const picked = rows.filter((r) => r.row === 'nothing' || ((!only || only.includes(r.bot)) && (!who || who.some((w) => r.row.includes(w)))));
   const jobs: Job[] = [];
   for (let i = 0; i < seeds.length; i += 5) for (const r of picked) jobs.push({ ...r, seeds: seeds.slice(i, i + 5) });

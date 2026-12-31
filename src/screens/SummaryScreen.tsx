@@ -9,6 +9,8 @@ import { Chibi } from '../components/Character';
 import { Backdrop, S, sticker, StickerButton } from '../components/Sticker';
 import { Confetti, DropIn, Shaken, Slam, useVerdict } from '../components/Verdict';
 import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from '../components/FeedButton';
+import { DifficultyRules } from '../components/DifficultyPicker';
+import { justOpened } from '../game/difficulty';
 import { characterOf } from '../game/characters';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
@@ -34,7 +36,7 @@ interface Props {
 function Row({ label, value, color, icon }: { label: string; value: string; color?: string; icon?: IconName }) {
   return (
     <View style={styles.row}>
-      {icon ? <IconLabel icon={icon} text={label} size={15} weight="600" color={colors.text} iconColor={ICON_COLOR[icon]} /> : <IconText style={styles.rowLabel}>{label}</IconText>}
+      {icon ? <IconLabel icon={icon} text={label} size={15} weight="600" color={colors.text} iconColor={ICON_COLOR[icon]} /> : label.includes('[') ? <RichText text={label} size={14} color={colors.textDim} /> : <IconText style={styles.rowLabel}>{label}</IconText>}
       <IconText style={[styles.rowValue, color ? { color } : null]}>{value}</IconText>
     </View>
   );
@@ -48,14 +50,15 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
   const v = useVerdict(over ? 'lost' : won ? 'won' : null);
-  // your first run won with who you play as: their star
-  const star = won && !save.test && save.meta.wins[characterOf(save).id] === 1;
+  // your first run won with who you play as, on this difficulty: a star
+  const star = won && !!save.firstWin;
+  const opened = won ? justOpened(save) : null;
   useEffect(() => {
     if (!star) return;
     const t = setTimeout(() => sound('star'), STAR_MS);
     return () => clearTimeout(t);
   }, [star]);
-  const how = result.reason === 'asleep' ? tr('You fell asleep') : result.reason === 'target' ? tr('Target reached') : tr('Out of likes');
+  const how = result.reason === 'asleep' ? tr('You fell asleep') : result.reason === 'target' ? tr('Target reached') : tr('Out of Likes');
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
   // what hands added on top of their posts' own 🧠
@@ -103,6 +106,13 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         {result.boss ? tr` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
       </Text>
 
+      {opened && (
+        <View style={styles.card} testID="summary-opened">
+          <Text style={[styles.cardTitle, { color: S.gold }]}>{tr`Difficulty ${opened} is open for ${characterOf(save).name}`}</Text>
+          <DifficultyRules n={opened} size={14} />
+        </View>
+      )}
+
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.success }]} testID="summary-target">
         <IconText style={styles.targetText}>
           {over ? tr`Target 🧠 ${short(result.target)} missed: the run is over` : tr`Target 🧠 ${short(result.target)} reached ✓`}
@@ -129,7 +139,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       )}
 
       <View style={styles.card}>
-        <Row label={tr('From scrolling & likes')} value={fmt(result.earned - endSum - handSum)} />
+        <Row label={tr('From scrolling & Likes')} value={fmt(result.earned - endSum - handSum)} />
         {handSum > 0 && <Row label={tr`Hits (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
         {ends.map((e) => (
           <Row key={e.source} label={tr`${e.source} (at the end)`} value={fmt(e.amount)} color={colors.dopamine} />

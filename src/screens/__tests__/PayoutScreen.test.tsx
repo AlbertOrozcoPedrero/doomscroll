@@ -13,7 +13,7 @@ const show = async (lastPayout: SaveData['lastPayout'], onNext = jest.fn()) => {
 it('a line for each thing that paid, and the total; your clout is what you had until you collect', async () => {
   const onNext = await show({ night: 3, likes: 2, interest: 0, friends: 1, total: 6 });
   const lines = screen.getByTestId('payout-lines');
-  expect(lines).toHaveTextContent(/Target\+3.*10 likes left \(1 per 5\)\+2.*Friends\+1.*Total\+6/);
+  expect(lines).toHaveTextContent(/Target\+3.*10\s*Likes\s*left\s*\(1\s*per\s*5\)\+2.*Friends\+1.*Total\+6/);
   expect(lines).not.toHaveTextContent(/Interest|Filters|#motivation/);
   expect(screen.getByTestId('balance')).toHaveTextContent('14');
   expect(onNext).not.toHaveBeenCalled();

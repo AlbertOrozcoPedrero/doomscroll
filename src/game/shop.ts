@@ -77,7 +77,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     const u = UPGRADES.find((x) => x.id === key)!;
     const lvl = save.upgrades[u.id];
     // "Reveal · Lvl 2/5": the level you would get
-    return { kind, key, icon: u.emoji, title: `${u.name} · ${levelLabel(lvl + 1, upgradeMaxLevel(u.id, b))}`, description: u.describe(lvl + 1, b) };
+    return { kind, key, icon: u.emoji, title: `${u.name} · ${levelLabel(lvl + 1, upgradeMaxLevel(u.id, b))}`, description: u.describe(b) };
   }
   if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: tr('Going Viral'), description: tr('Every good category: +1 post level'), rarity: 'rare' };
   const { type } = parseCategory(key);
@@ -202,16 +202,9 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   return { seen: [def.view[0] + upS, def.view[1] + upS], like: [def.like[0] + upL, def.like[1] + upL], extras };
 }
 
-/** What changes if you take this offer/card: "now → after". */
+/** What changes if you take this offer/card: "now → after" (null: its text says it all, like an account upgrade's). */
 export function describeChange(save: SaveData, kind: PackKind, key: string): { from: string; to: string } | null {
   const b = runBalance(save);
-  if (kind === 'phone') {
-    const u = UPGRADES.find((x) => x.id === key);
-    if (!u) return null;
-    const l = save.upgrades[u.id];
-    // the first level just says what it does; after that, "now → next"
-    return l === 0 ? null : { from: u.describe(l, b), to: u.describe(l + 1, b) };
-  }
   if (kind === 'category') {
     // post upgrades say it all in their description (Seen / Like at the new level)
     if (key === GOING_VIRAL || parseCategory(key).action === 'post') return null;

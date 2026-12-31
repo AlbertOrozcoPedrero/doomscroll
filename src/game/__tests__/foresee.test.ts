@@ -21,7 +21,7 @@ describe('reveal', () => {
     expect(foreseeCount(ctxFromSave(withUp(3)))).toBe(6);
     const u = UPGRADES.find((x) => x.id === 'foresee')!;
     expect(u.maxLevel?.(B)).toBe(B.foresee.maxLevel);
-    expect(u.describe(2, B)).toBe('Foresee the next 5 posts');
+    expect(u.describe(B)).toBe('Foresee 1 more post');
     expect(u.name).toBe('Sneak Peek');
   });
 

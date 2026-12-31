@@ -4,7 +4,7 @@ import { Animated, Easing, StyleSheet } from 'react-native';
 import { capital } from '../i18n';
 import { getBalance } from '../game/balance';
 import { BAD_POSTS, BadKind } from '../game/deck';
-import { FONT, OutlinedText } from './AnimeText';
+import { RichText } from './Chips';
 import { TypeIcon } from './Icons';
 
 export function BadBanner({ bad, width }: { bad: BadKind; width: number }) {
@@ -16,7 +16,7 @@ export function BadBanner({ bad, width }: { bad: BadKind; width: number }) {
   return (
     <Animated.View style={[styles.banner, { transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }, { rotate: '-2deg' }] }]} testID="bad-banner">
       <TypeIcon type="ads" bad={bad} size={24} color="#fff" strokeWidth={2.4} />
-      <OutlinedText style={styles.text} stroke={2} wrapStyle={{ flexShrink: 1 }}>{text}</OutlinedText>
+      <RichText text={text} size={16} buttonColor="#fff" center />
     </Animated.View>
   );
 }
@@ -24,5 +24,4 @@ export function BadBanner({ bad, width }: { bad: BadKind; width: number }) {
 const styles = StyleSheet.create({
   // wider than the screen: its tilted ends stay out of sight
   banner: { marginHorizontal: -12, paddingHorizontal: 30, paddingVertical: 9, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: 'rgba(214,40,57,0.94)', borderTopWidth: 2.5, borderBottomWidth: 2.5, borderColor: '#fff' },
-  text: { color: '#fff', fontSize: 16, lineHeight: 21, fontFamily: FONT.heavy, textAlign: 'center' },
 });

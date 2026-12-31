@@ -43,6 +43,7 @@ import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
 import { CloutSpot, EARS_TOP, hasEars, STATUS_H, StatusRow, statusTop } from './CloutSpot';
+import { RichText } from './Chips';
 import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from './FeedButton';
@@ -194,7 +195,7 @@ export function VoucherFace({ id, text, children }: { id: string; text: string; 
       <Text style={styles.voucherWord}>{tr('VOUCHER')}</Text>
       <VoucherPic id={u.id} size={VOUCHER_PIC} radius={12} style={styles.voucherPic} />
       <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
-      <Text style={styles.voucherText} testID="voucher-text">{text}</Text>
+      <RichText text={text} size={11.5} lineHeight={15} color="#2a1650" buttonColor="#00705f" center testID="voucher-text" />
       <View style={{ flex: 1 }} />
       {/* its stub: a dashed line between two notches */}
       <View style={styles.stub}>
@@ -206,7 +207,7 @@ export function VoucherFace({ id, text, children }: { id: string; text: string; 
     </View>
   );
 }
-export const voucherText = (save: SaveData, id: string) => UPGRADES.find((x) => x.id === id)!.describe(save.upgrades[UPGRADES.find((x) => x.id === id)!.id] + 1, runBalance(save));
+export const voucherText = (save: SaveData, id: string) => UPGRADES.find((x) => x.id === id)!.describe(runBalance(save));
 
 /** The voucher on offer, with Buy on its stub */
 function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at: Rect | null) => void }) {
@@ -580,7 +581,6 @@ const styles = StyleSheet.create({
   voucherPic: { borderWidth: 2.5, borderColor: INK, marginTop: 1, marginBottom: 1 },
   voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.5 },
   voucherName: { color: '#2a1650', fontFamily: FONT.black, fontSize: 15, lineHeight: 19 },
-  voucherText: { color: '#2a1650', fontFamily: FONT.heavy, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
   stub: { alignSelf: 'stretch', marginHorizontal: -10, paddingHorizontal: 10, paddingTop: 9 },
   stubLine: { position: 'absolute', top: -1, left: 10, right: 10, borderTopWidth: 2.5, borderStyle: 'dashed', borderColor: 'rgba(42,22,80,0.45)' },
   notch: { position: 'absolute', top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: S.night[1], borderWidth: 2.5, borderColor: INK },

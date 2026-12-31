@@ -19,8 +19,8 @@ it('from the menu: eight pages, then the guided run', async () => {
   await menu({ day: 4 });
   await tap('menu-how-to');
   expect(screen.getAllByTestId(/^how-to-page-/)).toHaveLength(8);
-  expect(screen.getByText(/You have 20 likes per target/)).toBeTruthy();
-  expect(screen.getByText(/Beat all 8 bosses to win/)).toBeTruthy();
+  expect(screen.getByTestId('how-to-play')).toHaveTextContent(/You\s*have\s*20\s*Likes\s*per\s*target/);
+  expect(screen.getByTestId('how-to-play')).toHaveTextContent(/Beat\s*all\s*8\s*bosses\s*to\s*win/);
   for (let i = 0; i < 7; i++) await tap('how-to-next');
   await tap('how-to-guided');
   expect(useGuide.getState().step).toBe(0);

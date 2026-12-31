@@ -80,9 +80,9 @@ export interface NightStoreState {
   introDone(): void;
   /** The first post is in front of you */
   begin(): void;
-  /** scroll to the next post; false if there was nowhere to go */
-  swipe(): boolean;
-  like(): void;
+  /** scroll to the next post; false if there was nowhere to go. `timeUp`: the post's time did it, not you (difficulty.ts) */
+  swipe(timeUp?: boolean): boolean;
+  like(timeUp?: boolean): void;
   /** Save the post on screen for later, or take it out of your saves */
   toggleSave(): void;
   /** Put the saved post at `index` back into the feed: it's on screen now */
@@ -185,7 +185,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
       },
 
-      swipe: () => {
+      swipe: (timeUp) => {
         if (get().isPaused()) return false;
         const before = get().night;
         // no scrolls left: like it or save it
@@ -194,7 +194,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           return false;
         }
         const wasSeen = !!before.posts[before.index + 1]?.seen;
-        const r = act('s', (n, ctx) => nextPost(ctx, n));
+        const r = act(timeUp ? 'ts' : 's', (n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;
         // scrolled past a #duet: a random object
         const got = objectForSkip(get().save, r[1].posts[before.index], r[1].seed, get().ctx.b);
@@ -212,8 +212,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         return true;
       },
 
-      like: () => {
-        const r = act('l', (n, ctx) => likeCurrent(n, ctx));
+      like: (timeUp) => {
+        const r = act(timeUp ? 'tl' : 'l', (n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
         // (a scored hand flies in with its own moment: only what else the like gave floats)
         const cashed = (r[1].hands ?? []).slice(r[0].hands?.length ?? 0).reduce((t, h) => t + h.extra, 0);

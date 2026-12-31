@@ -56,20 +56,20 @@ const bone = () => objectLabel(OBJECT_MAP[GUIDED_OBJECT]);
 export const GUIDE: GuideStep[] = [
   // the first target
   { text: () => tr`This is your target: ${useGuide.getState().seen?.night.target} Dopamine. Let's beat it with one hit.`, spots: ['target'], post: 'pets', tap: true },
-  { text: () => tr('Double-tap the post to like it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 1) },
-  { text: () => tr("These are the next 3 posts: Pets, Food and your ex. Travel doesn't help you: swipe up to skip it."), spots: ['upcoming'], act: 'skip', post: 'travel', done: past(1) },
-  { text: () => tr('More Pets! Like it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 2) },
-  { text: () => tr('Your ex is next, and takes a like out of your hit. Keep this post safe: tap the bookmark to save it.'), spots: ['save'], act: 'save', only: true, post: 'food', done: (_, s) => !!s?.night.saved?.length },
-  { text: () => tr("There goes a like. You can't like bad posts, but skipping them is free. Swipe up."), act: 'skip', post: 'ex', done: past(4) },
+  { text: () => tr('Double-tap the post to [like:Like] it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 1) },
+  { text: () => tr("These are the next 3 posts: Pets, Food and your ex. Travel doesn't help you: swipe up to [skip:Skip] it."), spots: ['upcoming'], act: 'skip', post: 'travel', done: past(1) },
+  { text: () => tr('More Pets! [like:Like] it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 2) },
+  { text: () => tr('Your ex is next, and takes a [like:Like] out of your hit. Keep this post safe: tap the bookmark to [save:Save] it.'), spots: ['save'], act: 'save', only: true, post: 'food', done: (_, s) => !!s?.night.saved?.length },
+  { text: () => tr("There goes a [like:Like]. You can't [like:Like] bad posts, but [skip:Skipping] them is free. Swipe up."), act: 'skip', post: 'ex', done: past(4) },
   { text: () => tr("What's left? Open your feed to see it."), spots: ['feed'], act: 'feed', only: true, post: 'pets', done: (_, s) => s?.overlay === 'feed' },
   { text: () => tr("These are the posts still to come. Plan your hits with them. Now close it."), sheet: true, done: (_, s) => s?.overlay === null },
-  { text: () => tr('Like the next two Pets posts.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 4) },
-  { text: () => tr("3 Pets make a Triple. With 2 Food posts, it's a Triple-Double. Like it."), act: 'like', post: 'food', done: likes(GUIDED_DAY, 5) },
-  { text: () => tr('Time for the one you saved. Hold the bookmark and tap your post.'), spots: ['saved', 'save'], act: 'back', only: true, post: 'travel', done: (_, s) => !s?.night.saved?.length },
-  { text: () => tr('The fifth like. Go!'), act: 'like', post: 'food', done: likes(GUIDED_DAY, 6) },
+  { text: () => tr('[like:Like] the next two Pets posts.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 4) },
+  { text: () => tr("3 Pets make a Triple. With 2 Food posts, it's a Triple-Double. [like:Like] it."), act: 'like', post: 'food', done: likes(GUIDED_DAY, 5) },
+  { text: () => tr('Time for the one you [save:Saved]. Hold the bookmark and tap your post.'), spots: ['saved', 'save'], act: 'back', only: true, post: 'travel', done: (_, s) => !s?.night.saved?.length },
+  { text: () => tr('The fifth [like:Like]. Go!'), act: 'like', post: 'food', done: likes(GUIDED_DAY, 6) },
   { text: () => { const h = hit(); return tr`${h.points} Dopamine × ${h.mult} Rush = ${h.total}. Target beaten! Swipe up.`; }, spots: ['go-on'], bare: true, act: 'on' },
   // the shop
-  { text: () => tr("Beating a target pays clout. The likes you didn't use pay too."), spots: ['collect'], only: true, done: at('home') },
+  { text: () => tr("Beating a target pays clout. The [like:Likes] you didn't use pay too."), spots: ['collect'], only: true, done: at('home') },
   { text: () => tr`Next is a boss: ${BOSS_MAP.loweffort.name}. Hits below a Triple-Double score half. Let's get ready.`, spots: ['boss'], tap: true },
   { text: () => tr`Friends help you score. This one gives +${friendOf(GUIDED_FRIEND).add} Dopamine to each Pets post. Follow.`, spots: [`offer-${GUIDED_FRIEND}`], only: true, done: (r) => !!r.save?.friends.length },
   { text: () => tr`Objects have one use. This one turns ${BASE.objects.maxPosts.type} posts into Pets. Buy it.`, spots: [`offer-${GUIDED_OBJECT}`], only: true, done: (r) => !!r.save?.objects?.length },
@@ -78,9 +78,9 @@ export const GUIDE: GuideStep[] = [
   { text: () => tr('All set. On to the boss!'), spots: ['shop-on'], only: true, done: at('round') },
   { text: () => tr('Every third target has a boss. Start scrolling.'), spots: ['start'], only: true, done: at('night') },
   // the boss
-  { text: () => tr('Like these two Pets posts.'), act: 'like', post: 'pets', done: likes(B, 2) },
+  { text: () => tr('[like:Like] these two Pets posts.'), act: 'like', post: 'pets', done: likes(B, 2) },
   { text: () => tr`No more Pets coming? Tap your ${bone()} and use it on this post.`, spots: ['use', 'object'], act: 'use', only: true, post: 'travel', done: (r) => !r.save?.objects?.length },
-  { text: () => tr('Now all three are Pets. Like them!'), act: 'like', post: 'pets', done: likes(B, 5) },
+  { text: () => tr('Now all three are Pets. [like:Like] them!'), act: 'like', post: 'pets', done: likes(B, 5) },
   { text: () => { const h = hit(); return tr`PENTA! Your friend and your level-up helped: ${h.points} × ${h.mult} = ${h.total}. Boss beaten!`; }, spots: ['go-on'], bare: true, tap: true },
 ];
 

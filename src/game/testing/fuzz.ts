@@ -40,6 +40,8 @@ export interface FuzzOpts {
   test?: boolean;
   /** who plays: their pair's ability (abilities.ts) */
   character?: string;
+  /** on this difficulty (difficulty.ts) */
+  difficulty?: number;
   /** Add synthetic listeners that fire random actions on every event */
   chaos?: boolean;
   /** Start with random upgrades / levels */
@@ -240,7 +242,7 @@ function morning(save: SaveData, r: Rng): SaveData {
 
 export function fuzzRun(o: FuzzOpts): FuzzResult {
   const r = rngFor('fuzz', o.seed);
-  let save: SaveData = { ...startAs(newSave(o.seed), o.character), test: o.test, firstNightDone: true };
+  let save: SaveData = { ...startAs({ ...newSave(o.seed), ...(o.difficulty ? { difficulty: o.difficulty } : {}) }, o.character), test: o.test, firstNightDone: true };
   if (o.loaded) save = loadUp(save, r);
   const stats = { steps: 0, events: 0, actions: 0 };
   const maxNights = o.maxNights ?? totalNights(save);

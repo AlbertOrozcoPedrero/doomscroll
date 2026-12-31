@@ -19,6 +19,7 @@ import { friendsNow,
   finishMinigame,
   finishNight,
   handFacts,
+  isInteractive,
   applyResult,
   nextPost,
   startNight,
@@ -64,6 +65,10 @@ export const COMPONENT_LABEL: Record<Component, string> = {
 export interface SimParams {
   /** Who plays (abilities.ts); missing: nobody, no ability */
   character?: string;
+  /** On this difficulty (difficulty.ts); missing: the first */
+  difficulty?: number;
+  /** How often a post's time runs out before it's decided, on a difficulty with a clock (bots don't feel it): it's skipped, or liked with no skips left */
+  late?: number;
   /** Chance to win a playable ad */
   minigameWin: number;
   /** Components the bot never uses */
@@ -324,7 +329,9 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
       log?.push({ t: 'object.use', day: n.day, key: id, kind: 'object' });
     }
     if (n.ended) break;
-    n = policy.onPost(ctx, n, env, save);
+    // (its own dice: the same run otherwise)
+    const late = !!ctx.b.night.postSeconds && !!env.p.late && isInteractive(n.posts[n.index]) && rngFor('late', n.seed, n.index)() < env.p.late;
+    if (!late) n = policy.onPost(ctx, n, env, save);
     if (n.ended) break;
     // no skips left: it has to like it
     if (mustStay(n)) n = likeCurrent(n, ctx);
@@ -411,7 +418,7 @@ function giveStart(save: SaveData, g: NonNullable<SimParams['give']>): SaveData 
 export function simulateRun(seed: number, policy: Policy, params: Partial<SimParams> = {}): RunRecord {
   const p: SimParams = { ...DEFAULT_PARAMS, ...params };
   const env: Env = { p, rng: rngFor('sim', seed, policy.id), off: new Set(p.off), nightsLeft: 0, memo: new Map() };
-  let save: SaveData = startAs({ ...newSave(seed), firstNightDone: true }, p.character);
+  let save: SaveData = startAs({ ...newSave(seed), firstNightDone: true, ...(p.difficulty ? { difficulty: p.difficulty } : {}) }, p.character);
   if (p.give) save = giveStart(save, p.give);
   const total = Math.min(p.maxNights ?? Infinity, totalNights(save));
   const nights: NightRecord[] = [];

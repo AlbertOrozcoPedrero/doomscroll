@@ -264,11 +264,12 @@ const isCount = (x: unknown): x is number => typeof x === 'number' && Number.isI
 function readRun(body: unknown): { phone: string; id: string; run: string } | null {
   const { phone, run } = (body ?? {}) as { phone?: unknown; run?: Record<string, unknown> | null };
   if (!isPhone(phone) || !run || typeof run !== 'object') return null;
-  const { id, v, seed, who, test, runs, wins, acts, ends, over } = run;
+  const { id, v, seed, who, test, difficulty, runs, wins, acts, ends, over } = run;
   if (!isId(id) || typeof v !== 'string' || !/^[\w.+-]{1,30}$/.test(v) || ![seed, runs, wins, ends].every(isCount)) return null;
   if (who !== undefined && (typeof who !== 'string' || !WHO.has(who))) return null;
+  if (difficulty !== undefined && !isCount(difficulty)) return null;
   if (typeof acts !== 'string' || !/^[\w :;,.+-]+$/.test(acts)) return null;
-  return { phone, id, run: JSON.stringify({ id, v, seed, who, ...(test === true ? { test } : {}), runs, wins, acts, ends, ...(over === true ? { over } : {}) }) };
+  return { phone, id, run: JSON.stringify({ id, v, seed, who, ...(test === true ? { test } : {}), ...(difficulty !== undefined ? { difficulty } : {}), runs, wins, acts, ends, ...(over === true ? { over } : {}) }) };
 }
 
 /** Only what an error has, and nothing else that was sent with it */

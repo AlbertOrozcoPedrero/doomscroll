@@ -4,6 +4,7 @@
  *
  *   N          the target's posts start
  *   l s v      like · scroll on · save the post (or take it out)
+ *   ts tl      the post's time ran out (difficulty.ts): it was scrolled on, or liked with no skips left
  *   p:i  o:i   put back the saved post i · use your object i on the post
  *   g:0|1  gp:key  gx   a playable ad lost or won · a prize taken · done with the prizes
  *   E:total    the target ends, with this much dopamine (a replay checks it)
@@ -15,6 +16,7 @@
  */
 import app from '../../app.json';
 import { BASE } from './balance';
+import { difficultyOf } from './difficulty';
 import { FRIENDS } from './friends';
 import { OBJECTS } from './objects';
 import { randomId } from '../server';
@@ -29,6 +31,8 @@ export interface RunRecord {
   seed: number;
   who?: string;
   test?: true;
+  /** none: the first */
+  difficulty?: number;
   /** runs finished and won before this one: how well they know the game */
   runs: number;
   wins: number;
@@ -60,6 +64,7 @@ export const newRecord = (s: SaveData): RunRecord => ({
   seed: s.seed,
   ...(s.character ? { who: s.character } : {}),
   ...(s.test ? { test: true } : {}),
+  ...(difficultyOf(s) > 1 ? { difficulty: difficultyOf(s) } : {}),
   runs: s.meta.runs,
   wins: Object.values(s.meta.wins).reduce((a, n) => a + n, 0),
   acts: '',

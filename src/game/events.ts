@@ -108,7 +108,7 @@ export function describeAction(a: Action): string {
     case 'sleep':
       return tr`${signed(a.amount)}% sleepiness`;
     case 'charges':
-      return tr`${signed(a.amount * BASE.hand.size)} likes on this target`;
+      return tr`${signed(a.amount * BASE.hand.size)} [like:Likes] on this target`;
     case 'buff':
       return tr`[see] [type:${a.type}] [+${a.seenAdd}] on this target`;
     case 'categoryLevel':

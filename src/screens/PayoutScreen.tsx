@@ -12,6 +12,7 @@ import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/Clout
 import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from '../components/FeedButton';
 import { Clout, IconText } from '../components/Icons';
 import { keyed } from '../components/keyWords';
+import { RichText } from '../components/Chips';
 import { ItemPic } from '../components/ItemPic';
 import { Pic } from '../components/Pic';
 import type { ViewRef } from '../components/Popover';
@@ -55,7 +56,7 @@ function Friend({ id, text, testID }: { id: string; text: string; testID: string
 export function PayLine({ label, n, big, testID }: { label: ReactNode; n: number; big?: boolean; testID?: string }) {
   return (
     <View style={styles.line} testID={testID}>
-      <Text style={[styles.label, big && styles.bigLabel]}>{label}</Text>
+      {typeof label === 'string' && !big ? <View style={{ flex: 1 }}><RichText text={label} size={15} color="#cfc6ef" /></View> : <Text style={[styles.label, big && styles.bigLabel]}>{label}</Text>}
       <Text style={[styles.n, big && styles.bigN]}>+{n}</Text>
       <Clout size={big ? 26 : 16} />
     </View>

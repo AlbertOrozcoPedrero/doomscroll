@@ -22,6 +22,7 @@ export function plain(text: string): string {
       if (k === 'tag') return `#${v}`;
       if (k === 'mult') return `×${v}`;
       if (k === 'see') return 'Seen';
+      if (v && (k === 'like' || k === 'skip' || k === 'save')) return v;
       if (k === 'like') return 'Like';
       if (k === 'both') return 'Seen/Like';
       if (k === 'all') return 'any category';
@@ -58,7 +59,7 @@ export function catalog(): CatalogEntry[] {
   entry('category', GOING_VIRAL);
   for (const u of UPGRADES) {
     const b = getBalance();
-    out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: plain(`Level 1: ${u.describe(1, b)} · Level 2: ${u.describe(2, b)}`) });
+    out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: plain(u.describe(b)) });
   }
   for (const b of BOSSES) out.push({ id: `boss:${b.id}`, kind: 'boss', name: b.name, icon: b.icon, rarity: b.tier === 'major' ? 'Major' : 'Minor', text: plain(b.description) });
   return out;

@@ -20,8 +20,8 @@ export interface Replay {
 }
 
 /** `see`: after each action, how things are */
-export function replay(r: Pick<RunRecord, 'seed' | 'who' | 'test' | 'acts'>, see?: (act: string, save: SaveData, night: NightState | null) => void): Replay {
-  let save = ensureShop({ ...startAs({ ...newSave(r.seed), ...(r.test ? { test: true } : {}) }, r.who), firstNightDone: true });
+export function replay(r: Pick<RunRecord, 'seed' | 'who' | 'test' | 'difficulty' | 'acts'>, see?: (act: string, save: SaveData, night: NightState | null) => void): Replay {
+  let save = ensureShop({ ...startAs({ ...newSave(r.seed), ...(r.test ? { test: true } : {}), ...(r.difficulty ? { difficulty: r.difficulty } : {}) }, r.who), firstNightDone: true });
   let store = null as NightStore | null;
   const results: NightResult[] = [];
   const edit = (fn: (s: SaveData) => SaveData) => {
@@ -48,8 +48,8 @@ export function replay(r: Pick<RunRecord, 'seed' | 'who' | 'test' | 'acts'>, see
       save = applyResult(save, result);
       if (!save.runOver && !save.runWon) save = ensureShop(save);
     } else {
-      if (what === 'l') n?.like();
-      else if (what === 's') n?.swipe();
+      if (what === 'l' || what === 'tl') n?.like();
+      else if (what === 's' || what === 'ts') n?.swipe();
       else if (what === 'v') n?.toggleSave();
       else if (what === 'p') n?.putBack(a);
       else if (what === 'o') n?.applyObject(a);

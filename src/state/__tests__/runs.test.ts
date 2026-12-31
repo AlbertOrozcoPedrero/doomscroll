@@ -51,7 +51,11 @@ it('any run plays the same again from its record, also closed and opened in the 
     const rng = mulberry32(k);
     const one = <T,>(xs: readonly T[]) => xs[Math.floor(rng() * xs.length)];
     useRunStore.setState({ save: makeSave(), kept: null, tonight: null, record: null });
-    run().newRun(one(['freya', 'hana', 'lulu', 'sol']));
+    // (all open: a run on each difficulty)
+    const beaten = { freya: 3, hana: 3, lulu: 3, sol: 3 };
+    run().apply((s) => ({ ...s, meta: { ...s.meta, beaten } }));
+    run().newRun(one(['freya', 'hana', 'lulu', 'sol']), 1 + (k % 4));
+    expect(run().record!.difficulty ?? 1).toBe(1 + (k % 4));
     for (let d = 0; d < 24 && (d === 0 || run().canContinue()); d++) {
       let st = night();
       for (let g = 0; g < 200 && st.getState().phase === 'playing'; g++) {
@@ -65,8 +69,9 @@ it('any run plays the same again from its record, also closed and opened in the 
         else if (r < 0.2) run().moveFriend(0, 1);
         else if (r < 0.22) run().moveObject(0, 1);
         else if (r < 0.6) st.getState().like();
+        else if (r < 0.65) st.getState().like(true);
         sync();
-        st.getState().swipe();
+        st.getState().swipe(r > 0.9);
       }
       run().bankNight(st.getState().finish());
       targets++;
@@ -95,12 +100,12 @@ it('any run plays the same again from its record, also closed and opened in the 
     record!.acts.split(' ').forEach((a) => words.add(a.split(':')[0]));
     const again = replay(record!);
     expect(again.differs).toBeUndefined();
-    // (a loaded save says null where a new one says nothing)
-    const plain = (s: SaveData) => ({ ...s, meta: 0, feed: 0, objectPack: s.objectPack ?? null });
+    // (a loaded save says null where a new one says nothing; a replay doesn't know what you had won before)
+    const plain = (s: SaveData) => ({ ...s, meta: 0, firstWin: 0, feed: 0, objectPack: s.objectPack ?? null });
     expect(plain(again.save)).toEqual(plain(save!));
   }
   expect(targets).toBeGreaterThan(60);
-  expect([...words].sort()).toEqual(expect.arrayContaining(['N', 'E', 'l', 's', 'v', 'p', 'o', 'mf', 'mo', 'bf', 'bo', 'bp', 'bv', 'sf', 'so', 'r', 'u', 'c']));
+  expect([...words].sort()).toEqual(expect.arrayContaining(['N', 'E', 'l', 's', 'v', 'p', 'o', 'mf', 'mo', 'bf', 'bo', 'bp', 'bv', 'sf', 'so', 'r', 'u', 'c', 'ts', 'tl']));
 });
 
 it("closed in the middle of a target: Continue is back on that post, a lost one stays lost, and another version's starts again", async () => {

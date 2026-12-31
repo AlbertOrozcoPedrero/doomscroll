@@ -11,7 +11,7 @@ import { CharacterFace } from '../components/Character';
 import { HandChips } from '../components/HandChips';
 import { Clout, Icon, ICON_COLOR, IconName, TypeIcon } from '../components/Icons';
 import { ItemPic } from '../components/ItemPic';
-import { keyed } from '../components/keyWords';
+import { RichText } from '../components/Chips';
 import { PostFace } from '../components/PostFace';
 import { Pressable } from '../components/Pressable';
 import { CHEVRONS } from '../components/ScrollsLeft';
@@ -39,18 +39,18 @@ const DOPAMINE = B.categories.pets.view[0];
 const EXAMPLE: TypeId[] = ['pets', 'pets', 'pets', 'food', 'food'];
 const PIC: Record<string, string> = { pets: 'hana-1', food: 'lulu-1' };
 
-const P = ({ children, small }: { children: string; small?: boolean }) => <Text style={[st.p, small && st.small]}>{keyed(children)}</Text>;
+const P = ({ children, small }: { children: string; small?: boolean }) => <RichText text={children} size={small ? 15 : 16} lineHeight={small ? 20 : 23} />;
 /** A picture and its line */
-const Row = ({ pic, children }: { pic: ReactNode; children: ReactNode }) => (
+const Row = ({ pic, name, children }: { pic: ReactNode; name?: string; children: string }) => (
   <View style={st.row}>
     <View style={st.rowPic}>{pic}</View>
-    <Text style={[st.p, st.rowText]}>{children}</Text>
+    <View style={{ flex: 1 }}><RichText text={children} size={15} lineHeight={20} lead={!!name && <Text style={st.name}>{name}:</Text>} /></View>
   </View>
 );
 const Line = ({ children }: { children: string }) => (
   <View style={st.bullet}>
     <Clout size={17} />
-    <Text style={[st.p, st.rowText]}>{keyed(children)}</Text>
+    <View style={{ flex: 1 }}><RichText text={children} size={15} lineHeight={20} /></View>
   </View>
 );
 
@@ -163,7 +163,7 @@ function Paid() {
   return (
     <View style={st.card}>
       <PayLine label={tr('Target')} n={pays[0]} />
-      <PayLine label={tr`${left} likes left (${B.clout.perUnusedHand} per ${B.hand.size})`} n={pays[1]} />
+      <PayLine label={tr`${left} [like:Likes] left (${B.clout.perUnusedHand} per ${B.hand.size})`} n={pays[1]} />
       <PayLine label={tr('Interest')} n={pays[2]} />
       <View style={st.rule} />
       <PayLine label={tr('Total')} n={pays.reduce((a, n) => a + n, 0)} big />
@@ -180,7 +180,7 @@ function Page({ i, w }: { i: number; w: number }) {
         <>
           <View style={{ gap: 13 }}>{[1, 2, 3].map((d) => <RoundTarget key={d} save={round} day={d} />)}</View>
           <Title>{tr('Beat the target')}</Title>
-          <P>{tr('Each target asks for an amount of Dopamine. Reach it before you run out of likes, or the run is over.')}</P>
+          <P>{tr('Each target asks for an amount of Dopamine. Reach it before you run out of [like:Likes], or the run is over.')}</P>
           <P>{tr`Every third target has a boss that changes the rules. Beat all ${B.run.rounds} bosses to win.`}</P>
         </>
       );
@@ -191,17 +191,17 @@ function Page({ i, w }: { i: number; w: number }) {
             <Post type="pets" w={136}><SwipeUp /></Post>
             <Rail icon="heart" n={LIKES} fill="#ff3b5c" />
           </View>
-          <Title>{tr('Like it or skip it')}</Title>
-          <P>{tr`Double-tap a post to like it, or tap the heart. You have ${LIKES} likes per target.`}</P>
-          <P>{tr`Swipe up for the next post. Passing a good post without liking or saving it uses a skip, and you have ${B.sleep.skips} per target. With no skips left, you have to like it or save it.`}</P>
+          <Title>{tr('Like it or Skip it')}</Title>
+          <P>{tr`Double-tap a post to [like:Like] it, or tap the heart. You have ${LIKES} [like:Likes] per target.`}</P>
+          <P>{tr`Swipe up for the next post. Passing a good post without a [like:Like] or a [save:Save] uses a [skip:Skip], and you have ${B.sleep.skips} per target. With no [skip:Skips] left, you have to [like:Like] it or [save:Save] it.`}</P>
         </>
       );
     case 2:
       return (
         <>
           <Hits w={w} />
-          <Title>{tr`${B.hand.size} likes make a hit`}</Title>
-          <P>{tr('Like posts of the same category: Fitness, Pets, Food or Travel. The better they match, the more Dopamine and Rush the hit starts with.')}</P>
+          <Title>{tr`${B.hand.size} Likes make a hit`}</Title>
+          <P>{tr('[like:Like] posts of the same category: Fitness, Pets, Food or Travel. The better they match, the more Dopamine and Rush the hit starts with.')}</P>
           <P>{tr`Only the posts that match score. With no match, it's a Plain hit: only ${B.hand.dopamine.none} Dopamine.`}</P>
         </>
       );
@@ -219,20 +219,19 @@ function Page({ i, w }: { i: number; w: number }) {
         <>
           <Saved />
           <Title>{tr('Save it for later')}</Title>
-          <P>{tr`You can see the next ${B.start.foresee} posts coming. If a good one doesn't fit your hit, tap the bookmark to save it. You have ${B.start.saves} saves per target.`}</P>
-          <P>{tr('Hold the bookmark to see your saved posts, and tap one to bring it back.')}</P>
+          <P>{tr`You can see the next ${B.start.foresee} posts coming. If a good one doesn't fit your hit, tap the bookmark to [save:Save] it. You have ${B.start.saves} [save:Saves] per target.`}</P>
+          <P>{tr('Hold the bookmark to see your [save:Saved] posts, and tap one to bring it back.')}</P>
         </>
       );
     case 5:
       return (
         <>
           <Title>{tr('Watch out for bad posts')}</Title>
-          <P>{tr("You can't like them, and they act as soon as they show up. Scrolling past them is free.")}</P>
+          <P>{tr("You can't [like:Like] them, and they act as soon as they show up. Scrolling past them is free.")}</P>
           <View style={[st.card, { gap: 12 }]}>
             {BAD_KINDS.map((k) => (
-              <Row key={k} pic={<CharacterFace id={feedPic(`${BAD_POSTS[k].who}-1`, feed).split('-')[0]} size={54} />}>
-                <Text style={st.name}>{BAD_POSTS[k].name}: </Text>
-                {keyed(BAD_POSTS[k].text(B))}
+              <Row key={k} pic={<CharacterFace id={feedPic(`${BAD_POSTS[k].who}-1`, feed).split('-')[0]} size={54} />} name={BAD_POSTS[k].name}>
+                {BAD_POSTS[k].text(B)}
               </Row>
             ))}
           </View>
@@ -246,7 +245,7 @@ function Page({ i, w }: { i: number; w: number }) {
           <P>{tr('Beat a target and you earn clout to spend in the shop:')}</P>
           <View style={{ gap: 8 }}>
             <Line>{tr`${B.clout.perNight.normal} for a target, ${B.clout.perNight.minor} or ${B.clout.perNight.major} for a boss`}</Line>
-            <Line>{tr`${B.clout.perUnusedHand} for every ${B.hand.size} likes you didn't use`}</Line>
+            <Line>{tr`${B.clout.perUnusedHand} for every ${B.hand.size} [like:Likes] you didn't use`}</Line>
             <Line>{tr`1 for every ${B.clout.interestPer} clout you already had, up to ${B.clout.interestMax}`}</Line>
           </View>
         </>
@@ -256,10 +255,10 @@ function Page({ i, w }: { i: number; w: number }) {
         <>
           <Title>{tr('Build your feed')}</Title>
           <View style={[st.card, { gap: 9, paddingVertical: 10 }]}>
-            <Row pic={<ItemPic id={GUIDED_FRIEND} size={50} />}>{keyed(tr`Friends: they help every time their condition is met. You can follow ${B.friends.slots}.`)}</Row>
-            <Row pic={<ItemPic id={GUIDED_OBJECT} size={50} radius={10} />}>{keyed(tr`Objects: one use each. Most change your posts for the rest of the run. You can hold ${B.objects.slots}.`)}</Row>
-            <Row pic={<View style={st.pack}><PackPic kind="hands" width={42} height={54} /></View>}>{keyed(tr('Packs: open one and pick what you want: friends, objects, new posts or hit levels.'))}</Row>
-            <Row pic={<VoucherPic id="vip" size={50} radius={10} />}>{keyed(tr("Voucher: an upgrade for the whole run. There's a new one after each boss."))}</Row>
+            <Row pic={<ItemPic id={GUIDED_FRIEND} size={50} />}>{tr`Friends: they help every time their condition is met. You can follow ${B.friends.slots}.`}</Row>
+            <Row pic={<ItemPic id={GUIDED_OBJECT} size={50} radius={10} />}>{tr`Objects: one use each. Most change your posts for the rest of the run. You can hold ${B.objects.slots}.`}</Row>
+            <Row pic={<View style={st.pack}><PackPic kind="hands" width={42} height={54} /></View>}>{tr('Packs: open one and pick what you want: friends, objects, new posts or hit levels.')}</Row>
+            <Row pic={<VoucherPic id="vip" size={50} radius={10} />}>{tr("Voucher: an upgrade for the whole run. There's a new one after each boss.")}</Row>
           </View>
           <P small>{tr('Tap anything to see what it does. Refresh changes the offers, but not the voucher. Drag a friend or an object down to sell it. To use an object in the feed, tap it on a post you want to change.')}</P>
           <P small>{tr('Targets keep going up, so start with friends that work well together.')}</P>
@@ -326,8 +325,7 @@ const st = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 14, gap: 14 },
   title: { color: '#fff', fontSize: 28, lineHeight: 36, marginTop: 4 },
   p: { color: '#fff', fontFamily: FONT.heavy, fontSize: 16, lineHeight: 23 },
-  small: { fontSize: 15, lineHeight: 20 },
-  name: { color: S.gold, fontFamily: FONT.black },
+  name: { color: S.gold, fontFamily: FONT.black, fontSize: 15, lineHeight: 20 },
   foot: { paddingHorizontal: 20, paddingTop: 10, gap: 14 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.3)' },
@@ -336,7 +334,6 @@ const st = StyleSheet.create({
   card: { ...sticker, backgroundColor: S.dark, borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowPic: { width: 54, alignItems: 'center' },
-  rowText: { flex: 1, fontSize: 15, lineHeight: 20 },
   bullet: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   rule: { height: 2, backgroundColor: 'rgba(255,255,255,0.2)', marginVertical: 2 },
   pack: { borderRadius: 7, overflow: 'hidden' },

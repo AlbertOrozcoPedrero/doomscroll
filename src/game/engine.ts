@@ -8,7 +8,7 @@ import { bossEffect } from './bosses';
 import { Balance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
-import { sleepMultiplier } from './economy';
+import { beatenAs, difficultyOf } from './difficulty';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
 import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, SEALS, isTonightBad, tonightBad } from './deck';
 import { ChainPost, handCats, handFull, HandId, HandScore, potAdd, scorePot, withHandLevels } from './hands';
@@ -61,7 +61,9 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   // (a friend that keeps bosses away: nothing happens tonight)
   const boss = hasRule(own, 'noboss') ? {} as ReturnType<typeof tonightBoss> : tonightBoss(save);
   const base = runBalance(save);
-  const b = withHandLevels(withRules(base, own), boss.noLevels ? undefined : save.handLevels);
+  // (Late Coffee: more skips, before a boss halves them)
+  const rested = { ...base, sleep: { ...base.sleep, skips: base.sleep.skips + save.upgrades.coffee * base.perLevel.skips } };
+  const b = withHandLevels(withRules(rested, own), boss.noLevels ? undefined : save.handLevels);
   return {
     // (your friends' rules and your hands' levels are in the balance: everything that asks it follows)
     // (tonight's boss last: it has the last word)
@@ -85,7 +87,7 @@ export function targetFor(b: Balance, day: number): number {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Tonight's target for a save */
-export const nightTarget = (save: Pick<SaveData, 'test' | 'character' | 'targets'>, day: number) => save.targets?.[day - 1] ?? targetFor(runBalance(save), day);
+export const nightTarget = (save: Pick<SaveData, 'test' | 'character' | 'difficulty' | 'targets'>, day: number) => save.targets?.[day - 1] ?? targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -294,7 +296,7 @@ const withNext = (ctx: Ctx, n: NightState): NightState => (n.ended || n.posts[n.
 /** What scrolling past this post costs in sleepiness (a bad one: nothing) */
 export function skipCost(ctx: Ctx, post: Post): number {
   if (isSponsored(post) || !isInteractive(post)) return 0;
-  return Math.max(0, 100 / ctx.b.sleep.skips + post.sleepDelta + sleepFlat(ctx.hooks, post)) * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
+  return Math.max(0, 100 / ctx.b.sleep.skips + post.sleepDelta + sleepFlat(ctx.hooks, post)) * product(ctx.hooks, 'sleepMult');
 }
 
 
@@ -420,7 +422,7 @@ export function applyObjectWhy(_ctx: Ctx, night: NightState, objectId: string): 
   if (o.gives.kind === 'bonus' && !post.card) return tr('Not on this post');
   // a new category: the post is dealt again from its deck card (a night without a deck has none)
   if (o.gives.kind === 'type' && !post.card) return tr('Not on this post');
-  if (post.liked) return tr('You liked it already');
+  if (post.liked) return tr('You [like:Liked] it already');
   return null;
 }
 
@@ -609,11 +611,11 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
       const rng = rngFor(night.seed, 'clickbait', post.id);
       let n: NightState = { ...night, saved: [] };
       for (const p of night.saved) n = insertPost(ctx, n, p, n.index + 1 + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread));
-      return log(n, tr('threw your saved posts back into the feed'));
+      return log(n, tr('threw your [save:Saved] posts back into the feed'));
     }
     case 'ragebait': {
       const k = ctx.b.badPosts.rageBaitPosts;
-      return log({ ...night, noLikes: k }, tr`no liking the next ${k} good posts`);
+      return log({ ...night, noLikes: k }, tr`no [like:Likes] for the next ${k} good posts`);
     }
   }
 }
@@ -989,12 +991,16 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
   const found = bossFind(save, r, b);
   const won = r.passed && r.day >= totalNights(save);
   const who = characterOf(save).id;
+  // (Test mode earns no star, and opens no difficulty)
+  const counts = won && !save.test;
+  const firstWin = counts && difficultyOf(save) > beatenAs(save.meta, who);
   return friendsMorning(r, {
     ...save,
     day: save.day + 1,
     firstNightDone: true,
     runOver: !r.passed,
     runWon: won,
+    ...(firstWin ? { firstWin } : {}),
     ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
     runCounts: addRunCounts(save.runCounts, r),
     // category levels earned tonight (events)
@@ -1013,8 +1019,8 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
       bestDay: Math.max(save.meta.bestDay, r.passed ? r.day : r.day - 1),
       bestNight: Math.max(save.meta.bestNight, r.total),
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
-      // (Test mode earns no star)
-      wins: won && !save.test ? { ...save.meta.wins, [who]: (save.meta.wins[who] ?? 0) + 1 } : save.meta.wins,
+      wins: counts ? { ...save.meta.wins, [who]: (save.meta.wins[who] ?? 0) + 1 } : save.meta.wins,
+      beaten: firstWin ? { ...save.meta.beaten, [who]: difficultyOf(save) } : save.meta.beaten,
     },
     // you slept: the next night starts rested
     sleepPct: 0,
@@ -1094,7 +1100,7 @@ export interface Payout {
 }
 /** What the likes you didn't use pay, in words: "10 likes left (1 per 5)" (they come in fives, a hand each) */
 export const likesLeftText = (r: Pick<NightResult, 'handsLeft'>, b: Balance): string =>
-  r.handsLeft ? tr`${r.handsLeft * b.hand.size} likes left (${b.clout.perUnusedHand} per ${b.hand.size})` : tr`Likes left (${b.clout.perUnusedHand} per ${b.hand.size})`;
+  r.handsLeft ? tr`${r.handsLeft * b.hand.size} [like:Likes] left (${b.clout.perUnusedHand} per ${b.hand.size})` : tr`[like:Likes] left (${b.clout.perUnusedHand} per ${b.hand.size})`;
 
 export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
   if (!r.passed) return { night: 0, likes: 0, interest: 0, filters: 0, total: 0 };

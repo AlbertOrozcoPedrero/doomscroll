@@ -15,6 +15,7 @@
  *   grows    a growing friend that grew bounces with its new number
  *   fires    when a friend fires in a hand's scoring, its avatar bounces and glows (state/friendPulse)
  */
+import { RichText } from './Chips';
 import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -335,7 +336,7 @@ export function LoadoutBar(props: Props) {
           <ItemTip id={o.id} title={objectLabel(o)} lines={(props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)).map((l) => (save ? { ...l, text: withObjectNow(o, save, l.text) } : l))} testID={`object-info-${o.id}`}>
             {onUseObject &&
               (blocked ? (
-                <Text style={styles.why} testID="object-why">{blocked}</Text>
+                <View style={styles.why} testID="object-why"><RichText text={blocked} size={13} color="#c9c1e6" center /></View>
               ) : (
                 <StickerButton
                   size="s"
@@ -662,5 +663,5 @@ const styles = StyleSheet.create({
   zones: { position: 'absolute', left: 0, right: 0, height: ZONE_H, flexDirection: 'row', gap: 12 },
 
   half: { flex: 1 },
-  why: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
+  why: { alignItems: 'center' },
 });

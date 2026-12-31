@@ -8,6 +8,7 @@ import { FxLayer } from './src/components/FxLayer';
 import { GuideLayer } from './src/components/GuideLayer';
 import { ScreenWipe } from './src/components/ScreenWipe';
 import { PopoverLayer } from './src/components/Popover';
+import { justOpened } from './src/game/difficulty';
 import { loadRun, writeSave } from './src/game/storage';
 import { FeedScreen, scrollsOn } from './src/screens/FeedScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
@@ -76,7 +77,7 @@ export default function App() {
         {(screen) => (
         <>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} starting={screen.newRun} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} />
+          <MenuScreen save={save} starting={screen.newRun} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c, difficulty) => run().newRun(c, difficulty)} onAbandon={() => run().abandon()} />
         )}
         {(screen.name === 'night' || screen.name === 'payout' || screen.name === 'home' || screen.name === 'round') && <FeedScreen at={screen} save={save} />}
         {screen.name === 'summary' && (
@@ -86,7 +87,8 @@ export default function App() {
             isFirstNight={screen.first}
             onContinue={() => run().toHome()}
             onMenu={() => run().toMenu()}
-            onNewRun={() => run().newRun()}
+            // (one just opened: picking it is up to you)
+            onNewRun={() => (justOpened(save) ? run().toMenu(true) : run().newRun())}
           />
         )}
         </>
