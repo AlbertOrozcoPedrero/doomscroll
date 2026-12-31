@@ -437,6 +437,22 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'who trained who here',
     // 26 forehead to forehead with a German Shepherd
     'his last class today. i\'m not crying',
+    // 27 puppy's first paw, face to face on the mat
+    'first paw ever! proud trainer moment',
+    // 28 Taco in a raincoat refuses to walk in a rainy park
+    'taco looked at the rain and said no. a corgi of principle',
+    // 29 scent-work Beagle and the boxes on a lawn
+    'nose work class. this beagle is a genius 🐶',
+    // 30 Dachshund balances a biscuit on his nose, Sol holds her breath
+    'wait... wait... waaait... 🦴',
+    // 31 from the floor behind Taco, looking up at the pizza she eats
+    'taco only knows one trick. it\'s \'sit when there\'s pizza\'',
+    // 32 Biscuit on his back, facepalm, six dogs in a down-stay
+    'six out of seven. we\'ll get there, Biscuit',
+    // 33 asleep against the sofa with three dogs, from the front
+    'nap time is also training. trust me',
+    // 34 Taco licks her cheek on the porch steps
+    'he ignores every command. except this one',
   ],
   yara: [
     // 1 Churro in a dragon costume
@@ -567,6 +583,18 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'Kiwi found THE leaf. we can go home',
     // 26 Mango walks over her painting
     'he says it was missing something',
+    // 27 Mango tugging her braid, the kitchen shelf above
+    'mango is trying to take my braid home',
+    // 28 Kiwi asleep in cupped hands, bookshelf and lamp above
+    'kiwi fell asleep in my hands. never moving again',
+    // 29 bath time in a dish, shelf and copper pans above
+    'bird bath! i\'m wetter than they are',
+    // 30 Kiwi beak kiss at the arched window, a left hand
+    'kiwi kisses! tiny beak, big love',
+    // 31 Kiwi in her dungaree pocket, one continuous room
+    'pocket kiwi. the best kind of kiwi 💚',
+    // 32 whistling duet with Kiwi, ukulele, a left hand
+    'duet practice. kiwi is the better singer, honestly 🎶',
   ],
   // food
   mei: [

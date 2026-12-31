@@ -299,6 +299,7 @@ Her 13 scenes: 01 protection training: in her full padded bite suit, a Malinois 
 Already done: all 13 + sheet (2026-12-18, Sol project, 4 chats; 08 and 10 redone).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Taco in a raincoat refuses the rain; 15 scent-work Beagle and the boxes; 16 Labrador dock dive; 17 puppy graduation selfie; 18 Taco sits for pizza, friend shocked; 19 Dutch Shepherd "out" at night; 20 sunset beach run with five dogs.
 Pictures 25-26 (2026-12-31, new): 25 = puppy shakes off its bath, foam beard; 26 = forehead to forehead with a German Shepherd.
+Pictures 27-34 (2026-12-31, redrawn after the review): 27 = 2, puppy's first paw, face to face on the mat; 28 = 14, Taco in a raincoat refuses to walk in a rainy park; 29 = 15, scent-work Beagle and the boxes on a lawn; 30 = 16, Dachshund balances a biscuit on his nose, Sol holds her breath; 31 = 18, from the floor behind Taco, looking up at the pizza she eats; 32 = 21, Biscuit on his back, facepalm, six dogs in a down-stay; 33 = 22, asleep against the sofa with three dogs, from the front; 34 = 24, Taco licks her cheek on the porch steps. Albert: Sol is athletic, not muscular (slim-toned arms, normal shoulders, soft jaw).
 ```
 
 ```
@@ -332,6 +333,7 @@ Her 13 scenes: 01 Mango and Kiwi cuddled on her shoulder, faces pressed together
 Already done: all 13 + sheet (2026-12-17, ChatGPT chat "Pip"; 09-12 redone in a fresh chat "Pip 2" with the sheet attached and a rule for natural bird eyes).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Mango typing on her laptop; 15 Kiwi in her dungaree pocket; 16 Lima and Kiwi share millet; 17 balcony plants, all three birds; 18 Mango screaming at the camera; 19 whistling duet with Kiwi, ukulele; 20 Halloween pumpkin with Mango and Kiwi.
 Pictures 24-26 (2026-12-31, new): 24 = watching raindrops with the birds; 25 = jumping into the autumn leaves; 26 = Mango walks over her painting.
+Pictures 27-32 (2026-12-31, redrawn after the review): 27 = 2, Mango tugging her braid, the kitchen shelf above; 28 = 3, Kiwi asleep in cupped hands, bookshelf and lamp above; 29 = 5, bath time in a dish, shelf and copper pans above; 30 = 7, Kiwi beak kiss at the arched window, a left hand; 31 = 15, Kiwi in her dungaree pocket, one continuous room; 32 = 19, whistling duet with Kiwi, ukulele, a left hand.
 ```
 
 ### FOOD

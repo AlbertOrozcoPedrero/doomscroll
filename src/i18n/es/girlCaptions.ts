@@ -226,6 +226,14 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'ignora todas las órdenes. menos esta',
     'aquí quién entrena a quién',
     'hoy ha sido su última clase. no estoy llorando',
+    '¡primera patita! momento de entrenadora orgullosa',
+    'taco miró la lluvia y dijo que no. un corgi de principios',
+    'clase de olfato. esta beagle es un genio 🐶',
+    'espera... espera... espeeera... 🦴',
+    'taco solo sabe un truco. se llama «sentado si hay pizza»',
+    'seis de siete. ya lo conseguiremos, Biscuit',
+    'la siesta también es entrenar. fíate de mí',
+    'ignora todas las órdenes. menos esta',
   ],
   yara: [
     'contemplad a sir churro, temible dragón del montón de heno',
@@ -293,6 +301,12 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'cada uno ha elegido una gota. va ganando la de Kiwi',
     'Kiwi ha encontrado LA hoja. ya podemos irnos',
     'dice que le faltaba algo',
+    'mango intenta llevarse mi trenza a casa',
+    'kiwi se ha dormido en mis manos. no me muevo nunca más',
+    '¡baño de pájaros! estoy más mojada que ellos',
+    '¡besitos de kiwi! pico pequeño, amor grande',
+    'kiwi de bolsillo. el mejor tipo de kiwi 💚',
+    'ensayo de dúo. la verdad, kiwi canta mejor 🎶',
   ],
   // food
   mei: [
