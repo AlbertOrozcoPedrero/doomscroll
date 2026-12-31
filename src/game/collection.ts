@@ -1,5 +1,5 @@
 /**
- * The Collection: every friend, object, pack, voucher, kind of hand, pair's ability, boss, post layer (rarity, filter,
+ * The Collection: every friend, object, offer (pack), voucher, kind of hand, pair's ability, boss, post layer (rarity, filter,
  * hashtag) and bad post in the game, as one flat list of entries the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
@@ -17,9 +17,9 @@ import { TYPE_MAP, TYPES } from './content';
 import { BAD_KINDS, BAD_POSTS, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 import { offeredUpgrades } from './economy';
 import { HAND_IDS, HAND_NAMES, HAND_TEXTS } from './hands';
-import { OBJECT_PACK_KINDS, objectTexts, PACK_KINDS, PACK_SIZES, packSize, packText } from './objectPack';
+import { OBJECT_PACK_KINDS, objectTexts, PACK_SIZES, packSize, packText } from './objectPack';
 import { objectLabel, OBJECTS } from './objects';
-import { TypeId } from './types';
+import { ObjectPackKind, TypeId } from './types';
 import { capital, tr } from '../i18n';
 
 export type CollectionTab = 'friends' | 'objects' | 'packs' | 'upgrades' | 'hands' | 'abilities' | 'achievements' | 'bosses' | 'layers';
@@ -33,7 +33,7 @@ export interface CollectionEntry {
   name: string;
   /** token text (RichText) */
   description: string;
-  /** the description in parts, each with where it applies (an object: at night, in a pack) */
+  /** the description in parts, each with where it applies (an object: in the feed, in the shop) */
   lines?: { label?: string; text: string }[];
   rarity?: Rarity;
   group: string;
@@ -68,10 +68,10 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'filter', label: tr('Filters') },
     { id: 'type', label: tr('Categories') },
     { id: 'feed', label: tr('Your feed') },
-    { id: 'hands', label: tr('Algorithm pack') },
-    { id: 'dark', label: tr('Dark web pack') },
+    { id: 'hands', label: tr('Algorithm') },
+    { id: 'dark', label: tr('Dark web') },
   ],
-  packs: [{ id: 'pack', label: tr('Packs') }],
+  packs: [{ id: 'pack', label: tr('Offers') }],
   hands: [{ id: 'hand', label: tr('Hits') }],
   abilities: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
   achievements: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
@@ -91,6 +91,9 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   ],
 };
 
+/** What each offer (a pack: the player never reads that word here) is called, as the shop's drawing of it says */
+const OFFER_NAMES: Record<ObjectPackKind, string> = { objects: tr('Objects'), hands: tr('Algorithm'), dark: tr('Dark web'), friends: tr('Friends'), posts: tr('Posts') };
+
 const typesIn = (text: string): TypeId[] => [...new Set([...text.matchAll(/\[type:(\w+)\]/g)].map((m) => m[1] as TypeId))].filter((t) => t in TYPE_MAP);
 
 /** Which value(s) a text talks about: [see] [like] [both] */
@@ -109,7 +112,7 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
     out.push({ id: f.id, tab: 'friends', name: friendHandle(f), description, rarity: f.rarity, group: f.target.kind, types: f.target.kind === 'type' ? [f.target.id] : [], values: valuesIn(description), look: { kind: 'friend', id: f.id } });
   }
   for (const o of OBJECTS) {
-    const lines = objectTexts(o, b);
+    const lines = objectTexts(o, b, tr('In the shop'));
     const description = lines.map((l) => (l.label ? `${l.label}: ${l.text}` : l.text)).join('. ');
     const k = o.gives.kind;
     const group = o.only ?? (k === 'rarity' || k === 'seal' || k === 'filter' || k === 'type' ? k : 'feed');
@@ -117,7 +120,7 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
   }
   const sizes = PACK_SIZES.map((s) => tr`${packSize(s, b).picks} of ${packSize(s, b).objects}`);
   for (const k of OBJECT_PACK_KINDS.filter((x) => b.objects.packs.kinds[x] > 0)) {
-    out.push({ id: `pack:${k}`, tab: 'packs', name: PACK_KINDS[k].name, description: packText(k, tr`${sizes.slice(0, -1).join(', ')} or ${sizes[sizes.length - 1]}`), group: 'pack', types: [], values: [], look: { kind: 'pack', id: k } });
+    out.push({ id: `pack:${k}`, tab: 'packs', name: OFFER_NAMES[k], description: packText(k, tr`${sizes.slice(0, -1).join(', ')} or ${sizes[sizes.length - 1]}`), group: 'pack', types: [], values: [], look: { kind: 'pack', id: k } });
   }
   for (const id of HAND_IDS) {
     const l = b.hand.perLevel[id];

@@ -23,6 +23,11 @@ describe('collection', () => {
     expect(new Set(all.map((e) => `${e.tab}/${e.id}`)).size).toBe(all.length);
   });
 
+  it('no text says "pack": in the shop they are a parcel, a chat, faces…', () => {
+    for (const e of all) expect([e.name, e.description, ...(e.lines ?? []).map((l) => l.label ?? '')].join(' ')).not.toMatch(/\bpacks?\b/i);
+    for (const g of Object.values(GROUPS).flat()) expect(g.label).not.toMatch(/\bpacks?\b/i);
+  });
+
   it('every entry is in one of its tab\'s groups', () => {
     for (const e of all) expect(GROUPS[e.tab].map((g) => g.id)).toContain(e.group);
   });

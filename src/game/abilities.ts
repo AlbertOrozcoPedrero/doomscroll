@@ -57,7 +57,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
   },
   // ——— pets ———
   hana: {
-    text: tr('My Plain hit, Double-Double and Triple start at level 2, and every shop has an Algorithm pack, but I can hold 1 fewer object'),
+    text: tr('My Plain hit, Double-Double and Triple start at level 2, and every shop has an Algorithm offer, but I can hold 1 fewer object'),
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots - 1, packs: { ...b.objects.packs, always: 'hands' } } }),
     // (the three lowest)
     start: (s) => ({ ...s, handLevels: Object.fromEntries(HAND_IDS.slice(0, 3).map((id) => [id, 1])) }),
@@ -92,7 +92,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
   marisol: { text: tr('All the good posts in my feed start as [type:travel] or [type:fitness]'), balance: (b) => ({ ...b, deck: { ...b.deck, suits: ['travel', 'fitness'], perSuit: 24 } }) },
   lena: { text: tr('I start with a small feed, of 40 good posts and 4 bad ones'), balance: (b) => ({ ...b, deck: { ...b.deck, perSuit: 10, ads: 4 } }) },
   juno: {
-    text: tr('I start with 2 Dark web objects, and every shop has a Dark web pack'),
+    text: tr('I start with 2 Dark web objects, and every shop has a Dark web offer'),
     balance: (b) => ({ ...b, objects: { ...b.objects, packs: { ...b.objects.packs, always: 'dark' } } }),
     // (one you can use at night: not the ones for a whole pack, nor a jackpot)
     start: (s) => ({ ...s, objects: OBJECTS.filter((o) => o.only === 'dark' && o.gives.kind !== 'pack' && !o.odds).map((o) => o.id).slice(0, 2) }),

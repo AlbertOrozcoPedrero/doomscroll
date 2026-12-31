@@ -143,10 +143,10 @@ function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, side:
 }
 
 /**
- * A +dopamine friend (Common) and a +Rush friend (Uncommon) for the same posts: +15 and +4, or more for posts that are
- * harder to collect
+ * A +dopamine friend (Common) and a +Rush friend (Uncommon) for the same posts: +20 and +6 (every filter and hashtag
+ * the same), or more for the rarities harder to get
  */
-const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string, dopamine = 15, rush = 4): FriendDef[] => [
+const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string, dopamine = 20, rush = 6): FriendDef[] => [
   friend(chipsEmoji, 'common', target, 'seen', { add: dopamine }),
   friend(multEmoji, 'uncommon', target, 'like', { add: rush }),
 ];
@@ -169,18 +169,18 @@ const ROSTER: FriendDef[] = [
   // filters
   ...pair({ kind: 'filter', id: 'bw' }, '🎞️', '🖤'),
   ...pair({ kind: 'filter', id: 'sparkle' }, '✨', '💎'),
-  ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇', 20, 6),
+  ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇'),
   ...pair({ kind: 'filter', id: 'doodles' }, '✏️', '🖍️'),
   ...pair({ kind: 'filter', id: 'glitch' }, '👾', '🔮'),
   ...pair({ kind: 'filter', id: 'instant' }, '📒', '🤳'),
   // rarities (editions)
-  ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️', 20, 6),
+  ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️'),
   ...pair({ kind: 'rarity', id: 'trending' }, '📈', '🚀', 30, 8),
   ...pair({ kind: 'rarity', id: 'viral' }, '🔥', '🌋', 40, 12),
   // hashtags (seals)
-  ...pair({ kind: 'seal', id: 'relatable' }, '🔂', '🔁', 25, 6),
+  ...pair({ kind: 'seal', id: 'relatable' }, '🔂', '🔁'),
   ...pair({ kind: 'seal', id: 'motivation' }, '💰', '💸'),
-  ...pair({ kind: 'seal', id: 'duet' }, '👯', '🎤', 30, 9),
+  ...pair({ kind: 'seal', id: 'duet' }, '👯', '🎤'),
   // hands
   hand('👟', 'common', 'twoPair', 'seen', { add: 15 }),
   hand('🧦', 'uncommon', 'twoPair', 'like', { add: 3 }),

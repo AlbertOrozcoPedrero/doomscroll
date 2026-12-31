@@ -175,7 +175,7 @@ describe('travel', () => {
     expect(night(as('priya'), 3).friends).toHaveLength(1);
     expect(night(as('priya'), 6, false).friends).toHaveLength(0);
     expect(night(plain, 6).friends).toHaveLength(0);
-    const full = { ...as('priya'), friends: ['pets.seen.4', 'food.seen.4', 'travel.seen.4', 'fitness.seen.4', 'bw.seen.15', 'bw.like.4'] };
+    const full = { ...as('priya'), friends: ['pets.seen.4', 'food.seen.4', 'travel.seen.4', 'fitness.seen.4', 'bw.seen.20', 'bw.like.6'] };
     const f = night(full, 6);
     expect(f.friends).toEqual(full.friends);
     expect(f.lastPayout!.found!.clout).toBe(4);

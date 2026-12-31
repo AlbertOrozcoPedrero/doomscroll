@@ -476,7 +476,7 @@ Pictures 40-41 (2026-12-31, new): 40 = pointing at the giants of Abu Simbel; 41 
 ## Part 3: friends and objects (draft 2026-12-19, for review)
 
 > **DO FIRST, before the boys (Albert, 2026-12-31): 9 pictures for the new filters** (Doodles, Glitch, Instant). They're in the game already and show an emoji until drawn.
-> - 6 friends: `doodles.seen.15`, `doodles.like.4`, `glitch.seen.15`, `glitch.like.4`, `instant.seen.15`, `instant.like.4` → `assets/friends/<id>.png`
+> - 6 friends: `doodles.seen.20`, `doodles.like.6`, `glitch.seen.20`, `glitch.like.6`, `instant.seen.20`, `instant.like.6` → `assets/friends/<id>.png`
 > - 3 objects: `make.doodles`, `make.glitch`, `make.instant` → `assets/objects/<id>.png`, in the anime cel style of the objects in the game now (attach a few), not the glossy one
 >
 > Their cards are below, under Filters and in the objects' cards. Then: `npx tsx scripts/friend-panels.ts`, `npx tsx scripts/menu-tiles.ts`, take their ids out of `TO_DRAW` in `src/game/__tests__/friends.test.ts`, and delete this note.
@@ -491,7 +491,7 @@ How it works:
 - **Two ChatGPT projects,** "Friends" and "Objects", each with its own master prompt. Pick "Crea una imagen" before each message. Start a fresh chat every 3–4 pictures and attach the first approved picture as the style reference.
 - **One picture per message.** The first 36 took about 43% of a 5-hour Plus limit.
 - **Size:** the bar shows them at 40 px (friends in a circle, objects in a rounded square), and the shop at 116 px. So each picture needs one big, simple shape and one dominant colour. Fine detail is lost.
-- **Files:** `assets/friends/<id>.png` and `assets/objects/<id>.png`, where `<id>` is the alias (`bw.like.4`, `make.viral`). Then `npx tsx scripts/friend-panels.ts` makes the small copies and their index, which the game shows by alias (`src/components/ItemPic.tsx`).
+- **Files:** `assets/friends/<id>.png` and `assets/objects/<id>.png`, where `<id>` is the alias (`bw.like.6`, `make.viral`). Then `npx tsx scripts/friend-panels.ts` makes the small copies and their index, which the game shows by alias (`src/components/ItemPic.tsx`).
 
 ### Effect colours (the picture's dominant colour)
 - Categories: PETS orange #ffa24d → #e8590c, FITNESS green #5ee07a → #139a5f, FOOD pink #ff6b8a → #c2185b, TRAVEL blue #5aa9ff → #2b59d9
@@ -538,18 +538,18 @@ FRIEND CARD: travel.seen.4 · @gate.42 · TRAVEL blue · a sunburnt backpacker w
 
 Filters:
 ```
-FRIEND CARD: bw.seen.15 · @grain.theo · B&W (whole picture black and white, film grain) · a hipster film photographer in a beanie and turtleneck, old film camera raised to his eye
-FRIEND CARD: bw.like.4 · @noir.vesper · B&W (high contrast, one dramatic shadow) · a noir fashion model in a veiled hat and dark lipstick, half her face in shadow, cool stare
-FRIEND CARD: sparkle.seen.15 · @glitter.gigi · Sparkle (lilac-white, glitter) · a bubbly makeup artist with glitter on her cheeks, holding a big brush that throws sparkles
-FRIEND CARD: sparkle.like.4 · @idol.kai · Sparkle (lilac-white, diamond lens stars) · a pop idol in a rhinestone jacket under stage lights, a diamond earring, a confident wink
+FRIEND CARD: bw.seen.20 · @grain.theo · B&W (whole picture black and white, film grain) · a hipster film photographer in a beanie and turtleneck, old film camera raised to his eye
+FRIEND CARD: bw.like.6 · @noir.vesper · B&W (high contrast, one dramatic shadow) · a noir fashion model in a veiled hat and dark lipstick, half her face in shadow, cool stare
+FRIEND CARD: sparkle.seen.20 · @glitter.gigi · Sparkle (lilac-white, glitter) · a bubbly makeup artist with glitter on her cheeks, holding a big brush that throws sparkles
+FRIEND CARD: sparkle.like.6 · @idol.kai · Sparkle (lilac-white, diamond lens stars) · a pop idol in a rhinestone jacket under stage lights, a diamond earring, a confident wink
 FRIEND CARD: goldhour.seen.20 · @sunset.sam · Gold Hour (warm amber sunset) · a laid-back surfer with wet hair and a surfboard on his shoulder, sun low behind him
 FRIEND CARD: goldhour.like.6 · @golden.aurelia · Gold Hour (backlit golden halo) · a fashion influencer on a rooftop at sunset, the sun a halo behind her hair, flowing scarf
-FRIEND CARD: doodles.seen.15 · @scribble.sid · BLUE background (gives Dopamine) · Doodles (white, pink and yellow marker lines) · a bored art student with messy hair, little marker hearts and stars drawn on his cheeks and hoodie, chewing a yellow marker cap
-FRIEND CARD: doodles.like.4 · @mural.queen · RED background (gives Rush) · Doodles (white, pink and yellow marker lines) · a famous street artist in paint-splashed white dungarees, a drawn yellow crown floating over her braids, a fat marker held like a sceptre
-FRIEND CARD: glitch.seen.15 · @laggy.larry · BLUE background (gives Dopamine) · Glitch (cyan and hot pink) · a gamer with a headset frozen mid-sneeze by a bad connection, two thin slices of his picture out of place, his face still easy to read
-FRIEND CARD: glitch.like.4 · @glitch.witch · RED background (gives Rush) · Glitch (cyan and hot pink) · a cyber witch in a pointed hat with cyan light lines, her edges pulled apart in cyan and pink, a sly smile
-FRIEND CARD: instant.seen.15 · @scrapbook.sue · BLUE background (gives Dopamine) · Instant (cream-white paper) · a cosy scrapbooker in her fifties in a cream cardigan, round glasses, a strip of tape on her finger, hugging a fat album of instant photos
-FRIEND CARD: instant.like.4 · @analog.diva · RED background (gives Rush) · Instant (cream-white paper) · a glamorous seventies-style model with big hair and a cream suit, fanning herself with a handful of blank instant photos, a camera flash behind her
+FRIEND CARD: doodles.seen.20 · @scribble.sid · BLUE background (gives Dopamine) · Doodles (white, pink and yellow marker lines) · a bored art student with messy hair, little marker hearts and stars drawn on his cheeks and hoodie, chewing a yellow marker cap
+FRIEND CARD: doodles.like.6 · @mural.queen · RED background (gives Rush) · Doodles (white, pink and yellow marker lines) · a famous street artist in paint-splashed white dungarees, a drawn yellow crown floating over her braids, a fat marker held like a sceptre
+FRIEND CARD: glitch.seen.20 · @laggy.larry · BLUE background (gives Dopamine) · Glitch (cyan and hot pink) · a gamer with a headset frozen mid-sneeze by a bad connection, two thin slices of his picture out of place, his face still easy to read
+FRIEND CARD: glitch.like.6 · @glitch.witch · RED background (gives Rush) · Glitch (cyan and hot pink) · a cyber witch in a pointed hat with cyan light lines, her edges pulled apart in cyan and pink, a sly smile
+FRIEND CARD: instant.seen.20 · @scrapbook.sue · BLUE background (gives Dopamine) · Instant (cream-white paper) · a cosy scrapbooker in her fifties in a cream cardigan, round glasses, a strip of tape on her finger, hugging a fat album of instant photos
+FRIEND CARD: instant.like.6 · @analog.diva · RED background (gives Rush) · Instant (cream-white paper) · a glamorous seventies-style model with big hair and a cream suit, fanning herself with a handful of blank instant photos, a camera flash behind her
 ```
 
 Rarities:
@@ -564,12 +564,12 @@ FRIEND CARD: viral.like.12 · @meltdown.max · Viral magenta · a meme lord in s
 
 Hashtags:
 ```
-FRIEND CARD: relatable.seen.25 · @same.tbh · #relatable red · a tired young woman in pyjamas wrapped in a red blanket, phone glowing on her face at 3 a.m., dark circles
+FRIEND CARD: relatable.seen.20 · @same.tbh · #relatable red · a tired young woman in pyjamas wrapped in a red blanket, phone glowing on her face at 3 a.m., dark circles
 FRIEND CARD: relatable.like.6 · @literally.me · #relatable red · a meme-page admin in a red hoodie, surrounded by mirrored copies of himself all nodding the same way
-FRIEND CARD: motivation.seen.15 · @grind.greg · #motivation gold · a hustle bro awake at 4 a.m. with a gold coffee mug, sweatband, intense stare, gold sunrise
-FRIEND CARD: motivation.like.4 · @yacht.vance · #motivation gold · a finance guru on a yacht in gold sunglasses, banknotes flying out of his hand
-FRIEND CARD: duet.seen.30 · @twinsies · #duet blue · twin sisters doing the same dance move side by side, matching blue outfits, cheek to cheek
-FRIEND CARD: duet.like.9 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
+FRIEND CARD: motivation.seen.20 · @grind.greg · #motivation gold · a hustle bro awake at 4 a.m. with a gold coffee mug, sweatband, intense stare, gold sunrise
+FRIEND CARD: motivation.like.6 · @yacht.vance · #motivation gold · a finance guru on a yacht in gold sunglasses, banknotes flying out of his hand
+FRIEND CARD: duet.seen.20 · @twinsies · #duet blue · twin sisters doing the same dance move side by side, matching blue outfits, cheek to cheek
+FRIEND CARD: duet.like.6 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
 ```
 
 **To review (2026-12-29):** the picture of `quad.like.x1.5` (a card shark with four cards) still shows the old idea of playing hands of cards; the game calls them hits now. Left as it is for now (Albert).

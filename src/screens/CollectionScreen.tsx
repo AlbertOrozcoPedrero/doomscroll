@@ -1,7 +1,7 @@
 /**
  * Collection (main menu): everything in the game (game/collection.ts).
  *
- *   tabs      Friends · Objects · Packs · Vouchers · … (with counts)
+ *   tabs      Friends · Objects · Offers · Vouchers · … (with counts)
  *   group     one chip per group (what kind of effect), with counts, if there's more than one; tap again to clear
  *   category  icon-only category chips: show what mentions any of the picked categories
  *   value     Seen / Like chips: show what touches any of them
@@ -29,7 +29,8 @@ import type { HandId } from '../game/hands';
 import type { BossId, ObjectPackKind } from '../game/types';
 import { BossPic } from '../components/BossPic';
 import { ItemPic } from '../components/ItemPic';
-import { PackPic, VoucherPic } from '../components/ShopPics';
+import { VoucherPic } from '../components/ShopPics';
+import { PackFace } from '../components/FriendShop';
 import { Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { TipLines } from '../components/Tip';
@@ -38,7 +39,7 @@ import { tr } from '../i18n';
 const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: tr('Friends') },
   { id: 'objects', label: tr('Objects') },
-  { id: 'packs', label: tr('Packs') },
+  { id: 'packs', label: tr('Offers') },
   { id: 'upgrades', label: tr('Vouchers') },
   { id: 'hands', label: tr('Hits') },
   { id: 'abilities', label: tr('Abilities') },
@@ -185,6 +186,17 @@ const HAND_LOOK: Record<HandId, (string | null)[]> = {
   five: [S.pink, S.pink, S.pink, S.pink, S.pink],
 };
 
+/** an offer as the shop draws it, small */
+const OFFER = { w: 148, h: 147, scale: 0.44 };
+function OfferLook({ kind }: { kind: ObjectPackKind }) {
+  const side = { width: OFFER.w * OFFER.scale, height: OFFER.h * OFFER.scale };
+  return (
+    <View style={[side, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={`offer-look-${kind}`}>
+      <View style={{ width: OFFER.w, height: OFFER.h, transform: [{ scale: OFFER.scale }] }}><PackFace kind={kind} count="1/3" seed="collection" /></View>
+    </View>
+  );
+}
+
 function EntryLook({ e }: { e: CollectionEntry }) {
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
@@ -209,7 +221,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
       </View>
     );
   }
-  if (e.look.kind === 'pack') return <View style={styles.packLook}><PackPic kind={e.look.id as ObjectPackKind} width={34} height={LOOK - 4} /></View>;
+  if (e.look.kind === 'pack') return <OfferLook kind={e.look.id as ObjectPackKind} />;
   if (e.look.kind === 'hand') return box(<View style={styles.handLook}>{HAND_LOOK[e.look.id as HandId].map((c, i) => <View key={i} style={[styles.handPost, { backgroundColor: c ?? 'rgba(255,255,255,0.25)' }]} />)}</View>);
   // a layer: its mark, as on a post (the rarity's icon, the filter's glyph, the hashtag's #)
     const [layer, id] = e.look.id.split(':') as ['rarity' | 'filter' | 'seal', string];
@@ -259,7 +271,6 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 15, lineHeight: 21 },
   entry: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: S.box, borderRadius: 17, borderLeftWidth: 9, padding: 9, marginHorizontal: 3, marginBottom: 6 },
   lookBox: { width: LOOK, height: LOOK, borderRadius: 11, backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
-  packLook: { width: 38, height: LOOK, overflow: 'hidden', borderRadius: 7, borderWidth: 2, borderColor: '#fff', marginHorizontal: 5 },
   handLook: { flexDirection: 'row', gap: 2 },
   handPost: { width: 6, height: 18, borderRadius: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

@@ -27,7 +27,7 @@ const PORT = 8796;
 
 const run = (seed: number, more: Partial<SaveData>): SaveData =>
   ensureShop({ ...newSave(seed), firstNightDone: true, deck: startingDeck(seed), ...more });
-const crew = ['pets.seen.4', 'hyped.like.6', 'sparkle.like.4', 'triple.like.2', 'tripledouble.like.4'];
+const crew = ['pets.seen.4', 'hyped.like.6', 'sparkle.like.6', 'triple.like.2', 'tripledouble.like.4'];
 const freya = { character: 'freya', friends: crew, objects: ['make.viral', 'make.sparkle'], clout: 34 };
 const wins = { freya: 2, finn: 1, hana: 1, ming: 1 };
 

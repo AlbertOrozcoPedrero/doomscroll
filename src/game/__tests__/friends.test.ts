@@ -14,10 +14,10 @@ describe('the roster', () => {
   it('one per category, a dopamine and a Rush friend per filter, rarity and hashtag, then hands, the night, rules and legends', () => {
     expect(FRIENDS.map((f) => f.id)).toEqual([
       'pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4',
-      'bw.seen.15', 'bw.like.4', 'sparkle.seen.15', 'sparkle.like.4', 'goldhour.seen.20', 'goldhour.like.6',
-      'doodles.seen.15', 'doodles.like.4', 'glitch.seen.15', 'glitch.like.4', 'instant.seen.15', 'instant.like.4',
+      'bw.seen.20', 'bw.like.6', 'sparkle.seen.20', 'sparkle.like.6', 'goldhour.seen.20', 'goldhour.like.6',
+      'doodles.seen.20', 'doodles.like.6', 'glitch.seen.20', 'glitch.like.6', 'instant.seen.20', 'instant.like.6',
       'hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12',
-      'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
+      'relatable.seen.20', 'relatable.like.6', 'motivation.seen.20', 'motivation.like.6', 'duet.seen.20', 'duet.like.6',
       'doubledouble.seen.15', 'doubledouble.like.3', 'triple.seen.8', 'triple.like.2', 'tripledouble.like.4', 'quad.like.x1.5', 'penta.like.x3', 'rainbow.like.5',
       'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'tripledouble.grow.like.1',
       'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.2', 'saved.seen.30', 'fifth.like.x2',
@@ -32,9 +32,13 @@ describe('the roster', () => {
     expect(new Set(FRIENDS.map((f) => f.emoji)).size).toBe(FRIENDS.length);
   });
 
+  it('every filter\'s and every hashtag\'s friends give the same: +20 Dopamine, +6 Rush', () => {
+    for (const f of FRIENDS.filter((x) => x.target.kind === 'filter' || x.target.kind === 'seal')) expect([f.id, f.add]).toEqual([f.id, f.side === 'seen' ? 20 : 6]);
+  });
+
   it('every layer friend and every object that changes a post has its picture (the rest show their emoji until drawn)', () => {
     // waiting for theirs: the first pictures to make (scripts/post-art-prompt.md, Part 3). Drawn: take it out of here
-    const TO_DRAW = ['doodles.seen.15', 'doodles.like.4', 'glitch.seen.15', 'glitch.like.4', 'instant.seen.15', 'instant.like.4', 'make.doodles', 'make.glitch', 'make.instant'];
+    const TO_DRAW = ['doodles.seen.20', 'doodles.like.6', 'glitch.seen.20', 'glitch.like.6', 'instant.seen.20', 'instant.like.6', 'make.doodles', 'make.glitch', 'make.instant'];
     const bare = [...FRIENDS.filter((f) => isLayerFriend(f) && !FRIEND_ART[f.id]), ...OBJECTS.filter((o) => o.id.startsWith('make.') && !OBJECT_ART[o.id])].map((x) => x.id);
     expect(bare).toEqual(TO_DRAW);
   });
@@ -44,7 +48,7 @@ describe('the roster', () => {
     expect(friendHandle(f)).toBe('@walkies.wes');
     expect(friendText(f)).toBe('When a [type:pets] post scores, I give +4 Dopamine');
     expect(friendText(FRIEND_MAP['viral.like.12'])).toBe('When a [post:viral] post scores, I give +12 Rush');
-    expect(friendText(FRIEND_MAP['duet.seen.30'])).toBe('When a [tag:duet] post scores, I give +30 Dopamine');
+    expect(friendText(FRIEND_MAP['duet.seen.20'])).toBe('When a [tag:duet] post scores, I give +20 Dopamine');
   });
 
   it('the Collection lists every friend in its own tab', () => {
@@ -71,17 +75,17 @@ describe('scoring', () => {
   it('only matching posts: category, filter, rarity, hashtag', () => {
     const on = (id: string, p: Partial<Post>, info = good) => friendsOn([FRIEND_MAP[id]], post(p), info).length;
     expect(on('pets.seen.4', { type: 'food' }, { edited: true, category: 'food' })).toBe(0);
-    expect(on('sparkle.seen.15', { filter: 'sparkle' })).toBe(1);
-    expect(on('sparkle.seen.15', { filter: 'goldhour' })).toBe(0);
+    expect(on('sparkle.seen.20', { filter: 'sparkle' })).toBe(1);
+    expect(on('sparkle.seen.20', { filter: 'goldhour' })).toBe(0);
     expect(on('hyped.like.6', { rarity: 'rare' })).toBe(1);
     expect(on('trending.seen.30', { rarity: 'viral' })).toBe(0);
-    expect(on('relatable.seen.25', { seal: 'relatable' })).toBe(1);
-    expect(on('motivation.like.4', { seal: 'duet' })).toBe(0);
+    expect(on('relatable.seen.20', { seal: 'relatable' })).toBe(1);
+    expect(on('motivation.like.6', { seal: 'duet' })).toBe(0);
   });
 
   it('a wild (Black & White) card counts as its run\'s category; ads and minigames get nothing', () => {
     expect(friendsOn([FRIEND_MAP['food.seen.4']], post({ filter: 'bw' }), { edited: true, category: 'food' })).toHaveLength(1);
-    expect(friendsOn([FRIEND_MAP['bw.seen.15']], post({ filter: 'bw' }), { edited: true, category: 'food' })).toHaveLength(1);
+    expect(friendsOn([FRIEND_MAP['bw.seen.20']], post({ filter: 'bw' }), { edited: true, category: 'food' })).toHaveLength(1);
     expect(friendsOn([FRIEND_MAP['pets.seen.4']], post({}), { edited: false, category: 'pets' })).toHaveLength(0);
   });
 
@@ -154,14 +158,16 @@ describe('the save', () => {
     expect(m.friends).toEqual(['pets.seen.4']);
   });
 
-  it('a stored save\'s ×2 friends become the +2 Mult ones (`bw.seen.x2` → `bw.like.4`)', () => {
-    expect(migrateSave({ ...makeSave(), friends: ['bw.seen.x2', 'viral.seen.40'] }).friends).toEqual(['bw.like.4', 'viral.seen.40']);
+  it('a stored save\'s ×2 friends become the +2 Mult ones (`bw.seen.x2` → `bw.like.6`)', () => {
+    expect(migrateSave({ ...makeSave(), friends: ['bw.seen.x2', 'viral.seen.40'] }).friends).toEqual(['bw.like.6', 'viral.seen.40']);
   });
 
   it('a stored save keeps the friends whose number (and so their alias) changed', () => {
     const old = ['hyped.seen.10', 'hyped.like.2', 'trending.seen.10', 'trending.like.2', 'viral.seen.10', 'viral.like.2', 'duet.seen.10', 'duet.like.2'];
-    const now = ['hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12', 'duet.seen.30', 'duet.like.9'];
+    const now = ['hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12', 'duet.seen.20', 'duet.like.6'];
     expect(migrateSave({ ...makeSave(), friends: old }).friends).toEqual(now);
+    // (31 Dec 2026: the filters' and hashtags' all the same)
+    expect(migrateSave({ ...makeSave(), friends: ['duet.seen.30', 'duet.like.9', 'relatable.seen.25', 'bw.seen.15', 'bw.like.4'] }).friends).toEqual(['duet.seen.20', 'duet.like.6', 'relatable.seen.20', 'bw.seen.20', 'bw.like.6']);
   });
 });
 

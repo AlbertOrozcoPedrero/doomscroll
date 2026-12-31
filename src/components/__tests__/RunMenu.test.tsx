@@ -13,8 +13,8 @@ import { Tip } from '../Tip';
 const named = (id: string) => layersNamed([friendText(FRIEND_MAP[id])], BASE).map((t) => /^\[(\w+:\w+)\]/.exec(t)![1]);
 
 it('explains what a text names, once each and in its order', () => {
-  expect(named('motivation.seen.15')).toEqual(['tag:motivation']);
-  expect(named('bw.like.4')).toEqual(['filter:bw']);
+  expect(named('motivation.seen.20')).toEqual(['tag:motivation']);
+  expect(named('bw.like.6')).toEqual(['filter:bw']);
   expect(named('rarity.like.x1.5')).toEqual(['post:rare', 'post:trending', 'post:viral']);
   expect(named('pets.seen.4')).toEqual([]);
   // (it says it twice: in the feed, in a pack)

@@ -55,7 +55,7 @@ it('you pay for the pack, then follow for free: the friend joins as it came', ()
 });
 
 it('a full bar: sell a friend first', () => {
-  const full = opened('1of3', ['food.seen.4', 'risk.like.3', 'travel.seen.4'], { friends: ['pets.seen.4', 'fitness.seen.4', 'bw.seen.15', 'bw.like.4', 'hyped.seen.20', 'hyped.like.6'] });
+  const full = opened('1of3', ['food.seen.4', 'risk.like.3', 'travel.seen.4'], { friends: ['pets.seen.4', 'fitness.seen.4', 'bw.seen.20', 'bw.like.6', 'hyped.seen.20', 'hyped.like.6'] });
   expect(applyPackWhy(full, 0, [])).toBe('No room: sell a friend');
   expect(applyPack(full, 0, [])).toBe(full);
   expect(applyPackWhy({ ...full, friends: full.friends.slice(1) }, 0, [])).toBeNull();

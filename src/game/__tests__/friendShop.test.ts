@@ -6,7 +6,7 @@ import { FRIEND_MAP, FRIENDS } from '../friends';
 import { buyVoucher, currentVoucher, ensureShop } from '../shop';
 import { SaveData } from '../types';
 
-const withTwoFriends = (s: SaveData): SaveData => ({ ...s, shop: { ...s.shop!, objects: [], friends: [{ id: 'fr3-0-0', friend: 'food.seen.4', sold: false }, { id: 'fr3-0-1', friend: 'bw.seen.15', sold: false }] } });
+const withTwoFriends = (s: SaveData): SaveData => ({ ...s, shop: { ...s.shop!, objects: [], friends: [{ id: 'fr3-0-0', friend: 'food.seen.4', sold: false }, { id: 'fr3-0-1', friend: 'bw.seen.20', sold: false }] } });
 const morning = (o: Partial<SaveData> = {}) => ensureShop(makeSave({ day: 3, clout: 50, ...o }));
 const friendly = (o: Partial<SaveData> = {}) => withTwoFriends(morning(o));
 
@@ -71,7 +71,7 @@ describe('ADD and SELL', () => {
     const poor = friendly({ clout: 1 });
     expect(buyFriendWhy(poor, poor.shop!.friends![0].id)).toBe('Not enough clout');
     expect(buyFriend(poor, poor.shop!.friends![0].id)).toBe(poor);
-    const full = friendly({ friends: ['pets.seen.4', 'fitness.seen.4', 'viral.like.12', 'travel.seen.4', 'sparkle.seen.15', 'bw.like.4'] });
+    const full = friendly({ friends: ['pets.seen.4', 'fitness.seen.4', 'viral.like.12', 'travel.seen.4', 'sparkle.seen.20', 'bw.like.6'] });
     expect(buyFriendWhy(full, full.shop!.friends![0].id)).toBe('No room: sell a friend');
   });
 

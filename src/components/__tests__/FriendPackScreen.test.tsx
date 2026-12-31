@@ -31,7 +31,7 @@ it('its friends one at a time, a Viral one looking it; Follow takes one, and the
 
 it('a full bar: its button says so; your bar is there to sell a friend, or Skip', async () => {
   const onClose = jest.fn();
-  await render(<FriendPackScreen save={{ ...save, friends: ['travel.seen.4', 'fitness.seen.4', 'bw.seen.15', 'bw.like.4', 'hyped.seen.20', 'hyped.like.6'] }} onUse={jest.fn()} onClose={onClose} />);
+  await render(<FriendPackScreen save={{ ...save, friends: ['travel.seen.4', 'fitness.seen.4', 'bw.seen.20', 'bw.like.6', 'hyped.seen.20', 'hyped.like.6'] }} onUse={jest.fn()} onClose={onClose} />);
   expect(screen.getByTestId('story-take')).toBeDisabled();
   expect(screen.getByTestId('story-take')).toHaveTextContent('Full');
   expect(screen.getByTestId('friend-shop-bar')).toBeTruthy();

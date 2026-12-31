@@ -62,19 +62,19 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
  * number went up (25 Dec 2026: `viral.seen.10` → `viral.seen.40`)
  */
 const RETUNED: Record<string, string> = {
-  'bw.seen.10': 'bw.seen.15', 'bw.like.2': 'bw.like.4',
-  'sparkle.seen.10': 'sparkle.seen.15', 'sparkle.like.2': 'sparkle.like.4',
-  'motivation.seen.10': 'motivation.seen.15', 'motivation.like.2': 'motivation.like.4',
+  'bw.seen.10': 'bw.seen.20', 'bw.like.2': 'bw.like.6',
+  'sparkle.seen.10': 'sparkle.seen.20', 'sparkle.like.2': 'sparkle.like.6',
+  'motivation.seen.10': 'motivation.seen.20', 'motivation.like.2': 'motivation.like.6',
   'goldhour.seen.10': 'goldhour.seen.20', 'goldhour.like.2': 'goldhour.like.6',
   'hyped.seen.10': 'hyped.seen.20', 'hyped.seen.15': 'hyped.seen.20', 'hyped.like.2': 'hyped.like.6', 'hyped.like.3': 'hyped.like.6',
   'trending.seen.10': 'trending.seen.30', 'trending.seen.20': 'trending.seen.30', 'trending.like.2': 'trending.like.8', 'trending.like.4': 'trending.like.8',
   'viral.seen.10': 'viral.seen.40', 'viral.seen.30': 'viral.seen.40', 'viral.like.2': 'viral.like.12', 'viral.like.6': 'viral.like.12',
-  'relatable.seen.10': 'relatable.seen.25', 'relatable.like.2': 'relatable.like.6',
-  'duet.seen.10': 'duet.seen.30', 'duet.seen.20': 'duet.seen.30', 'duet.like.2': 'duet.like.9', 'duet.like.4': 'duet.like.9',
+  'relatable.seen.10': 'relatable.seen.20', 'relatable.like.2': 'relatable.like.6',
+  'duet.seen.10': 'duet.seen.20', 'duet.like.2': 'duet.like.6', 'duet.like.4': 'duet.like.6',
   // (later on 25 Dec 2026)
-  'bw.like.3': 'bw.like.4', 'sparkle.like.3': 'sparkle.like.4', 'motivation.like.3': 'motivation.like.4',
+  'bw.like.3': 'bw.like.6', 'sparkle.like.3': 'sparkle.like.6', 'motivation.like.3': 'motivation.like.6',
   'goldhour.like.4': 'goldhour.like.6', 'hyped.like.4': 'hyped.like.6', 'relatable.like.5': 'relatable.like.6',
-  'trending.like.6': 'trending.like.8', 'viral.like.8': 'viral.like.12', 'duet.like.6': 'duet.like.9',
+  'trending.like.6': 'trending.like.8', 'viral.like.8': 'viral.like.12',
   'twopair.like.2': 'doubledouble.like.3', 'full.like.3': 'tripledouble.like.4', 'rainbow.like.6': 'rainbow.like.5', 'rainbow.like.8': 'rainbow.like.5',
   'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'tripledouble.grow.like.1',
   'saved.seen.20': 'saved.seen.30', 'rule.saves.1': 'rule.saves.2', 'rarity.like.x2': 'rarity.like.x1.5',
@@ -87,6 +87,11 @@ const RETUNED: Record<string, string> = {
   'rule.fullpay.3': 'rule.tripledoublepay.3', 'rule.hands.1': 'rule.likes.5', 'level.none': 'level.plain',
   'level.twopair': 'level.doubledouble', 'level.full': 'level.tripledouble', 'level.four': 'level.quad',
   'level.five': 'level.penta',
+  // (31 Dec 2026: every filter's and every hashtag's friends give the same)
+  'bw.seen.15': 'bw.seen.20', 'bw.like.4': 'bw.like.6', 'sparkle.seen.15': 'sparkle.seen.20', 'sparkle.like.4': 'sparkle.like.6',
+  'doodles.seen.15': 'doodles.seen.20', 'doodles.like.4': 'doodles.like.6', 'glitch.seen.15': 'glitch.seen.20', 'glitch.like.4': 'glitch.like.6',
+  'instant.seen.15': 'instant.seen.20', 'instant.like.4': 'instant.like.6', 'relatable.seen.25': 'relatable.seen.20', 'motivation.seen.15': 'motivation.seen.20',
+  'motivation.like.4': 'motivation.like.6', 'duet.seen.30': 'duet.seen.20', 'duet.like.9': 'duet.like.6',
 };
 const renamed = (old: string): string => {
   // (a second one of the same friend: its friend's name, and its number: friends.ts joinId)

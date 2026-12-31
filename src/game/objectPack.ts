@@ -310,8 +310,8 @@ export function packObjectText(o: ObjectDef, b: Balance): string {
   }
 }
 
-/** What an object does where you're neither in a night nor in a pack (shop, Collection): both, if they differ */
-export function objectTexts(o: ObjectDef, b: Balance): { label?: string; text: string }[] {
+/** What an object does where you're neither in a night nor in a pack (shop, Collection): both, if they differ (`pack`: what the second is called) */
+export function objectTexts(o: ObjectDef, b: Balance, pack = tr('In a pack')): { label?: string; text: string }[] {
   if (needsNoPost(o.gives)) return [{ text: objectText(o, b) }];
-  return [{ label: tr('In the feed'), text: objectText(o, b) }, { label: tr('In a pack'), text: packObjectText(o, b) }];
+  return [{ label: tr('In the feed'), text: objectText(o, b) }, { label: pack, text: packObjectText(o, b) }];
 }
