@@ -62,6 +62,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'checking my form. you were checking something else',
     // 28 arm-wrestling a bodybuilder
     'he said "go easy on me." i did not',
+    // 29 pushing a tractor tyre, gritted teeth
+    'the tyre said no. i said flip',
+    // 30 cheat-day burger on the gym bench, caught
+    'it\'s called bulking. look it up',
   ],
   kaede: [
     // 1 basketball dunk attempt
@@ -136,6 +140,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'set. go. don\'t blink',
     // 36 the first stride out of the blocks, eyes on her lane
     'set. go. don\'t blink',
+    // 37 water polo shot, shouting out of the water
+    'can\'t stand here? good. neither can you',
+    // 38 bowling strike, fists clenched, roaring
+    'STRIKE. i didn\'t even look. ok i looked',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -230,6 +238,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'you\'re wet anyway. relax',
     // 46 splashing you from her kayak, facing you, wink, tongue out
     'you\'re wet anyway. relax',
+    // 47 yawning in a hammock over the jungle at dawn
+    'slept great. only fell out twice',
+    // 48 a monkey steals her sunglasses, offended pout
+    'they look better on him and i\'m furious',
   ],
   rin: [
     // 1 rooftop yoga at sunrise
@@ -298,6 +310,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'my tai chi class. they are trying their best.',
     // 33 tea in the dojo, two exhausted students
     'class is over. they are not okay. i am fine 🍵',
+    // 34 staff practice at a temple, eyes closed
+    'slow is smooth. smooth is quiet',
+    // 35 catching a falling leaf in the rain
+    'day 412. caught it',
+    // 36 wrapping her wrist, cold sideways look
+    'you\'re late. warm up',
   ],
   // pets
   hana: [
@@ -361,6 +379,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'laser pointer time, my favorite cardio',
     // 30 opening a can at the kitchen counter, a cat on each side
     'you opened ONE can and now you have two best friends',
+    // 31 Mochi in the clean laundry, warm towel
+    'fresh laundry. now with 40% more cat',
+    // 32 three heads out of the kotatsu
+    'we live here now. send tangerines',
   ],
   sol: [
     // 1 bite suit, Malinois leaping
@@ -411,6 +433,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'see? he\'s watching you now. good job',
     // 24 Taco kisses her cheek
     'he ignores every command. except this one',
+    // 25 puppy shakes off its bath, foam beard
+    'who trained who here',
+    // 26 forehead to forehead with a German Shepherd
+    'his last class today. i\'m not crying',
   ],
   yara: [
     // 1 Churro in a dragon costume
@@ -485,6 +511,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'caught red-pawed. they\'re not even sorry',
     // 36 hammock in summer, Mocha asleep on her
     'same page for an hour. mocha is asleep',
+    // 37 board game with Pepper and Ghost, seen from the board, Pepper on the dice
+    'Pepper says that counts as a 6',
   ],
   pip: [
     // 1 Mango and Kiwi cuddled on her shoulder
@@ -533,6 +561,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'he thinks there\'s another Mango. there isn\'t. one is plenty',
     // 23 Kiwi on her head, cross-eyed
     'hat status: alive',
+    // 24 watching raindrops with the birds
+    'they each picked a raindrop. Kiwi\'s is winning',
+    // 25 jumping into the autumn leaves
+    'Kiwi found THE leaf. we can go home',
+    // 26 Mango walks over her painting
+    'he says it was missing something',
   ],
   // food
   mei: [
@@ -592,6 +626,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'lacy bottoms. this is the one',
     // 28 the same ramen bar, two arms, one hand resting by the bowl
     'inside the ramen shop again. it\'s a lifestyle',
+    // 29 shaved ice, pink tongue, fireworks
+    'my tongue is pink. 8/10. the fireworks are fine',
+    // 30 pork belly on the grill, villain grin
+    'nobody touch the tongs. they\'re mine. 10/10',
+    // 31 melting over the first bite of mapo tofu
+    '...11/10. tell no one',
   ],
   bianca: [
     // 1 wood-fired pizza out of the oven
@@ -654,6 +694,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'nobody leaves until it\'s gone',
     // 30 holding up pink tagliatelle in both hands behind a wooden table
     'i made enough for six. or for me',
+    // 31 tossing spaghetti in a parmesan wheel
+    'yes, the bowl is cheese. you\'re welcome',
+    // 32 cold pasta at 2 a.m., shh
+    'cold pasta at 2 a.m. you saw nothing',
   ],
   lulu: [
     // 1 reaching for the top of a macaron tower
@@ -710,6 +754,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'macaron attempt #4. we don\'t talk about 1-3',
     // 27 the same café notebook, its photos turned to face her
     'the list is now 301 cafés. it only grows',
+    // 28 a tray with one of each, about to fall
+    'i said i\'d take one. of each',
+    // 29 dango under the cherry trees, cheeks full
+    'can\'t talk. blossoms. dango. bye',
+    // 30 crème brûlée torch, scared
+    'the recipe said "gently". the recipe is a liar',
   ],
   ama: [
     // 1 shaking a cocktail behind a pink-lit bar, sliders on the counter
@@ -770,6 +820,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'friday rush. i love it here',
     // 29 the same rooftop pour, a normal coupe glass right under the shaker
     'friday rush. i love it here',
+    // 30 mulled wine by the fire, fondue
+    'snowed in. what a shame. come closer',
+    // 31 hungover brunch, sunglasses down
+    'we said one drink. ONE',
   ],
   // travel
   lena: [
@@ -827,6 +881,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'the dogs know the way. i just hold on',
     // 27 on the slow train, no reflection in the window
     'the slow train is the best train',
+    // 28 a marmot wants her chocolate, Lake Moraine
+    'the toll is one square of chocolate',
+    // 29 rain at the Plitvice waterfalls, in awe
+    'counted 40 waterfalls. started over. 41',
   ],
   marisol: [
     // 1 diving off a Maldives bungalow deck
@@ -879,6 +937,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'first in the water, as always 💙',
     // 25 kneeling at Navagio with a shell to her ear, the shipwreck behind
     'found a shipwreck. kept a shell, left the ship 😘',
+    // 26 at the helm off Mallorca, captain's hat
+    'captain says you\'re late',
+    // 27 swing over the water in Zanzibar
+    'my office. don\'t be jealous',
+    // 28 blowing a kiss from a convertible in Havana
+    'get in. i\'m not asking twice 💋',
   ],
   juno: [
     // 1 New York rooftop at blue hour
@@ -935,6 +999,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'waited 40 minutes for the bus to line up. worth it',
     // 27 on a rooftop wall over Seoul at night
     'found the view. you\'re welcome',
+    // 28 blue rooftop court in Hong Kong, smirk
+    'the elevator said "no access". cute',
+    // 29 running late over the Brooklyn Bridge
+    'the light lasts 4 minutes. RUN',
+    // 30 freezing across from the Budapest Parliament
+    'can\'t feel my fingers. took 200 photos',
   ],
   priya: [
     // 1 Petra's Treasury through the canyon
@@ -1015,5 +1085,9 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'i read about this place for years',
     // 39 the Registan in Samarkand, notebook closed
     'got lost twice. worth it both times',
+    // 40 pointing at the giants of Abu Simbel
+    'they MOVED it. the whole mountain. ask me how',
+    // 41 windy viewpoint at Meteora, holding her hat
+    '600 years up there and nobody lost a hat?',
   ],
 };

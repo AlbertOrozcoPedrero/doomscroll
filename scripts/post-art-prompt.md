@@ -110,6 +110,7 @@ Her 13 scenes: mirror selfie; squat rack; deadlift PR; protein shake; bench pres
 Already done: all 13 (fitness/freya-01 to fitness/freya-13); 01-11 were redone with the headroom rule.
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 barbell detail, tightening her lifting belt; 15 straddle stretch from above, wink; 16 rain run at night, neon; 17 POV: showing her PR video; 18 pull-up in an outdoor park at sunrise; 19 boxing pads, coach flinches; 20 last-rep close-up, biting her lip.
 Pictures 25-28 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 6, kettlebell swing up close, smirk, neon gym; 26 = 18, pull-up seen from above the bar, park at sunrise; 27 = 22, mirror form check, wink, one-arm row; 28 = 23, arm-wrestling a bodybuilder.
+Pictures 29-30 (2026-12-31, new): 29 = pushing a tractor tyre, gritted teeth; 30 = cheat-day burger on the gym bench, caught.
 ```
 
 ```
@@ -126,6 +127,7 @@ Already done: all 13 (01 yoga sunrise, 02 aerial silks low angle, 03 pilates fro
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 kyudo archery at golden hour; 15 rowing a scull on a misty lake; 16 tea among exhausted students in the dojo; 17 spinning kick into a pad; 18 tree pose reflected in a garden pond; 19 lotus from above, candles and tea; 20 on top of a parkour wall at dusk.
 Pictures 24-31 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 7, tai chi, old men copying badly; 25 = 15, rowing a scull towards you on a misty lake; 26 = 16, tea among exhausted students in the dojo; 27 = 17, spinning kick into a pad; 28 = 19, lotus, one eye open, peeking at her phone; 29 = 20, on top of a parkour wall at dusk; 30 = 21, leaping between boulders on a forest trail; 31 = 22, whisking matcha after training.
 Pictures 32-33 (2026-12-30, second round of the review): 32 = 24, tai chi, holding the ball, old men copying badly; 33 = 26, tea in the dojo, two exhausted students.
+Pictures 34-36 (2026-12-31, new): 34 = staff practice at a temple, eyes closed; 35 = catching a falling leaf in the rain; 36 = wrapping her wrist, cold sideways look.
 ```
 
 ```
@@ -145,6 +147,7 @@ Pictures 30-32 (2026-12-30, second round of the review): 30 = 25, beach volleyba
 Pictures 33-34 (2026-12-30, third round of the review): 33 = 31, blowing a green bubblegum bubble on the dugout rail, ball in hand; 34 = 32, a bigger cooler shower after a win, gasping at the cold.
 Picture 35 (2026-12-31, redrawn after the review): 35 = 23, sprint blocks under floodlights, her face in the centre.
 Picture 36 (2026-12-31, second round of the review): 36 = 35, the first stride out of the blocks, eyes on her lane.
+Pictures 37-38 (2026-12-31, new): 37 = water polo shot, shouting out of the water; 38 = bowling strike, fists clenched, roaring.
 ```
 
 ```
@@ -162,6 +165,7 @@ Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 par
 Pictures 25-44 (2026-12-30): 25 = 1, tongue out, focused; 26 = 2, out of breath; 27 = 3, gritting her teeth; 28 = 4, uh-oh face; 29 = 5, oops face; 30 = 6, eyes closed, at peace; 31 = 7, trust-me smirk; 32 = 8, exhausted, begging for water; 33 = 10, dreamy; 34 = 12, cocky smirk; 35 = 13, asleep with a happy tear; 36 = 14, holding her breath; 37 = 15, screaming; 38 = 16, slow wink; 39 = 17, totally lost; 40 = 20, tired but blissful; 41 = 21, proud, eyes closed; 42 = 22, wink, tongue out; 43 = 23, amazed by the fireflies; 44 = 24, pretending to be brave. The same pictures with a different face each: she had the same laugh in all of them. ChatGPT edited only the expression on the original (reports/chatgpt-relay/niafacesbuild.mjs); the old ones are in originals/retired/. For new ones, name a different expression every time, never the open-mouth laugh.
 Pictures 45 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 45 = 42, splashing you from her kayak, wink, tongue out.
 Pictures 46 (2026-12-30, second round of the review): 46 = 45, splashing you from her kayak, facing you, wink, tongue out.
+Pictures 47-48 (2026-12-31, new): 47 = yawning in a hammock over the jungle at dawn; 48 = a monkey steals her sunglasses, offended pout.
 ```
 
 ### Short animated clips (experiment, 2026-12-16)
@@ -278,6 +282,7 @@ Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Hana").
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 asleep on the sofa under both cats, from above; 15 Sumi knocks an ornament off the tree; 16 Mochi in a hand-knitted sweater; 17 both cats watching the rain; 18 vet day, Mochi refuses the carrier; 19 POV: opening a can, both cats staring; 20 cat yoga, both cats in the way.
 Pictures 25-28 (2026-12-31, redrawn after the review): 25 = 2, Sumi pushing coffee off the table, drawn again; 26 = 5, the same laser pointer pounce, Sumi's back legs right; 27 = 13, cat birthday, both cats in her arms, tuna cake; 28 = 19, POV from above: opening a can, both cats staring, Hana laughing on the kitchen floor.
 Pictures 29-30 (2026-12-31, second round of the review): 29 = 26, laser pointer by the fire, both cats crouched in front of the red dot; 30 = 28, opening a can at the kitchen counter, a cat on each side.
+Pictures 31-32 (2026-12-31, new): 31 = Mochi in the clean laundry, warm towel; 32 = three heads out of the kotatsu.
 ```
 
 ```
@@ -293,6 +298,7 @@ Sheet expressions: confident smirk, big laugh, exasperated (at Taco).
 Her 13 scenes: 01 protection training: in her full padded bite suit, a Malinois leaping to grab her padded sleeve (training); 02 a puppy giving her its paw for the first time (training); 03 night walk on the pavement: Sol pulling the leash, Taco sitting like a fluffy loaf refusing to move, unimpressed (Taco); 04 hero pose in her bite suit, a German Shepherd sitting at attention beside her (training); 05 morning puppy class on a big training field, a row of puppies in a sit, one rolling over (training); 06 puppy class chaos: puppies tugging her shoelaces and stealing her clicker, Sol laughing on the grass (training); 07 Taco asleep belly-up on her lap on the sofa, her trainer certificates on the wall behind (Taco); 08 agility: a Border Collie leaping a hurdle as she runs beside it (training); 09 calming a big nervous rescue Rottweiler, nose to nose (training); 10 walking a pack of five dogs heeling perfectly on loose leashes down a city street (training); 11 a young Husky holding a perfect sit-stay while a tennis ball rolls past (training); 12 teaching the viewer to walk a pulling puppy on a leash (training); 13 carrying Taco home in her arms like a sack of potatoes after he refused to walk (Taco).
 Already done: all 13 + sheet (2026-12-18, Sol project, 4 chats; 08 and 10 redone).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Taco in a raincoat refuses the rain; 15 scent-work Beagle and the boxes; 16 Labrador dock dive; 17 puppy graduation selfie; 18 Taco sits for pizza, friend shocked; 19 Dutch Shepherd "out" at night; 20 sunset beach run with five dogs.
+Pictures 25-26 (2026-12-31, new): 25 = puppy shakes off its bath, foam beard; 26 = forehead to forehead with a German Shepherd.
 ```
 
 ```
@@ -309,6 +315,7 @@ Her 13 scenes: 01 Churro in a mini dragon costume (orange felt wings), Yara behi
 Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Yara"). #07 is a garden picnic instead of the castle; #08 is her spinning with Mocha held up while Churro does zoomies.
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Pepper and Ghost ruin her notes; 15 Churro's cucumber birthday cake; 16 Duchess in a crown on a cushion; 17 guinea pig pirate ship from above; 18 POV: Pepper takes the blueberry; 19 Mocha's first snow, scarf, reflection; 20 movie night with all five.
 Pictures 27-36 (2026-12-31, second round of the review): 27 = 3, rainy street, Mocha peeking out of her raincoat; 28 = 7, Halloween witch, Ghost dressed as a ghost on her palm, Pepper on her hat; 29 = 8, painting Duchess's royal portrait in the attic; 30 = 12, greenhouse, one tiny carrot, Mocha in a flower pot; 31 = 13, nap with all five in one small bed, true sizes; 32 = 17, stargazing on the roof with Pepper and Ghost; 33 = 19, Mocha's first snow, no reflection; 34 = 21, board game with Mocha, Pepper and Ghost, seen from the board; 35 = 22, the same cookie jar raid, a proper jar; 36 = 24, hammock in summer, Mocha asleep on her.
+Picture 37 (2026-12-31, third round of the review): 37 = 21, board game with Pepper and Ghost, seen from the board, Pepper on the dice.
 ```
 
 ```
@@ -324,6 +331,7 @@ Sheet expressions: whistling, giggling, surprised.
 Her 13 scenes: 01 Mango and Kiwi cuddled on her shoulder, faces pressed together (both); 02 Mango tugging one of her braids (Mango); 03 Kiwi asleep in her cupped hands (Kiwi); 04 both birds nesting in her hair, Pip pretending not to notice (both); 05 bath time: both splashing in a little dish, droplets flying (both); 06 Mango shredding her homework into confetti (Mango); 07 Kiwi on her fingertip, beak to her nose for a "kiss" (Kiwi); 08 sharing a slice of mango with the birds at breakfast (both); 09 Lima arrives: Mango and Kiwi judging the new bird (all three); 10 Kiwi and Mango on the rim of her teacup (both); 11 Mango flying at the camera, wings wide, Pip blurred behind reaching after him (Mango); 12 all three birds lined up on her outstretched arm (all three); 13 sunset at the window, both birds asleep in the hood of her cardigan (both).
 Already done: all 13 + sheet (2026-12-17, ChatGPT chat "Pip"; 09-12 redone in a fresh chat "Pip 2" with the sheet attached and a rule for natural bird eyes).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Mango typing on her laptop; 15 Kiwi in her dungaree pocket; 16 Lima and Kiwi share millet; 17 balcony plants, all three birds; 18 Mango screaming at the camera; 19 whistling duet with Kiwi, ukulele; 20 Halloween pumpkin with Mango and Kiwi.
+Pictures 24-26 (2026-12-31, new): 24 = watching raindrops with the birds; 25 = jumping into the autumn leaves; 26 = Mango walks over her painting.
 ```
 
 ### FOOD
@@ -344,6 +352,7 @@ Already done: all 13 + sheet (2026-12-19, ChatGPT project "Mei", 4 chats, no red
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 corn dog cheese pull; 15 takoyaki stall at 2 a.m.; 16 tteokbokki pan from above; 17 rooftop sushi over the city; 18 chilli oil on wontons; 19 konbini haul at 3 a.m.; 20 POV: strawberry daifuku.
 Pictures 24-27 (2026-12-31, redrawn after the review): 24 = 11, soaked on a city crossing in the rain with her bubble tea, no shop; 25 = 12, inside the ramen bar, lifting noodles from a big bowl, rain outside; 26 = 22, in front of the full konbini fridge, arms full, no reflection; 27 = 23, the same sizzling dumpling plate, sharp all the way up.
 Picture 28 (2026-12-31, second round of the review): 28 = 25, the same ramen bar, two arms, one hand resting by the bowl.
+Pictures 29-31 (2026-12-31, new): 29 = shaved ice, pink tongue, fireworks; 30 = pork belly on the grill, villain grin; 31 = melting over the first bite of mapo tofu.
 ```
 
 ```
@@ -359,6 +368,7 @@ Her 13 scenes: 01 a wood-fired pizza sliding out of the oven on a peel, cheese b
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Bianca", one new chat per picture; sheet redone slim with a clean face, 13 redone for a seam). Shots: 01 low-angle hero, 02 window light, 03 POV, 04 detail, 05 wide, 06 selfie from above, 07 side profile, 08 top-down, 09 Dutch angle, 10 from behind, 11 reflection, 12 candid, 13 close-up.
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 beetroot ravioli from above; 15 spinning pizza dough overhead; 16 POV: lasagna, "eat!"; 17 rainy-day raspberry crostata; 18 singing over beetroot risotto; 19 wobbling raspberry panna cotta; 20 pineapple on pizza outrage.
 Pictures 25-30 (2026-12-31, redrawn after the review): 25 = 8, dimpling focaccia on a wooden table in a sunny kitchen; 26 = 11, the same ragù, nothing mirrored in the lid; 27 = 20, pineapple outrage at the table, pointing at the hand that holds it; 28 = 21, winking, a spoonful of sauce by her lips; 29 = 22, walking in with the cake in both hands, friends clapping; 30 = 24, holding up pink tagliatelle in both hands behind a wooden table.
+Pictures 31-32 (2026-12-31, new): 31 = tossing spaghetti in a parmesan wheel; 32 = cold pasta at 2 a.m., shh.
 ```
 
 ```
@@ -374,6 +384,7 @@ Her 13 scenes: 01 a tower of pink macarons, her hand reaching for the top one (f
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Lulu", one new chat per picture; 04 redone waist-up; 12 redone with her hands spelled out, the first take had two right hands). Shots: 01 low-angle hero, 02 detail, 03 Dutch angle, 04 from behind waist-up, 05 wide, 06 selfie from above, 07 top-down, 08 POV, 09 extreme close-up, 10 candid, 11 reflection, 12 window light, 13 side profile.
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 mille crêpe slice, camera; 15 strawberry mochi ice cream close-up; 16 croquembouche window, looking back; 17 cracked macarons, friend laughing; 18 POV: giant strawberry bingsu; 19 churros at a winter night market; 20 café notebook and red velvet from above.
 Pictures 24-27 (2026-12-31, redrawn after the review): 24 = 4, the same doughnut wall, no camera; 25 = 16, the same croquembouche window, no camera; 26 = 17, the same cracked macarons, disappointed, a small tear; 27 = 20, the same café notebook, its photos turned to face her.
+Pictures 28-30 (2026-12-31, new): 28 = a tray with one of each, about to fall; 29 = dango under the cherry trees, cheeks full; 30 = crème brûlée torch, scared.
 ```
 
 ```
@@ -390,6 +401,7 @@ Already done: all 13 + sheet (2026-12-19, ChatGPT project "Ama", one new chat pe
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 rooftop pool bar, frozen daiquiri; 15 smoked cocktail under a cloche; 16 POV: teaching you to shake; 17 3 a.m. diner milkshake after the club; 18 pouring a champagne tower; 19 yacht spritz and oysters at sunset; 20 Christmas punch selfie.
 Pictures 25-28 (2026-12-31, redrawn after the review): 25 = 5, closer at the tiki bar at sunset, chin on her hand, coconut drink and coconut shrimp; 26 = 10, the same booth with friends, every shot held by a hand; 27 = 21, the same flaming shot, close up, the bar behind her drawn again; 28 = 22, rooftop bar at night from below, pouring a pink cocktail into a huge glass.
 Picture 29 (2026-12-31, second round of the review): 29 = 28, the same rooftop pour, a normal coupe glass right under the shaker.
+Pictures 30-31 (2026-12-31, new): 30 = mulled wine by the fire, fondue; 31 = hungover brunch, sunglasses down.
 ```
 
 ### TRAVEL
@@ -409,6 +421,7 @@ Her 13 places: 01 a Norwegian fjord from a cliff edge, her legs dangling; 02 the
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Lena", 4 chats, no redos).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 dog sled across a frozen lake; 15 Kirkjufell at blue hour; 16 Faroe Islands waterfall into the sea; 17 rowing to Lake Bled church at dawn; 18 Mount Fuji in winter, hot chocolate; 19 ice hotel selfie; 20 on the Trolltunga ledge.
 Pictures 25-27 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 7, Patagonia, wind whipping braid, open sky over her head; 26 = 14, sled across a frozen lake, the dogs out of the picture; 27 = 21, on the slow train, no reflection in the window.
+Pictures 28-29 (2026-12-31, new): 28 = a marmot wants her chocolate, Lake Moraine; 29 = rain at the Plitvice waterfalls, in awe.
 ```
 
 ```
@@ -424,6 +437,7 @@ Her 13 places (12 of 13 in swimwear): 01 diving off the deck of an overwater bun
 Already done: all 13 + sheet (2026-12-18, ChatGPT project "Marisol", 4 chats; sheet redone with natural proportions, 01 redone front-on).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Navagio shipwreck beach from above; 15 Whitehaven Beach sand swirls; 16 Tulum ruins, looking back; 17 Maldives sandbank at sunrise; 18 Bahamas swimming pigs; 19 Blue Grotto of Capri reflection; 20 Sarakiniko white rocks, Milos.
 Pictures 24-25 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 1, diving off a Maldives bungalow deck; 25 = 14, kneeling at Navagio with a shell to her ear, the shipwreck behind.
+Pictures 26-28 (2026-12-31, new): 26 = at the helm off Mallorca, captain's hat; 27 = swing over the water in Zanzibar; 28 = blowing a kiss from a convertible in Havana.
 ```
 
 ```
@@ -440,6 +454,7 @@ Already done: all 13 + sheet (2026-12-19, ChatGPT project "Juno"; 07, 10, 11 red
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Singapore Supertrees at night; 15 Golden Gate in the fog; 16 selfie on the Bund, Shanghai; 17 Trevi Fountain coin toss; 18 POV: Copenhagen's Nyhavn by boat; 19 Chicago L platform at night; 20 Sydney ferry, Opera House.
 Pictures 24-25 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 24 = 4, red double-decker on a London bridge; 25 = 21, Seoul observation deck at night.
 Pictures 26-27 (2026-12-30, second round of the review, new compositions): 26 = 24, London at blue hour, the red bus on the bridge below Big Ben; 27 = 25, on a rooftop wall over Seoul at night.
+Pictures 28-30 (2026-12-31, new): 28 = blue rooftop court in Hong Kong, smirk; 29 = running late over the Brooklyn Bridge; 30 = freezing across from the Budapest Parliament.
 ```
 
 ```
@@ -455,6 +470,7 @@ Her 13 places: 01 Petra's Treasury through the narrow canyon; 02 Machu Picchu in
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Priya", 4 chats; 08 hat shrunk by editing the original).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 sketching at Stonehenge at dawn; 15 Chichén Itzá pyramid; 16 Borobudur stupas at sunrise; 17 gasp inside the Colosseum; 18 sketching Neuschwanstein in snow; 19 soaked at Iguazu Falls; 20 sketch of the Library of Celsus, Ephesus.
 Pictures 25-39 (2026-12-30, redrawn after Albert's review; the old ones are in originals/retired/): 25 = 1, Petra's Treasury through the canyon, notebook closed; 26 = 2, Machu Picchu clouds, llama eating her hat; 27 = 3, Taj Mahal through an archway; 28 = 4, Giza pyramids at sunrise from a camel, notebook closed; 29 = 7, Cappadocia hot-air balloon basket, notebook closed; 30 = 8, sitting by a blue door in Chefchaouen, a cat asleep beside her; 31 = 9, Grand Canyon at sunset, notebook on the rock; 32 = 14, Stonehenge at dawn, behind her notebook; 33 = 15, Chichén Itzá pyramid, behind her notebook; 34 = 16, Borobudur stupas at sunrise, behind her notebook; 35 = 17, gasp inside the Colosseum, notebook closed; 36 = 18, Neuschwanstein in snow, notebook closed on the railing; 37 = 21, looking up at the Leshan Buddha, behind her notebook; 38 = 23, the Alhambra reflected at blue hour, seen from behind; 39 = 24, the Registan in Samarkand, notebook closed.
+Pictures 40-41 (2026-12-31, new): 40 = pointing at the giants of Abu Simbel; 41 = windy viewpoint at Meteora, holding her hat.
 ```
 
 
@@ -706,6 +722,7 @@ Personality: she's doing great without you and makes sure you see it. Calm, glow
 How flirty: teasing; a knowing "you miss me, don't you" look over her shoulder; never obscene.
 Sheet expressions: soft smile, laughing, knowing look over the shoulder.
 Pictures: 01 mirror selfie in the grey satin dress at a glamorous party, glowing glow-up ("new year, new me 💅"); 02 a café terrace, laughing at someone off-frame, only his hand on the table holding hers ("so happy rn 🙂"); 03 curled up on a sofa in YOUR grey hoodie, coffee in both hands, a sly smile at the camera ("still the comfiest hoodie i own"); 04 sunset on a grey beach, wind in her hair, looking back over her shoulder, a man's blurred silhouette waiting behind her ("finally with someone who gets me").
+Picture 8 (2026-12-31, new): 8 = under someone else's umbrella.
 
 CHARACTER CARD: bad/ad (Ad, @Sponsored)
 Name: Tiffani
@@ -726,6 +743,7 @@ Personality: everything is the most insane thing she has ever seen. Lives for th
 How flirty: not flirty: dramatic.
 Sheet expressions: hands-on-cheeks gasp, pointing in disbelief, screaming.
 Pictures: 01 hands on her cheeks, gasping at the camera, a red circle and red arrow on a blurry shape in the dark background ("you WON'T believe #7"); 02 holding a glowing mystery box, lid lifted a crack, jaw on the floor ("what's in the box?? (gone wrong)"); 03 holding up an ordinary banana like a miracle, pointing at it, red arrow ("doctors HATE this one trick"); 04 running toward the camera screaming while a huge fake explosion goes off behind her ("this changes EVERYTHING").
+Picture 8 (2026-12-31, new): 8 = magnifying glass on a slice of toast.
 
 CHARACTER CARD: bad/ragebait (Rage bait, @hot_takes_only)
 Name: Roxy
@@ -736,6 +754,7 @@ Personality: says and does the most annoying thing on purpose and holds your eye
 How flirty: smug-teasing (a smirk that dares you to comment).
 Sheet expressions: smug grin, bubble-gum bubble, innocent "what?" shrug.
 Pictures: 01 squeezing ketchup onto a pineapple pizza, eye contact, smirking ("pineapple AND ketchup. cope 🍍"); 02 doing bicep curls in the squat rack while a queue of angry lifters waits behind her ("curls in the squat rack. it's my gym too"); 03 a big selfie in a museum, her head blocking a famous portrait while the crowd behind her fumes ("i didn't come for the painting"); 04 pouring milk into an empty bowl first, cereal second, overflowing, smug ("milk first. fight me 🥛").
+Picture 8 (2026-12-31, new): 8 = blocking the escalator.
 
 ---
 

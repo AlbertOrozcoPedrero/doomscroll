@@ -33,6 +33,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'gym al aire libre al amanecer. la barra me echaba de menos',
     'mirando mi técnica. tú estabas mirando otra cosa',
     'me dijo «no te pases conmigo». me pasé',
+    'la rueda dijo que no. yo dije que a volar',
+    'se llama volumen. búscalo',
   ],
   kaede: [
     'algún día VOY a hacer un mate. hoy no ha sido ese día. revancha',
@@ -71,6 +73,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'HEMOS GANADO. y además estoy pegajosa',
     'listos. ya. no parpadees',
     'listos. ya. no parpadees',
+    '¿que no haces pie? mejor. yo tampoco',
+    'PLENO. ni miré. vale, miré',
   ],
   nia: [
     'te lo juro, desde la playa esta ola era más pequeña',
@@ -119,6 +123,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'fíate de mí, es totalmente seguro. casi',
     'si ya estabas en remojo. relájate',
     'si ya estabas en remojo. relájate',
+    'he dormido genial. solo me caí dos veces',
+    'le quedan mejor a él y estoy furiosa',
   ],
   rin: [
     'la ciudad se despierta. yo ya estaba aquí',
@@ -154,6 +160,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'lo mejor de entrenar es el después',
     'mi clase de taichí. hacen lo que pueden.',
     'fin de la clase. ellos no están bien. yo sí 🍵',
+    'despacio es suave. suave es silencio',
+    'día 412. la pillé',
+    'llegas tarde. calienta',
   ],
   // pets
   hana: [
@@ -187,6 +196,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'abriste UNA lata y ahora tienes dos mejores amigos',
     'hora del láser, mi cardio favorito',
     'abriste UNA lata y ahora tienes dos mejores amigos',
+    'ropa limpia. ahora con un 40 % más de gato',
+    'ahora vivimos aquí. mandad mandarinas',
   ],
   sol: [
     'día de protección. muerde la manga, no a mí. normalmente',
@@ -213,6 +224,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'la siesta también es entrenar. fíate de mí',
     '¿ves? ahora te mira a ti. muy bien',
     'ignora todas las órdenes. menos esta',
+    'aquí quién entrena a quién',
+    'hoy ha sido su última clase. no estoy llorando',
   ],
   yara: [
     'contemplad a sir churro, temible dragón del montón de heno',
@@ -251,6 +264,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'Mocha ha sacado un 6. Pepper se está comiendo el dado',
     'pillados con las patas en la masa. ni lo sienten',
     'una hora en la misma página. mocha se ha dormido',
+    'Pepper dice que eso cuenta como un 6',
   ],
   pip: [
     'mi hombro ahora es un sofá para dos',
@@ -276,6 +290,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'pícnic para cuatro. yo he comido un bocado',
     'cree que hay otro Mango. no lo hay. con uno sobra',
     'estado del sombrero: vivo',
+    'cada uno ha elegido una gota. va ganando la de Kiwi',
+    'Kiwi ha encontrado LA hoja. ya podemos irnos',
+    'dice que le faltaba algo',
   ],
   // food
   mei: [
@@ -307,6 +324,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'la cena. sin juzgar',
     'base crujiente de encaje. es este',
     'otra vez dentro del bar de ramen. es un estilo de vida',
+    'tengo la lengua rosa. 8/10. los fuegos, bien',
+    'que nadie toque las pinzas. son mías. 10/10',
+    '...11/10. ni una palabra a nadie',
   ],
   bianca: [
     'del fuego directa a tu corazón. mamma mia',
@@ -339,6 +359,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'le falta albahaca. no. es perfecta. yo soy perfecta',
     'de aquí no se va nadie hasta que se acabe',
     'he hecho para seis. o para mí',
+    'sí, el cuenco es de queso. de nada',
+    'pasta fría a las 2 de la mañana. no has visto nada',
   ],
   lulu: [
     'el macaron de arriba siempre es el mejor. lo necesito',
@@ -368,6 +390,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'café n.º 147 de la lista. esta torre es ilegal',
     'macarons, intento n.º 4. del 1 al 3 no se habla',
     'la lista ya va por 301 cafeterías. solo crece',
+    'dije que me llevaba uno. de cada',
+    'no puedo hablar. cerezos. dango. adiós',
+    'la receta decía «con cuidado». la receta miente',
   ],
   ama: [
     'agitado, no removido. las miniburgers, invita la casa 😉',
@@ -399,6 +424,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'primero pide un deseo',
     'viernes a tope. me encanta esto',
     'viernes a tope. me encanta esto',
+    'atrapados por la nieve. qué pena. acércate',
+    'dijimos una copa. UNA',
   ],
   // travel
   lena: [
@@ -429,6 +456,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'el viento de la patagonia intentó robarme la trenza',
     'los perros saben el camino. yo solo me agarro',
     'el tren lento es el mejor tren',
+    'el peaje es una onza de chocolate',
+    'conté 40 cascadas. volví a empezar. 41',
   ],
   marisol: [
     'la primera en el agua, como siempre 💙',
@@ -456,6 +485,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     '¿nos vemos en el bar? 😉',
     'la primera en el agua, como siempre 💙',
     'encontré un naufragio. me llevé una concha, dejé el barco 😘',
+    'la capitana dice que llegas tarde',
+    'mi oficina. no me tengas envidia',
+    'sube. no lo digo dos veces 💋',
   ],
   juno: [
     'encontré la mejor azotea de nueva york. no te digo dónde',
@@ -485,6 +517,9 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'encontré las vistas. de nada',
     'esperé 40 minutos a que el bus quedara alineado. mereció la pena',
     'encontré las vistas. de nada',
+    'el ascensor ponía «prohibido el paso». qué mono',
+    'la luz dura 4 minutos. ¡CORRE!',
+    'no siento los dedos. he hecho 200 fotos',
   ],
   priya: [
     'crucé el siq y entonces... petra. solté un grito',
@@ -526,5 +561,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     '¿cómo se dibuja algo tan grande? despacio',
     'llevo años leyendo sobre este sitio',
     'me perdí dos veces. las dos merecieron la pena',
+    'lo MOVIERON. la montaña entera. pregúntame cómo',
+    '¿600 años ahí arriba y nadie ha perdido un sombrero?',
   ],
 };
