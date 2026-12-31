@@ -83,16 +83,9 @@ const columns: Slot[][] = deal.map((girls, c) => {
 });
 
 // ---- drawing ----
-/** her face, cropped from her cut-out as in the game (GirlFace.tsx, which a script can't import) */
-const FACES = fs.readFileSync(path.join(ROOT, 'src/components/GirlFace.tsx'), 'utf8');
+/** her avatar, as in the game (scripts/character-art.ts) */
 const FACE = 18;
-async function face(id: string) {
-  const [cx, cy, w] = FACES.match(new RegExp(`${id}: \\{.*face: \\[(\\d+), (\\d+), (\\d+)\\]`))!.slice(1).map(Number);
-  const r = Math.round(w / 0.9 / 2);
-  // (room round it, for a face at the edge of its picture)
-  const cut = await sharp(path.join(ROOT, `assets/girls/${id}.png`)).extend({ top: r, bottom: r, left: r, right: r, background: '#2c2645' }).png().toBuffer();
-  return png64(sharp(cut).extract({ left: cx, top: cy, width: r * 2, height: r * 2 }).flatten({ background: '#2c2645' }).resize(FACE * SCALE));
-}
+const face = (id: string) => data(`assets/characters/face/${id}.webp`, FACE, FACE);
 /** a line of text in the game's font, as a picture (`h` points tall, with its width) */
 async function words(text: string, size: number) {
   const { data: buf, info } = await sharp({

@@ -2,8 +2,8 @@
  * The characters' small art for the screens, from the originals in reports/ (scripts/boys-prompt.md):
  *   assets/characters/portrait/<id>.webp   the selection portrait (New run, Gallery covers)
  *   assets/characters/tile/<id>.webp       the same picture cropped to the face, for the roster (New run)
- *   assets/characters/face/<id>.webp       a boy's face, for his posts and small lists: from his portrait, or his sheet
- *                                          until he has one (the girls' faces come from their cut-outs: GirlFace.tsx)
+ *   assets/characters/face/<id>.webp       the avatar, for their posts and small lists: the portrait trimmed to the face, the same
+ *                                          cut for everyone (a boy with no portrait yet: from his sheet)
  * then writes src/components/characterArt.generated.ts: those, and every chibi the screens use. An original that isn't on
  * this computer leaves the file that's already in the game as it is.
  *
@@ -55,7 +55,6 @@ async function main() {
       const top = Math.max(0, Math.min(H - h, Math.round(y * W - h / 2)));
       await sharp(portrait).extract({ left, top, width: w, height: h }).resize(200, 240).webp({ quality: 84 }).toFile(at(`assets/characters/tile/${c.id}.webp`));
     }
-    if (c.who !== 'boy') return;
     const face = at(`assets/characters/face/${c.id}.webp`);
     if (existsSync(portrait)) await sharp(portrait).extract({ left: 150, top: 130, width: 730, height: 730 }).resize(192, 192).webp({ quality: 84 }).toFile(face);
     else if (existsSync(sheet) && SHEET_FACE[c.id]) await sharp(sheet).extract({ left: SHEET_FACE[c.id][0], top: SHEET_FACE[c.id][1], width: SHEET_FACE[c.id][2], height: SHEET_FACE[c.id][2] }).resize(192, 192).webp({ quality: 84 }).toFile(face);
@@ -80,7 +79,7 @@ export const TILES: Record<string, number> = {
 ${list('tile')}
 };
 
-/** The boys' faces */
+/** The avatars: the portraits trimmed to the face */
 export const FACES: Record<string, number> = {
 ${list('face')}
 };
