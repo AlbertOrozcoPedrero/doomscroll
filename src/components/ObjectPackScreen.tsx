@@ -37,7 +37,7 @@ import type { SkImage } from '@shopify/react-native-skia';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TYPE_MAP } from '../game/content';
-import { FILTERS } from '../game/deck';
+import { BAD_POSTS, FILTERS } from '../game/deck';
 import { runBalance } from '../game/runBalance';
 import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
@@ -63,7 +63,7 @@ import { GUIDED_LEVEL } from '../game/guidedRun';
 import { S, sticker, StickerButton } from './Sticker';
 import { PICS } from './postArt.generated';
 import { girlPic } from '../game/characters';
-import { faceArt, PostFace } from './PostFace';
+import { FaceCard, faceArt, faceOf, PostFace } from './PostFace';
 import { preloadPics } from './Pic';
 import { hashtag } from './PostLook';
 import { tr } from '../i18n';
@@ -98,8 +98,10 @@ export const packPicsIn = (pics: (number | undefined)[], wait: number) => Promis
 
 /** A post drawn from your feed, as the feed shows it (small). `reveal`: its old look going away over it; `popSeal`:
  *  its hashtag pops on (after `popSeal` ms) */
-function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, reveal, popSeal, onPress }: {
+function PackPost({ card, face, width, height, on, dim, selectable, empty, faceRef, reveal, popSeal, onPress }: {
   card: DeckCard;
+  /** how it looks (faceOf) */
+  face: FaceCard;
   width: number;
   height: number;
   on: boolean;
@@ -114,7 +116,7 @@ function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, re
   onPress: () => void;
 }) {
   const t = TYPE_MAP[card.type];
-  const label = `${card.pic && PICS[girlPic(card.pic)] !== undefined ? tr`${t.label} post` : card.type === 'ads' ? tr`An ${t.label} post` : tr`A plain ${t.label} post`}${card.rarity !== 'common' ? `, ${tr(card.rarity)}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
+  const label = `${face.bad ? BAD_POSTS[face.bad].name : card.pic && PICS[girlPic(card.pic)] !== undefined ? tr`${t.label} post` : tr`A plain ${t.label} post`}${card.rarity !== 'common' ? `, ${tr(card.rarity)}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
   return (
     <Pressable
       onPress={onPress}
@@ -127,7 +129,7 @@ function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, re
     >
       {!empty && (
         <View ref={faceRef} collapsable={false} style={[StyleSheet.absoluteFill, styles.postClip]}>
-          <PostFace card={card} width={width} height={height} radius={12} stroke={card.rarity === 'viral' ? 7 : 6} iconSize={22} popSeal={popSeal} testID={`pack-post-${card.id}`} />
+          <PostFace card={face} width={width} height={height} radius={12} stroke={card.rarity === 'viral' ? 7 : 6} iconSize={22} popSeal={popSeal} testID={`pack-post-${card.id}`} />
         </View>
       )}
       {reveal && (
@@ -146,7 +148,7 @@ function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, re
 }
 
 /** A post's copy: out from behind it to one `side`, and down into your feed */
-function Copy({ card, width, height, side, k, onDone }: { card: DeckCard; width: number; height: number; side: 1 | -1; k: number; onDone?: () => void }) {
+function Copy({ face, width, height, side, k, onDone }: { face: FaceCard; width: number; height: number; side: 1 | -1; k: number; onDone?: () => void }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const a = Animated.sequence([
@@ -173,7 +175,7 @@ function Copy({ card, width, height, side, k, onDone }: { card: DeckCard; width:
         ],
       }}
     >
-      <PostFace card={card} width={width - 4} height={height - 4} radius={10} stroke={6} iconSize={22} />
+      <PostFace card={face} width={width - 4} height={height - 4} radius={10} stroke={6} iconSize={22} />
     </Animated.View>
   );
 }
@@ -279,7 +281,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     const cards = c && (save.deck ?? []).filter((x) => !c.had.has(x.id));
     if (!c || !cards?.length) return;
     copying.current = null;
-    void Promise.race([preloadPics(cards.map((x) => faceArt(x, save.feed))), after(PICS_MS)]).then(() => setCopies({ from: c.from, cards }));
+    void Promise.race([preloadPics(cards.map((x) => faceArt(faceOf(save, x), save.feed))), after(PICS_MS)]).then(() => setCopies({ from: c.from, cards }));
   }, [save]);
 
   // a used object leaves the fan (its index in the pack stays its id)
@@ -317,7 +319,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     const postsIn = Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460, true)));
     if (opening?.kind === 'pack') {
       let open = true;
-      const ready = packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], 0);
+      const ready = packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(faceOf(save, c), save.feed))], 0);
       void Promise.all([opening.from, rectOf(screenRef), rectOf(fan), rectOf(area)]).then(([from, screen, row, list]) => {
         if (!open) return;
         // (no telling where they are: it's all just there)
@@ -344,7 +346,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       };
     }
     let here = true;
-    void packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], 0).then(() => here && Animated.parallel([
+    void packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(faceOf(save, c), save.feed))], 0).then(() => here && Animated.parallel([
       postsIn,
       Animated.sequence([Animated.delay(posts.length ? 450 : 0), Animated.stagger(90, objIn.map((v) => go(v, 420, false)))]),
     ]).start());
@@ -451,7 +453,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     apply();
     // (its new posts are drawn from the next frame on)
     await after(20);
-    const fresh = postsNow.current.filter((c) => ids.includes(c.id)).map((c) => faceArt(c, save.feed));
+    const fresh = postsNow.current.filter((c) => ids.includes(c.id)).map((c) => faceArt(faceOf(save, c), save.feed));
     await Promise.race([preloadPics(fresh), after(PICS_MS)]);
     if (!mode) {
       // a hashtag: it pops on, one post after another
@@ -578,9 +580,10 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
             <View style={styles.grid}>
               {grid.map((c, at) => (
                 <Animated.View key={c.id} style={[fromBottom(postIn.get(c.id)), copies?.from === c.id && { zIndex: 3 }]}>
-                  {copies?.from === c.id && copies.cards.map((x, k) => <Copy key={x.id} card={x} width={postW} height={postH} side={at % 3 === 2 || (at % 3 === 1 && k === 1) ? -1 : 1} k={k} onDone={k === copies.cards.length - 1 ? () => setCopies(null) : undefined} />)}
+                  {copies?.from === c.id && copies.cards.map((x, k) => <Copy key={x.id} face={faceOf(save, x)} width={postW} height={postH} side={at % 3 === 2 || (at % 3 === 1 && k === 1) ? -1 : 1} k={k} onDone={k === copies.cards.length - 1 ? () => setCopies(null) : undefined} />)}
                   <PackPost
                     card={c}
+                    face={faceOf(save, c)}
                     width={postW}
                     height={postH}
                     on={lit.includes(c.id)}

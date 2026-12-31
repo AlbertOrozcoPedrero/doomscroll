@@ -7,9 +7,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
 import { TYPE_MAP } from '../game/content';
 import { feedPic } from '../game/characters';
-import { shownPic } from '../game/postArt';
+import { badPic, shownPic } from '../game/postArt';
+import { nightSeed } from '../game/rng';
 import { useRunStore } from '../state/runStore';
-import type { BadKind } from '../game/deck';
+import { BadKind, badOf } from '../game/deck';
 import { DeckCard, SaveData } from '../game/types';
 import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TypeIcon } from './Icons';
@@ -22,6 +23,12 @@ export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'p
 
 /** Its picture (none: its category's colours and icon). `feed`: whose posts your feed shows (Settings): the girl's picture or her pair's boy's */
 export const faceArt = (card: Pick<FaceCard, 'pic'>, feed: SaveData['feed']): number | undefined => (card.pic ? PICS[shownPic(feedPic(card.pic, feed))] : undefined);
+
+/** How a post of your feed looks: a bad one shows its kind's icon, and the picture it has tonight (between targets: in the next one) */
+export function faceOf(save: SaveData, card: DeckCard): FaceCard {
+  const bad = badOf(card);
+  return bad ? { ...card, bad, pic: badPic(bad, card.id, nightSeed(save.seed, save.day))?.pic } : card;
+}
 
 export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize = 17, popSeal, testID }: {
   card: FaceCard;

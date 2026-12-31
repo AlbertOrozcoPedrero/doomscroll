@@ -3,7 +3,7 @@
  * morning and at night. Their dice are seeded by `key` (which pack or post they're used on), so closing the app doesn't
  * change what comes out.
  */
-import { randomLayer, SUITS } from './deck';
+import { badOf, randomLayer, SUITS } from './deck';
 import { addFriend, friendHandle, FRIENDS, friendSellValue, friendsOf, FriendRarity, follows, friendOf } from './friends';
 import { HAND_IDS, HAND_NAMES, HandId } from './hands';
 import { runBalance } from './runBalance';
@@ -12,12 +12,13 @@ import { pick, Rng, rngFor, weightedPick } from './rng';
 import { DeckCard, SaveData } from './types';
 import { tr } from '../i18n';
 
-/** A copy of a card: it needs a name of its own (and gets a picture of its own: postArt.ts restickDeck); the rest is the original's, its likes and scrolls too */
+/** A copy of a card: it needs a name of its own (and gets a picture of its own: postArt.ts restickDeck); the rest is the original's, its likes and scrolls too. A bad post's number says which kind it is (deck.ts badOf): its copy is the same kind */
 export function copyCard(deck: DeckCard[], card: DeckCard, taken: DeckCard[] = []): DeckCard {
   const has = new Set([...deck, ...taken].map((c) => c.id));
+  const copy = (k: number) => ({ ...card, id: `${card.type}-x${k}` });
   let k = 1;
-  while (has.has(`${card.type}-x${k}`)) k++;
-  return { ...card, id: `${card.type}-x${k}` };
+  while (has.has(copy(k).id) || badOf(copy(k)) !== badOf(card)) k++;
+  return copy(k);
 }
 
 /** A random new post with one layer */

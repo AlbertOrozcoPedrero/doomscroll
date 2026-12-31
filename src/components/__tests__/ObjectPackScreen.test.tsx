@@ -2,10 +2,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { dragBy } from '../../../test/gestures';
 import { makeSave } from '../../../test/fixtures';
-import { startingDeck } from '../../game/deck';
+import { badOf, startingDeck } from '../../game/deck';
 import { applyPack } from '../../game/objectPack';
 import { ObjectPackKind, SaveData } from '../../game/types';
 import { ObjectPackScreen } from '../ObjectPackScreen';
+import { faceArt, faceOf } from '../PostFace';
 
 jest.mock('../../state/fx', () => ({ ...jest.requireActual('../../state/fx'), rectOf: () => Promise.resolve({ x: 16, y: 200, w: 718, h: 328 }) }));
 
@@ -102,4 +103,16 @@ it('one that takes no post is just dropped on them; one of your own changes the 
   expect(onUseOwned).toHaveBeenCalledWith(0, [good[2]]);
   await dragOnto('pack-drag-0', over(1, 1));
   expect(onUse).toHaveBeenCalledWith(0, []);
+});
+
+it('a bad post drawn from your feed shows its own kind and its picture, as in Your feed', async () => {
+  const bad = deck.filter((c) => c.type === 'ads').slice(0, 4);
+  const save = opened('objects', ['copy.2', 'purge.4', 'mix.one'], bad.map((c) => c.id));
+  await render(<ObjectPackScreen save={save} onUse={jest.fn()} onClose={jest.fn()} />);
+  expect(bad.map((c) => screen.getByTestId(`pack-post-${c.id}`).props.accessibilityLabel)).toEqual(['Ad', 'Your ex', 'Clickbait', 'Rage bait']);
+  for (const c of bad) {
+    const face = faceOf(save, c);
+    expect(face.bad).toBe(badOf(c));
+    expect(faceArt(face, save.feed)).toBeDefined();
+  }
 });

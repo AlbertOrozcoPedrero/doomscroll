@@ -1,5 +1,5 @@
 /** Every post of your feed counts how many times you've liked it and scrolled it away this run (DeckCard.likes / scrolls) */
-import { startingDeck } from '../deck';
+import { badOf, startingDeck } from '../deck';
 import { applyObject, applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, toggleSave } from '../engine';
 import { copyCard } from '../objectUse';
 import { NightState } from '../types';
@@ -54,4 +54,14 @@ it('a copy keeps the likes and scrolls of the original, then counts its own', ()
   const find = (id: string) => [...n.deck!, ...(n.added ?? [])].find((c) => c.id === id);
   expect(find(b)).toMatchObject({ likes: 4, scrolls: 3 });
   expect(find(a)).toMatchObject({ likes: 4, scrolls: 3 });
+});
+
+it('a copy of a bad post is the same kind of bad post', () => {
+  const all = startingDeck(1);
+  for (const ad of all.filter((c) => c.type === 'ads')) {
+    const first = copyCard(all, ad);
+    const second = copyCard(all, ad, [first]);
+    expect(second.id).not.toBe(first.id);
+    expect([badOf(first), badOf(second)]).toEqual([badOf(ad), badOf(ad)]);
+  }
 });

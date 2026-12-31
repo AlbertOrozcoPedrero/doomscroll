@@ -11,9 +11,8 @@ import { TYPE_MAP } from '../game/content';
 import { BAD_KINDS, BAD_POSTS, BadKind, badOf, deckBySuit, FILTERS, isWild } from '../game/deck';
 import { DeckCard, Post, SaveData, TypeId } from '../game/types';
 import { runBalance } from '../game/runBalance';
-import { badPic, isPlain } from '../game/postArt';
-import { nightSeed } from '../game/rng';
-import { FaceCard, PostFace } from './PostFace';
+import { isPlain } from '../game/postArt';
+import { FaceCard, faceOf, PostFace } from './PostFace';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { postValues } from '../game/shop';
 import { colors } from '../theme';
@@ -127,12 +126,6 @@ export function FeedSheet({ visible, onClose, deck, save, seen, testID }: { visi
       <DeckView deck={deck} save={save} seen={seen} testID={`${testID}-view`} />
     </BottomSheet>
   );
-}
-
-/** How a post of your feed looks: a bad one shows its kind's icon, and the picture it has tonight */
-function faceOf(save: SaveData, card: DeckCard): FaceCard {
-  const bad = badOf(card);
-  return bad ? { ...card, bad, pic: badPic(bad, card.id, nightSeed(save.seed, save.day))?.pic } : card;
 }
 
 /** A post in the grid: its kept picture (with its filter, edition ring, seal) or its category tile (plain: faded) */

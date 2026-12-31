@@ -113,7 +113,6 @@ export const ES: Record<string, string> = {
   'Seen': 'Vistos',
   'Liked': 'Con like',
   'Hits': 'Hits',
-  'An {0} post': 'Un post de {0}',
   'A plain {0} post': 'Un post normal de {0}',
   'PACK': 'PACK',
   'Close the pack': 'Cerrar el pack',
