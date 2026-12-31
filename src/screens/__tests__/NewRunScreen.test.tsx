@@ -84,13 +84,12 @@ it('difficulties: each character has their own, the highest open one is picked, 
   expect(screen.queryAllByTestId(/^difficulty-star-/)).toHaveLength(0);
 });
 
-it('a swipe over the roster goes a character for each tile it moves, sideways and between the two rows, never off the edge', () => {
-  const to = (from: number, dx: number, dy: number) => swipeTo(from, dx, dy, 45, 53, 16);
-  expect(to(0, 10, 5)).toBe(0);
-  expect(to(0, 45, 0)).toBe(1);
-  expect(to(3, -90, 0)).toBe(1);
-  expect(to(3, 0, 53)).toBe(11);
-  expect(to(11, 45, -53)).toBe(4);
-  expect(to(7, 200, 0)).toBe(7);
-  expect(to(8, -200, 300)).toBe(8);
+it('a swipe goes to the character next to this one, the way it goes, however long it is; never off the edge or round to the other row', () => {
+  const to = (from: number, dx: number, dy: number) => swipeTo(from, dx, dy, 16);
+  expect(to(0, 30, 5)).toBe(1);
+  expect(to(0, 300, -90)).toBe(1);
+  expect(to(3, -90, 0)).toBe(2);
+  expect(to(3, 10, 60)).toBe(11);
+  expect(to(11, 45, -53)).toBe(3);
+  for (const [from, dx, dy] of [[7, 200, 0], [8, -200, 0], [0, -50, 0], [15, 50, 0], [3, 0, -50], [12, 0, 50]]) expect(to(from, dx, dy)).toBe(from);
 });

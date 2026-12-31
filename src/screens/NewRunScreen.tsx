@@ -3,8 +3,8 @@
  * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
  * ability (abilities.ts), said by them under their name, over the picture, and each character their own difficulties (difficulty.ts), the highest open
  * one picked. On the roster, the highest difficulty open for each; whoever needs Premium is in black and
- * white behind a lock, in the roster and big: you can look at them, and Start is how to get it. A swipe over the roster goes
- * from one to the next, sideways and up or down.
+ * white behind a lock, in the roster and big: you can look at them, and Start is how to get it. A swipe, anywhere on
+ * the screen, goes to the one next to them on the roster that way (sideways, up or down): one swipe, one character.
  */
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -32,12 +32,12 @@ import { tr } from '../i18n';
 const COLS = 8;
 const GAP = 6;
 /** a finger that moves less than this is a tap */
-const SLOP = 8;
-/** Who a swipe over the roster gets to: from the one it started on, a place for each tile's width or height it moves, never off the edge */
-export function swipeTo(from: number, dx: number, dy: number, w: number, h: number, count: number): number {
-  const at = (v: number, max: number) => Math.max(0, Math.min(max, v));
-  const row = at(Math.floor(from / COLS) + Math.round(dy / h), Math.ceil(count / COLS) - 1);
-  return row * COLS + at((from % COLS) + Math.round(dx / w), COLS - 1);
+const SWIPE = 20;
+/** Who a swipe gets to: the one next to `from` on the roster, the way the finger goes (none there: the same one) */
+export function swipeTo(from: number, dx: number, dy: number, count: number): number {
+  const side = Math.abs(dx) >= Math.abs(dy);
+  const to = from + (side ? Math.sign(dx) : Math.sign(dy) * COLS);
+  return to < 0 || to >= count || (side && Math.floor(to / COLS) !== Math.floor(from / COLS)) ? from : to;
 }
 /** on the same one for this long: how their run starts is loaded (not everyone's as you tap through them) */
 const SETTLE_MS = 300;
@@ -62,30 +62,34 @@ export function NewRunScreen({ character, meta, test, onStart, onBack }: { chara
   }, [id]);
   const cell = Math.floor((Math.min(W, 520) - 32 - GAP * (COLS - 1)) / COLS);
   const roster = PLAYABLE.filter((x) => x.who === c.who);
-  const now = useRef({ id, roster, cell });
-  now.current = { id, roster, cell };
-  const from = useRef(0);
+  const now = useRef({ id, roster });
+  now.current = { id, roster };
   const [pan] = useState(() => {
-    const moves = (_e: unknown, g: { dx: number; dy: number }) => Math.abs(g.dx) > SLOP || Math.abs(g.dy) > SLOP;
+    // (how far it had gone when the swipe was taken: it's counted from 0 again from there)
+    const went = { dx: 0, dy: 0 };
+    const swipes = (_e: unknown, { dx, dy }: { dx: number; dy: number }) => {
+      Object.assign(went, { dx, dy });
+      return Math.max(Math.abs(dx), Math.abs(dy)) > SWIPE;
+    };
     return PanResponder.create({
-      onMoveShouldSetPanResponder: moves,
-      onMoveShouldSetPanResponderCapture: moves,
+      // (it's taken from the button it started on: that one isn't pressed)
+      onMoveShouldSetPanResponderCapture: swipes,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
-        from.current = now.current.roster.findIndex((x) => x.id === now.current.id);
-      },
-      onPanResponderMove: (_e, g) => {
-        const { roster: all, cell: w, id: was } = now.current;
-        const to = all[swipeTo(from.current, g.dx, g.dy, w + GAP, Math.round(w * 1.2) + GAP, all.length)].id;
+      // (once per swipe, as the finger leaves: changing the picture under it before that loses the next swipe on the web)
+      onPanResponderRelease: (_e, g) => {
+        const { id: was, roster: all } = now.current;
+        const [dx, dy] = [went.dx + g.dx, went.dy + g.dy];
+        // (it went back to where it started: no)
+        if (Math.max(Math.abs(dx), Math.abs(dy)) <= SWIPE) return;
+        const to = all[swipeTo(all.findIndex((x) => x.id === was), dx, dy, all.length)].id;
         if (to === was) return;
-        now.current.id = to;
         sound('pick');
         setId(to);
       },
     });
   });
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: S.box }]} testID="new-run-screen">
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: S.box }]} testID="new-run-screen" {...pan.panHandlers}>
       <View style={{ flex: 1 }}>
         <View style={[StyleSheet.absoluteFill, styles.own]}>
           <CharacterPortrait id={id} style={StyleSheet.absoluteFill} testID={`new-run-portrait-${id}`} />
@@ -110,7 +114,7 @@ export function NewRunScreen({ character, meta, test, onStart, onBack }: { chara
         </View>
       </View>
       <View style={[styles.panel, { paddingBottom: insets.bottom + (short ? 12 : 20) }, short && { paddingTop: 14, gap: 8 }]}>
-        <View style={styles.roster} testID="new-run-roster" {...pan.panHandlers}>
+        <View style={styles.roster} testID="new-run-roster">
           {roster.map((x, slot) => {
             const on = x.id === id;
             const level = openFor(meta, x.id, test);
