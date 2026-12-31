@@ -1,7 +1,7 @@
 /**
  * The offers that aren't a card, each what it is on a phone: the object pack is a parcel from Amazin', the friend pack is
- * friend requests, the feed pack is a pile of blurred posts, the dark web pack is a chat with somebody. (The other kind is
- * still a packet: PackFace, in FriendShop.) Their pictures: scripts/offer-art.ts
+ * friend requests, the feed pack is a pile of blurred posts, the dark web pack is a chat with somebody, the Algorithm pack is
+ * your algorithm's settings. Their pictures: scripts/offer-art.ts
  */
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -159,6 +159,57 @@ export function Deal({ count, children }: { count: string; children?: ReactNode 
   );
 }
 
+/** your algorithm's settings' colours (`off`: a slider you can't move) */
+export const TUNE = { bg: '#1b2c5e', bar: '#2a4391', track: '#0b1433', on: '#6ab7ff', off: '#4d5a80', offKnob: '#8b95b3' };
+export const TUNE_H = 143;
+/** how far along each slider is, by how many there are */
+const SLID: Record<number, number[]> = { 3: [0.38, 0.7, 0.24], 5: [0.3, 0.66, 0.44, 0.78, 0.2] };
+/** the ones lit: as many as you can pick, the rest are greyed out */
+export const litSliders = (picks: number, of: number): number[] => (picks === 1 ? [Math.floor(of / 2)] : Array.from({ length: picks }, (_, i) => Math.round(((i + 0.5) * of) / picks - 0.5)));
+
+export function TuneIcon({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round">
+      <Path d="M3 7h18M3 17h18" />
+      <Circle cx={15} cy={7} r={3.5} fill={TUNE.bg} />
+      <Circle cx={8} cy={17} r={3.5} fill={TUNE.bg} />
+    </Svg>
+  );
+}
+
+/** Levels for your hits: your algorithm's settings, a slider for each one in the pack, only as many lit as you can pick (`count`: "1/3") */
+export function Tuner({ count, children }: { count: string; children?: ReactNode }) {
+  const [picks, of] = count.split('/').map(Number);
+  const lit = litSliders(picks, of);
+  const knob = of > 3 ? 12 : 16;
+  const w = W - 36;
+  return (
+    <View style={{ width: W }}>
+      <View style={styles.tuner} testID="tuner">
+        <View style={styles.tunerBar}>
+          <TuneIcon size={19} />
+          <Text style={styles.dealName} numberOfLines={1}>{tr('Algorithm')}</Text>
+        </View>
+        <View style={styles.sliders}>
+          {Array.from({ length: of }, (_, i) => {
+            const on = lit.includes(i);
+            const x = (w - knob) * (SLID[of]?.[i] ?? 0.5);
+            return (
+              <View key={i} style={{ width: w, height: knob, justifyContent: 'center' }} testID={on ? 'slider-on' : 'slider-off'}>
+                <View style={[styles.track, { width: w }]} />
+                <View style={[styles.track, { position: 'absolute', width: x + knob / 2, backgroundColor: on ? TUNE.on : TUNE.off }]} />
+                <View style={[styles.knob, { left: x, width: knob, height: knob, borderRadius: knob / 2, backgroundColor: on ? '#fff' : TUNE.offKnob }]} />
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.tunerText} numberOfLines={1} adjustsFontSizeToFit>{tr`Level up ${picks} of ${of}`}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
 /** Friends to follow: the blurred faces of as many as the pack has, and how many of them you can follow (`count`: "1/3") */
 export function Requests({ count, seed, children }: { count: string; seed: string; children?: ReactNode }) {
   const [picks, of] = count.split('/');
@@ -194,5 +245,11 @@ const styles = StyleSheet.create({
   dealName: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 13, lineHeight: 17 },
   dealSays: { alignSelf: 'flex-start', maxWidth: 112, marginTop: 8, marginLeft: 8, borderWidth: 1.5, borderColor: DARK.text, borderRadius: 14, borderBottomLeftRadius: 4, backgroundColor: DARK.bar, paddingHorizontal: 10, paddingVertical: 5 },
   dealText: { color: DARK.text, fontFamily: FONT.black, fontSize: 13.5, lineHeight: 17 },
+  tuner: { ...sticker, height: TUNE_H, marginHorizontal: 1, borderRadius: 17, backgroundColor: TUNE.bg, overflow: 'hidden' },
+  tunerBar: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 6, backgroundColor: TUNE.bar },
+  sliders: { flex: 1, justifyContent: 'space-evenly', alignItems: 'center' },
+  track: { height: 6, borderRadius: 3, backgroundColor: TUNE.track },
+  knob: { position: 'absolute', borderWidth: 2, borderColor: INK },
+  tunerText: { color: '#fff', fontFamily: FONT.black, fontSize: 13, lineHeight: 17, textAlign: 'center', marginHorizontal: 6, marginBottom: 5 },
   title: { color: '#1f1244', fontFamily: FONT.black, fontSize: 13.5, lineHeight: 18 },
 });

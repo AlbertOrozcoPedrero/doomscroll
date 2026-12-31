@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { haptic } from '../haptics';
+import type { Rect } from '../state/fx';
 import { CARD_W } from './FriendShop';
 import { LiftShadow } from './LiftShadow';
 import { PARCEL_FRONT, PARCEL_LINE, PARCEL_OPEN, PARCEL_TAPE, PARCEL_TAPE_AT } from './offerArt.generated';
@@ -37,6 +38,8 @@ export interface BoxOpenProps {
   cardW: number;
   /** each one's place in the fan: its middle, and how far it leans */
   to: { x: number; y: number; turn: number }[];
+  /** where your hits' rows are (an Algorithm pack: TuneOpen) */
+  area?: Rect;
   /** what's in it can be shown (its pictures are there) */
   ready: Promise<unknown>;
   /** the last one is out of the box, which goes */

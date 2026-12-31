@@ -1,13 +1,17 @@
 /** Your kinds of hand and their levels: a row each, which flashes and counts up when it levels up (an Algorithm pack; at night, FxLayer shows the ones that did) */
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { HAND_NAMES, HandId, withHandLevels } from '../game/hands';
+import { HAND_IDS, HAND_NAMES, HandId, withHandLevels } from '../game/hands';
 import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
 import { HIT_WORD, SCORE_BLUE, SCORE_RED } from '../theme';
 import { FONT } from './AnimeText';
 import { useCount } from './CountUp';
 import { tr } from '../i18n';
+
+/** your hits, the best one first, and how far apart their rows are */
+export const HAND_LIST = [...HAND_IDS].reverse();
+export const LEVEL_ROW = 46;
 
 /** `up`: the one picked */
 export function HandLevel({ save, id, up }: { save: SaveData; id: HandId; up?: boolean }) {

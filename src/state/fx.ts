@@ -24,7 +24,7 @@ export type FxEvent =
   | { kind: 'sell'; id: string; from: Spot; n: number }
   /** New in your bar: its picture flies into its place there, which bounces (`lift`: it comes up off its card first) */
   | { kind: 'get'; id: string; from: Later<Spot>; lift?: boolean; to: { kind: BarKind; i: number } }
-  /** A pack opened: the packet flies to the centre and burns, with what's in it behind (only an Algorithm pack: the others' own screens draw them, FacesIn, BoxOpen and DealOpen) */
+  /** A pack opened: its own screen draws it (FacesIn, BoxOpen, DealOpen, TuneOpen) */
   | { kind: 'pack'; /** (PackOffer's offerSeed) */ seed: string; pack: ObjectPackKind; count: string; from: Later<Rect> }
   /** A voucher bought: it snaps in two along its dashed line and both pieces burn, the next one under them */
   | { kind: 'voucher'; id: string; text: string; from: Later<Rect> }

@@ -8,8 +8,8 @@
  *    When the next batch of posts has a boss, its card comes first, in its own colour, BOSS where the others have their button.
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (an object pack is a
- *    parcel, a friend pack is friend requests, a feed pack a pile of blurred posts, a dark web pack a chat: PackOffer; an
- *    Algorithm pack, a foil packet):
+ *    parcel, a friend pack is friend requests, a feed pack a pile of blurred posts, a dark web pack a chat, an
+ *    Algorithm pack its settings: PackOffer):
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row.
  *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then your feed (FeedButton) and Continue, with the boss's face if it's next; your clout is top right, as everywhere
  */
@@ -18,7 +18,6 @@ import { Animated, Easing, PanResponder, ScrollView, StyleSheet, Text, useWindow
 import { haptic } from '../haptics';
 import { sound } from '../sound';
 import { Pressable } from './Pressable';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/runBalance';
 import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue, friendOf } from '../game/friends';
@@ -36,8 +35,8 @@ import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useFx } from '../state/f
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
-import { Deal, offerSeed, Parcel, PostPile, Requests } from './PackOffer';
-import { PackPic, VoucherPic } from './ShopPics';
+import { Deal, offerSeed, Parcel, PostPile, Requests, Tuner } from './PackOffer';
+import { VoucherPic } from './ShopPics';
 import { GuideSpot } from './GuideSpot';
 import { useGuideSpot } from '../state/guide';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
@@ -49,7 +48,7 @@ import { LoadoutBar } from './LoadoutBar';
 import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from './FeedButton';
 import { RunMenuButton } from './RunMenu';
 import { Burnable } from './Burnable';
-import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
+import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, objectTexts } from '../game/objectPack';
 import { tr } from '../i18n';
 
 /** the app's dark palette (one place, for when the light theme comes) */
@@ -234,30 +233,15 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   );
 }
 
-/** A pack (not an object: it never goes to your bar), "1/3" (`children`: its button; `seed`: offerSeed): a parcel, friend requests, a pile of posts, a chat or a foil packet with its kind's picture */
+/** A pack (not an object: it never goes to your bar), "1/3" (`children`: its button; `seed`: offerSeed): a parcel, friend requests, a pile of posts, a chat or your algorithm's settings */
 export function PackFace({ kind: k, count, seed, children }: { kind: ObjectPackKind; count: string; seed: string; children?: React.ReactNode }) {
-  const kind = PACK_KINDS[k];
   // (their button is under them: they're no card)
   const under = children && <View style={styles.under}>{children}</View>;
   if (k === 'objects') return <Parcel count={count}>{under}</Parcel>;
   if (k === 'friends') return <Requests count={count} seed={seed}>{under}</Requests>;
   if (k === 'posts') return <PostPile count={count} seed={seed}>{under}</PostPile>;
   if (k === 'dark') return <Deal count={count}>{under}</Deal>;
-  return (
-    <View style={[styles.card, styles.packCard]}>
-      <View style={StyleSheet.absoluteFill}>
-        <PackPic kind={k} width={CARD_W - 6} height={CARD_H - 6} />
-      </View>
-      <LinearGradient colors={['rgba(16,8,34,0)', 'rgba(16,8,34,0.72)', 'rgba(16,8,34,0.9)']} locations={[0, 0.3, 0.55]} style={styles.packShade} />
-      <View style={styles.packTop}>
-        <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
-      </View>
-      <View style={{ flex: 1 }} />
-      <Text style={styles.packCount}>{count}</Text>
-      <Text style={styles.packLine}>{packText(k, count.replace('/', tr(' of ')))}</Text>
-      {children}
-    </View>
-  );
+  return <Tuner count={count}>{under}</Tuner>;
 }
 
 /** A pack on offer, with Open */
@@ -602,16 +586,8 @@ const styles = StyleSheet.create({
   notch: { position: 'absolute', top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: S.night[1], borderWidth: 2.5, borderColor: INK },
   voucherNone: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)', justifyContent: 'center', boxShadow: undefined },
   voucherNoneText: { color: C.dim, fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
-  // an object pack: a foil packet, its own shape and colours
-  packCard: { overflow: 'hidden' },
   // (level with the voucher's button, a little over what it's for)
   under: { position: 'absolute', left: 12, right: 12, top: CARD_H - 48 },
-  packShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 118 },
-  // (its name on a dark band along the top, whatever the print behind it)
-  packTop: { alignSelf: 'stretch', marginHorizontal: -10, marginTop: -10, paddingTop: 5, paddingBottom: 4, backgroundColor: 'rgba(16,8,34,0.82)' },
-  packWord: { textAlign: 'center', color: '#fff', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.2 },
-  packCount: { color: '#fff', fontFamily: FONT.black, fontSize: 24, lineHeight: 26, textShadowColor: INK, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
-  packLine: { color: '#fff', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15, marginBottom: 6 },
 
   // Refresh, then your feed and Continue, at the very bottom
   footRow: { flexDirection: 'row', gap: FEED_GAP },

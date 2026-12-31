@@ -61,3 +61,10 @@ it('the dark web pack is a chat: what they have and what you can take', async ()
   expect(screen.getByTestId('deal')).toBeTruthy();
   expect(screen.getByText('I have 3. Take 1.')).toBeTruthy();
 });
+
+it.each([['1/3', 1, 2], ['1/5', 1, 4], ['2/5', 2, 3]])('the Algorithm pack is a slider for each of its objects, only as many lit as you can pick (%s)', async (count, on, off) => {
+  await render(<PackFace kind="hands" count={count} seed="a" />);
+  expect(screen.getAllByTestId('slider-on')).toHaveLength(on);
+  expect(screen.getAllByTestId('slider-off')).toHaveLength(off);
+  expect(screen.getByText(`Level up ${count.replace('/', ' of ')}`)).toBeTruthy();
+});

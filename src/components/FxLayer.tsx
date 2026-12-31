@@ -10,7 +10,7 @@ import { useRunStore } from '../state/runStore';
 import { cloutSound } from '../sound';
 import { FONT } from './AnimeText';
 import { Burnable } from './Burnable';
-import { CARD_H, CARD_W, PackFace, VoucherFace } from './FriendShop';
+import { CARD_H, CARD_W, VoucherFace } from './FriendShop';
 import { HandLevel } from './HandLevels';
 import { Clout } from './Icons';
 import { STORE_PIC, StorePic } from './ItemPic';
@@ -60,8 +60,8 @@ export function FxLayer() {
             case 'use': return <Use key={e.key} e={e} {...size} />;
             case 'sell': return <Sell key={e.key} e={e} {...size} />;
             case 'get': return <Get key={e.key} e={e} {...size} />;
-            // (the others aren't packets: they open in their own screens, PackStories and ObjectPackScreen)
-            case 'pack': return e.pack !== 'hands' ? null : <PackOpen key={e.key} e={e} {...size} />;
+            // (a pack opens in their own screens, PackStories and ObjectPackScreen)
+            case 'pack': return null;
             case 'voucher': return <Voucher key={e.key} e={e} {...size} />;
             case 'clout': return <Paid key={e.key} e={e} {...size} />;
             case 'posts': return <Posts key={e.key} e={e} />;
@@ -303,40 +303,6 @@ function Get({ e, W, H }: { e: Of<'get'> } & Size) {
     </Pic>
   );
 }
-
-function PackOpen({ e, W, H }: { e: Of<'pack'> } & Size) {
-  const [x, y, scale, shake, veil, seen, up] = useMemo(() => [0, 0, 1, 0, 1, 0, 0].map((v) => new Animated.Value(v)), []);
-  const [burning, setBurning] = useState(false);
-  const alive = useAlive();
-  useEffect(() => {
-    void (async () => {
-      const r = await e.from;
-      if (!alive.current) return;
-      x.setValue(r ? r.x + r.w / 2 : W / 2);
-      y.setValue(r ? r.y + r.h / 2 : H / 2);
-      seen.setValue(1);
-      await run(Animated.parallel([go(x, W / 2, 320), go(y, H * 0.45, 320), go(scale, 1.25, 320, Easing.out(Easing.back(1.5))), go(up, 1, 200)]));
-      await run(Animated.sequence([1, -1, 0.6, 0].map((k) => go(shake, k, 60, Easing.linear))));
-      if (!alive.current) return;
-      setBurning(true);
-      go(veil, 0, 450).start();
-      go(up, 0, 400).start();
-    })();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <>
-      <Animated.View style={{ width: W, height: H, backgroundColor: '#0f0b19', opacity: veil }} />
-      <Pic x={x} y={y} w={CARD_W} h={CARD_H} scale={scale} turn={shake.interpolate({ inputRange: [-1, 1], outputRange: ['-7deg', '7deg'] })} opacity={seen} testID="fx-pack">
-        <LiftShadow w={CARD_W} h={CARD_H} r={19} up={up} />
-        <Burnable width={CARD_W} height={CARD_H} burning={burning} onDone={() => endFx(e.key)}>
-          <PackFace kind={e.pack} count={e.count} seed={e.seed} />
-        </Burnable>
-      </Pic>
-    </>
-  );
-}
-/** how long the packet takes to start burning: what's in it comes in then */
-export const PACK_OPEN_MS = 560;
 
 /** a voucher's stub, from its dashed line down */
 const STUB_H = 60;

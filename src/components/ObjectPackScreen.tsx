@@ -20,8 +20,7 @@
  * (A Friend pack and a Feed pack have a screen of their own: PackStories.)
  *
  * Opening: a parcel opens in the middle and its objects jump out into the fan (BoxOpen), or a dark web pack's chat sends them
- * (DealOpen), then the posts fly up from the bottom
- * in order; the other packs: once the packet has burnt, the posts, then the fan comes up.
+ * (DealOpen), then the posts fly up from the bottom in order; an Algorithm pack's sliders shoot up and become your hits' rows (TuneOpen).
  *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
  * the rarity's frame, the filter on the picture and the hashtag's sticker.
@@ -29,6 +28,7 @@
 import { FONT } from './AnimeText';
 import { BoxOpen, BoxOpenProps } from './BoxOpen';
 import { DealOpen } from './DealOpen';
+import { TuneOpen } from './TuneOpen';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
@@ -43,18 +43,17 @@ import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind,
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { withObjectNow } from '../game/currently';
 import { useResult } from '../game/objectUse';
-import { HAND_IDS, HandId } from '../game/hands';
+import { HandId } from '../game/hands';
 import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
 import type { ViewRef } from './Popover';
 import { TipLines } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
 import { keyed } from './keyWords';
 import { endFx, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
-import { PACK_OPEN_MS } from './FxLayer';
 import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FEED_W, FeedButton } from './FeedButton';
-import { HandLevel, HandLevelList } from './HandLevels';
+import { HAND_LIST, HandLevel, HandLevelList, LEVEL_ROW } from './HandLevels';
 import { C, ShopBar } from './FriendShop';
-import { DARK, DEAL_H, PARCEL_H, ScanLines } from './PackOffer';
+import { DARK, DEAL_H, PARCEL_H, ScanLines, TUNE_H } from './PackOffer';
 import { OBJECT_ART } from './friendArt.generated';
 
 import { Finger, NAME_H, PackObject } from './PackObject';
@@ -75,9 +74,6 @@ const GAP = 8;
 const ROW_GAP = 14;
 /** the fan starts after your feed's button */
 const FAN_LEFT = FEED_LEFT - PAD + FEED_W + FEED_GAP;
-/** your hands, the best one first, and how far apart their rows are (HandLevels) */
-const HAND_LIST = [...HAND_IDS].reverse();
-const LEVEL_ROW = 46;
 /** a post's height at most */
 const POST_H = 160;
 /** what the object picked does, under the posts */
@@ -97,7 +93,7 @@ const COVER_MS = 80;
 /** the new looks' pictures: waited for this long at most */
 const PICS_MS = 1500;
 const after = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-/** A pack opening: what's in it comes in once its packet has burnt (`wait` ms) and its pictures are there */
+/** A pack opening: what's in it comes in after `wait` ms, once its pictures are there */
 export const packPicsIn = (pics: (number | undefined)[], wait: number) => Promise.all([after(wait), Promise.race([preloadPics(pics), after(PICS_MS)])]);
 
 /** A post drawn from your feed, as the feed shows it (small). `reveal`: its old look going away over it; `popSeal`:
@@ -305,8 +301,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const postH = Math.max(70, Math.min(POST_H, areaH ? (areaH - 6 - GAP * (rows - 1)) / rows : POST_H));
 
   // the pack opening: its posts fly up from the bottom in order, then the fan comes up (0 → 1 each)
-  // (a parcel or a chat just bought: its objects come out of it instead, `landed`: the ones that have)
-  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack !== 'hands' && e.pack === packKind(pack)) : undefined));
+  // (a pack just bought: its objects come out of it instead, `landed`: the ones that have)
+  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack === packKind(pack)) : undefined));
   const [box, setBox] = useState<Omit<BoxOpenProps, 'onOut' | 'onLand' | 'onDone'> | null>(null);
   const [landed, setLanded] = useState<number[]>([]);
   const screenRef = useRef<ViewRef>(null);
@@ -322,7 +318,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (opening?.kind === 'pack') {
       let open = true;
       const ready = packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], 0);
-      void Promise.all([opening.from, rectOf(screenRef), rectOf(fan)]).then(([from, screen, row]) => {
+      void Promise.all([opening.from, rectOf(screenRef), rectOf(fan), rectOf(area)]).then(([from, screen, row, list]) => {
         if (!open) return;
         // (no telling where they are: it's all just there)
         if (!from || !screen || !row) {
@@ -332,11 +328,12 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         const middle = { x: screen.w / 2, y: screen.h * 0.49 };
         setBox({
           count: opening.count,
-          from: { x: from.x - screen.x + from.w / 2, y: from.y - screen.y + (dark ? DEAL_H : PARCEL_H) / 2 },
+          from: { x: from.x - screen.x + from.w / 2, y: from.y - screen.y + (hands ? TUNE_H : dark ? DEAL_H : PARCEL_H) / 2 },
           middle,
           objects: objs.map((x) => x.id),
           cardW,
           to: objs.map((_, i) => ({ x: row.x - screen.x + inFan(i).x + cardW / 2, y: row.y - screen.y + inFan(i).y + cardH / 2, turn: inFan(i).turn })),
+          area: hands && list ? { x: list.x - screen.x, y: list.y - screen.y, w: list.w, h: list.h } : undefined,
           ready,
         });
       });
@@ -346,10 +343,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         endFx(opening.key);
       };
     }
-    // (the packet burns first)
-    const wait = useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
     let here = true;
-    void packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], wait).then(() => here && Animated.parallel([
+    void packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], 0).then(() => here && Animated.parallel([
       postsIn,
       Animated.sequence([Animated.delay(posts.length ? 450 : 0), Animated.stagger(90, objIn.map((v) => go(v, 420, false)))]),
     ]).start());
@@ -540,6 +535,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   }, [levelled]);
 
   const Opening = dark ? DealOpen : BoxOpen;
+  const boxed = box && { ...box, onOut: () => startPosts.current(), onLand: (i: number) => setLanded((l) => [...l, i]), onDone: () => setBox(null) };
   return (
     <LinearGradient colors={dark ? [DARK.bar, DARK.bg, DARK.bg] : [C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + FEED_BOTTOM }]} testID="object-pack">
       {dark && <ScanLines />}
@@ -571,7 +567,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       <View style={styles.area} onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
         <View ref={area} collapsable={false} style={[hands && { flexShrink: 1 }, whole && styles.areaOn]} testID="pack-area">
           {hands ? (
-            <ScrollView ref={list} style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false} scrollEnabled={!held}>
+            <ScrollView ref={list} style={{ flexGrow: 0, opacity: opening && (box || landed.length < objs.length) ? 0 : 1 }} showsVerticalScrollIndicator={false} scrollEnabled={!held}>
               <HandLevelList>
                 {HAND_LIST.map((id) => (
                   <HandLevel key={id} save={save} id={id} up={levels?.gives.kind === 'level' && (levels.gives.id === id || levels.gives.id === 'all')} />
@@ -652,7 +648,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         )}
       </View>
       <View style={[styles.feed, { bottom: insets.bottom + FEED_BOTTOM }]}><FeedButton save={save} /></View>
-      {box && <Opening {...box} onOut={() => startPosts.current()} onLand={(i) => setLanded((l) => [...l, i])} onDone={() => setBox(null)} />}
+      {boxed && (hands ? <TuneOpen save={save} {...boxed} /> : <Opening {...boxed} />)}
     </LinearGradient>
   );
 }
