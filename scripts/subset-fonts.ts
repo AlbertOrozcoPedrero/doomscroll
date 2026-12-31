@@ -30,6 +30,12 @@ async function main() {
     fs.writeFileSync(path.join(TO, file), cut);
     console.log(`${file}: ${(whole.length / 1024).toFixed(0)} KB → ${(cut.length / 1024).toFixed(0)} KB`);
   }
+  // the Instant filter's handwriting (Caveat, whole in originals/fonts): it has Latin only, what it lacks shows in the phone's own font
+  const hand = 'Caveat_700Bold.ttf';
+  const whole = fs.readFileSync(path.join(ROOT, 'originals/fonts', hand));
+  const cut = await subsetFont(whole, chars.filter((c) => c.codePointAt(0)! < 0x2100).join(''), { targetFormat: 'truetype' });
+  fs.writeFileSync(path.join(TO, hand), cut);
+  console.log(`${hand}: ${(whole.length / 1024).toFixed(0)} KB → ${(cut.length / 1024).toFixed(0)} KB`);
   fs.writeFileSync(path.join(TO, 'chars.txt'), chars.join(''));
 }
 void main();

@@ -23,7 +23,7 @@ export function FeedPackScreen(p: PackProps) {
     return {
       key: c.id,
       label: tr`${TYPE_MAP[c.type].label} post, ${v.seen[0]} Dopamine`,
-      look: { art: faceArt(c, feed), colors: TYPE_MAP[c.type].colors[0], rarity: c.rarity, filter: c.filter },
+      look: { art: faceArt(c, feed), colors: TYPE_MAP[c.type].colors[0], rarity: c.rarity, filter: c.filter, post: c.id, caption: who?.caption },
       info: v.extras.length ? v.extras.map((t) => <RichText key={t} text={t} size={15} />) : null,
       words: <PostWords post={{ ...c, user: who?.user ?? '', girl: who?.girl, caption: who?.caption ?? '' }} dopamine={v.seen[0]} />,
       face: (w, h) => <PostFace card={c} width={w} height={h} radius={11} stroke={5} iconSize={20} testID={`feed-pack-face-${c.id}`} />,

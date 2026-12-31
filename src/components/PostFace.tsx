@@ -19,7 +19,7 @@ import { PICS } from './postArt.generated';
 import { FilterLayer, LayerIcons, RarityFrame } from './PostLook';
 
 /** `bad`: a bad post's kind (its own icon) */
-export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'pic'> & { bad?: BadKind };
+export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'pic'> & { bad?: BadKind; /** its id, or (a post of the feed) its card's: its filter's own drawing goes by it */ id?: string; card?: string };
 
 /** Its picture (none: its category's colours and icon). `feed`: whose posts your feed shows (Settings): the girl's picture or her pair's boy's */
 export const faceArt = (card: Pick<FaceCard, 'pic'>, feed: SaveData['feed']): number | undefined => (card.pic ? PICS[shownPic(feedPic(card.pic, feed))] : undefined);
@@ -45,16 +45,17 @@ export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize
 }) {
   const feed = useRunStore((s) => s.save?.feed);
   const art = faceArt(card, feed);
+  const post = card.card ?? card.id;
   return (
     <>
       {art !== undefined ? (
         <>
           <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
-          <FilterLayer filter={card.filter} art={art} width={width} height={height} badge={false} />
+          <FilterLayer filter={card.filter} art={art} width={width} height={height} badge={false} post={post} />
         </>
       ) : (
         <LinearGradient colors={filterColors(card.filter, TYPE_MAP[card.type].colors[0])} style={[StyleSheet.absoluteFill, styles.plain]}>
-          <FilterLook filter={card.filter} width={width} height={height} still />
+          <FilterLook filter={card.filter} width={width} height={height} post={post} still />
           {card.filter && FILTER_LOOK[card.filter].halo && <GoldHalo size={width * 0.4} />}
           <TypeIcon type={card.type} bad={card.bad} size={Math.round(width * 0.36)} strokeWidth={2.2} />
         </LinearGradient>

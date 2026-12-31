@@ -77,7 +77,7 @@ export interface StoryItem {
   key: string;
   label: string;
   /** how it fills the screen */
-  look: { art?: number; colors: [string, string]; tint?: boolean; rarity: Rarity; filter?: FilterId };
+  look: { art?: number; colors: [string, string]; tint?: boolean; rarity: Rarity; filter?: FilterId; post?: string; caption?: string };
   /** what it does, under the pack's name (null: nothing to say) */
   info: ReactNode;
   /** what's written at the bottom */

@@ -23,7 +23,7 @@ import { loadVotes } from './src/state/votes';
 import { colors } from './src/theme';
 
 // only the characters the game uses (scripts/subset-fonts.ts): whole, they're 3.6 MB each, and the game opens once they're in
-const FONTS = { MPLUSRounded1c_800ExtraBold: require('./assets/fonts/MPLUSRounded1c_800ExtraBold.ttf'), MPLUSRounded1c_900Black: require('./assets/fonts/MPLUSRounded1c_900Black.ttf') };
+const FONTS = { MPLUSRounded1c_800ExtraBold: require('./assets/fonts/MPLUSRounded1c_800ExtraBold.ttf'), MPLUSRounded1c_900Black: require('./assets/fonts/MPLUSRounded1c_900Black.ttf'), Caveat_700Bold: require('./assets/fonts/Caveat_700Bold.ttf') };
 
 errorsAt(() => {
   const { screen, record } = useRunStore.getState();

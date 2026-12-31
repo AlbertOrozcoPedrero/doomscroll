@@ -106,8 +106,11 @@ export type SealId = 'relatable' | 'motivation' | 'duet';
  *   bw         (Wild)   any category (the picture turns into a grey manga panel)
  *   goldhour   (Glass)  ×Mult, and it may wear off (warm golden light)
  *   sparkle    (Lucky)  a chance of +Mult, a smaller one of clout (twinkling sparkles)
+ *   doodles    (Bonus)  +chips (marker drawings around its edges, its own ones)
+ *   glitch     (Mult)   +Mult (slices of the picture out of place, coloured ghosts)
+ *   instant    (Gold)   clout if it's still in your saves when you beat the target (an instant photo, her phrase on it)
  */
-export type FilterId = 'bw' | 'goldhour' | 'sparkle';
+export type FilterId = 'bw' | 'goldhour' | 'sparkle' | 'doodles' | 'glitch' | 'instant';
 
 export interface Post {
   id: string;

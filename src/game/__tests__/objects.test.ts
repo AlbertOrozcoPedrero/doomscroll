@@ -21,7 +21,7 @@ describe('the roster', () => {
     expect(gives('filter')).toEqual([...FILTER_IDS].sort());
     expect(gives('type')).toEqual([...SUITS].sort());
     expect(OBJECTS.map((o) => o.id)).toEqual([
-      'make.hyped', 'make.trending', 'make.viral', 'make.relatable', 'make.motivation', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
+      'make.hyped', 'make.trending', 'make.viral', 'make.relatable', 'make.motivation', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.doodles', 'make.glitch', 'make.instant',
       'make.pets', 'make.fitness', 'make.food', 'make.travel', 'make.delete',
       'glow.up', 'copy.1', 'layer.random', 'copy.last', 'cash.friends', 'level.two', 'double.clout', 'find.objects', 'find.friend',
       'level.plain', 'level.doubledouble', 'level.triple', 'level.tripledouble', 'level.quad', 'level.penta', 'level.most',

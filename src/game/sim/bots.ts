@@ -768,7 +768,7 @@ export const HABIT_BOTS: Policy[] = [
 ];
 /** Plans around the friends that look at the hand and the night */
 const plan = (id: string, label: string, ids: string[], more: Partial<BotOpts> = {}) => makeBot(`g.${id}`, label, { about: `The good player going for ${label}: its things count 2.5×, everything else 0.7×.`, skill: { kind: 'expert', tries: 8, slips: 0.1 }, theme: { kind: 'plan', ids }, ...more });
-const LAYERS = ['layered.', 'rarity.', 'hyped.', 'trending.', 'viral.', 'bw.', 'sparkle.', 'goldhour.', 'relatable.', 'motivation.', 'duet.', 'make.hyped', 'make.trending', 'make.viral', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.relatable', 'make.motivation', 'make.duet', 'swap.'];
+const LAYERS = ['layered.', 'rarity.', 'hyped.', 'trending.', 'viral.', 'bw.', 'sparkle.', 'goldhour.', 'doodles.', 'glitch.', 'instant.', 'relatable.', 'motivation.', 'duet.', 'make.hyped', 'make.trending', 'make.viral', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.doodles', 'make.glitch', 'make.instant', 'make.relatable', 'make.motivation', 'make.duet', 'swap.'];
 export const PLAN_BOTS: Policy[] = [
   plan('pairs', 'Double-Doubles and Triple-Doubles', ['doubledouble.', 'tripledouble.', 'level.doubledouble', 'level.tripledouble']),
   plan('many', 'Triples to Pentas', ['triple.', 'quad.', 'penta.', 'level.triple', 'level.quad', 'level.penta', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
@@ -797,7 +797,7 @@ export const BREAK_BOTS: Policy[] = [
   breaker('safe40', 'Holds 40 when very safe', 'Keeps 40 clout only on nights it would win twice over, until night 11.', { bank: { keep: 40, until: 11, safe: 2 }, sets: { most: 12, from: 11 } }),
   breaker('safe60', 'Holds 60 when very safe', 'Keeps 60 clout only on nights it would win twice over, until night 14.', { bank: { keep: 60, until: 14, safe: 2.2 }, sets: { most: 12, from: 14 } }),
   breaker('rich', 'Clout as a weapon', 'Looks for clout.seen.3, clout5.like.2 and friends that pay, then lets the clout pile up: it scores.', { bank: { keep: 25, until: 22 }, rich: true, sets: { most: 5, from: 3 }, keep: ['clout.seen.3', 'clout5.like.2'] }, ['clout.seen', 'clout5.like', 'rule.copy', ...EARN]),
-  breaker('gods', 'A few perfect posts', 'Puts Viral, Gold Hour and #relatable on the same posts, copies them, and throws out the rest.', { stack: true, sets: { most: 5, from: 5 } }, ['make.viral', 'make.goldhour', 'make.relatable', 'copy.', 'viral.', 'goldhour.', 'relatable.', 'make.delete', 'purge.']),
+  breaker('gods', 'A few perfect posts', 'Puts Viral, Gold Hour and #relatable on the same posts, copies them, and throws out the rest.', { stack: true, sets: { most: 5, from: 5 } }, ['make.viral', 'make.goldhour', 'make.doodles', 'make.glitch', 'make.instant', 'make.relatable', 'copy.', 'viral.', 'goldhour.', 'doodles.', 'glitch.', 'instant.', 'relatable.', 'make.delete', 'purge.']),
   breaker('stack', 'Planner that stacks', 'The planner, but its Viral, Gold Hour, #relatable and copies wait for the same post.', { stack: true, sets: { most: 5, from: 5 } }),
   breaker('ready', 'Planner that reads the bosses', 'The planner, but it shops with the next boss in mind and orders its friends for it.', { ready: true, sets: { most: 5, from: 1 } }),
   breaker('fulls', 'Triple-Doubles and growing friends', 'tripledouble.grow.like.1, triple.grow.2 and everything that likes a Triple-Double, copied.', { sets: { most: 5, from: 1 }, keep: ['tripledouble.grow.like.1', 'triple.grow.2'] }, ['tripledouble.', 'triple.grow', 'rule.copy', 'made.', 'level.tripledouble', 'rule.tripledoublepay']),
@@ -812,6 +812,9 @@ export const THEME_BOTS: Policy[] = [
   themed('bw', 'Black & White', { kind: 'filter', id: 'bw' }),
   themed('goldhour', 'Gold Hour', { kind: 'filter', id: 'goldhour' }),
   themed('sparkle', 'Sparkle', { kind: 'filter', id: 'sparkle' }),
+  themed('doodles', 'Doodles', { kind: 'filter', id: 'doodles' }),
+  themed('glitch', 'Glitch', { kind: 'filter', id: 'glitch' }),
+  themed('instant', 'Instant', { kind: 'filter', id: 'instant' }),
   themed('hyped', 'Hyped', { kind: 'rarity', id: 'rare' }),
   themed('trending', 'Trending', { kind: 'rarity', id: 'trending' }),
   themed('viral', 'Viral', { kind: 'rarity', id: 'viral' }),

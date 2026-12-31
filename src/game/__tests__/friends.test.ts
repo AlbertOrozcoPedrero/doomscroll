@@ -15,6 +15,7 @@ describe('the roster', () => {
     expect(FRIENDS.map((f) => f.id)).toEqual([
       'pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4',
       'bw.seen.15', 'bw.like.4', 'sparkle.seen.15', 'sparkle.like.4', 'goldhour.seen.20', 'goldhour.like.6',
+      'doodles.seen.15', 'doodles.like.4', 'glitch.seen.15', 'glitch.like.4', 'instant.seen.15', 'instant.like.4',
       'hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12',
       'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
       'doubledouble.seen.15', 'doubledouble.like.3', 'triple.seen.8', 'triple.like.2', 'tripledouble.like.4', 'quad.like.x1.5', 'penta.like.x3', 'rainbow.like.5',
@@ -32,8 +33,10 @@ describe('the roster', () => {
   });
 
   it('every layer friend and every object that changes a post has its picture (the rest show their emoji until drawn)', () => {
-    expect(FRIENDS.filter((f) => isLayerFriend(f) && !FRIEND_ART[f.id])).toEqual([]);
-    expect(OBJECTS.filter((o) => o.id.startsWith('make.') && !OBJECT_ART[o.id])).toEqual([]);
+    // waiting for theirs: the first pictures to make (scripts/post-art-prompt.md, Part 3). Drawn: take it out of here
+    const TO_DRAW = ['doodles.seen.15', 'doodles.like.4', 'glitch.seen.15', 'glitch.like.4', 'instant.seen.15', 'instant.like.4', 'make.doodles', 'make.glitch', 'make.instant'];
+    const bare = [...FRIENDS.filter((f) => isLayerFriend(f) && !FRIEND_ART[f.id]), ...OBJECTS.filter((o) => o.id.startsWith('make.') && !OBJECT_ART[o.id])].map((x) => x.id);
+    expect(bare).toEqual(TO_DRAW);
   });
 
   it('shows as its @name; its text says what it does', () => {

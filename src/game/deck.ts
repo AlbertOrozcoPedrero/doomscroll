@@ -82,6 +82,11 @@ export interface FilterDef {
   text: (b: Balance) => string;
   /** wild (Black & White): it counts as any category, so it joins the run it lands in */
   wild?: boolean;
+  /** +dopamine, +Rush on its hand (Doodles, Glitch) */
+  chips?: (b: Balance) => number;
+  mult?: (b: Balance) => number;
+  /** clout if it's still in your saves when you beat the target (Instant, like Balatro's Gold card held to the end) */
+  savedClout?: (b: Balance) => number;
   /** ×Rush on its hand */
   xMult?: (b: Balance) => number;
   /** each time it scores, the chance it wears off after the target (Gold Hour) */
@@ -89,7 +94,7 @@ export interface FilterDef {
   /** Luck, rolled once when it's seen: a chance of +Rush (on its hand), a chance of clout */
   luck?: (b: Balance) => { multChance: number; mult: number; cloutChance: number; clout: number };
 }
-export const FILTER_IDS: FilterId[] = ['bw', 'goldhour', 'sparkle'];
+export const FILTER_IDS: FilterId[] = ['bw', 'goldhour', 'sparkle', 'doodles', 'glitch', 'instant'];
 const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? tr`1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
 export const FILTERS: Record<FilterId, FilterDef> = {
   bw: { name: tr('Black & White'), glyph: '◐', text: () => tr('it counts as any category'), wild: true },
@@ -103,6 +108,13 @@ export const FILTERS: Record<FilterId, FilterDef> = {
     name: tr('Sparkle'), glyph: '✦',
     text: (b) => tr`${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Rush · ${oneIn(b.filters.sparkleCloutChance)} when you see it: +${b.filters.sparkleClout} 👑 clout`,
     luck: (b) => ({ multChance: b.filters.sparkleMultChance, mult: b.filters.sparkleMult, cloutChance: b.filters.sparkleCloutChance, clout: b.filters.sparkleClout }),
+  },
+  doodles: { name: tr('Doodles'), glyph: '♡', text: (b) => tr`+${b.filters.doodlesChips} Dopamine`, chips: (b) => b.filters.doodlesChips },
+  glitch: { name: tr('Glitch'), glyph: '≋', text: (b) => tr`+${b.filters.glitchMult} Rush`, mult: (b) => b.filters.glitchMult },
+  instant: {
+    name: tr('Instant'), glyph: '▣',
+    text: (b) => tr`+${b.filters.instantClout} 👑 clout if it's in your [save:Saves] when you beat the target`,
+    savedClout: (b) => b.filters.instantClout,
   },
 };
 /** What a rarity does, on the pot its post goes into: "+10 dopamine", "+2 Rush", "×2 Rush" ('' for common) */

@@ -16,7 +16,7 @@ import { ViralFoil } from './ViralFoil';
 /** The rarity frame's corner radius: about a phone screen's own corners */
 const RARITY_R = 46;
 
-export function FeedLook({ art, colors, tint = true, rarity, filter, width, height, shadeTop, shadeBottom, children }: {
+export function FeedLook({ art, colors, tint = true, rarity, filter, post, caption, width, height, shadeTop, shadeBottom, children }: {
   /** its picture (none: only its colours) */
   art?: number;
   colors: [string, string];
@@ -24,6 +24,9 @@ export function FeedLook({ art, colors, tint = true, rarity, filter, width, heig
   tint?: boolean;
   rarity: Rarity;
   filter?: FilterId;
+  /** its card in your feed (its filter's own drawing), and what she wrote (on an Instant) */
+  post?: string;
+  caption?: string;
   width: number;
   height: number;
   shadeTop: number;
@@ -31,7 +34,9 @@ export function FeedLook({ art, colors, tint = true, rarity, filter, width, heig
   children?: ReactNode;
 }) {
   // Viral's and Trending's foil is laid into the picture on the screen (ViralFoil), once it's there
-  const foiled = rarity === 'viral' || rarity === 'trending';
+  const foil = rarity === 'viral' || rarity === 'trending' ? rarity : undefined;
+  // (an Instant covers the picture: the foil goes in its photo)
+  const foiled = foil && !(filter === 'instant' && art !== undefined);
   const picture = useRef<ViewRef>(null);
   const [picShown, setPicShown] = useState<number>();
   return (
@@ -50,7 +55,8 @@ export function FeedLook({ art, colors, tint = true, rarity, filter, width, heig
         {foiled && <ViralFoil art={art} picture={picture} there={picShown === art} width={width} height={height} light={rarity === 'trending'} />}
         {/* its filter: on a picture it changes the picture itself (a grey manga panel, golden light, sparkles);
             on a plain post, its motif over the colours. Its name is the chip next to the category. */}
-        {art !== undefined ? <FilterLayer filter={filter} art={art} width={width} height={height} badge={false} /> : <FilterLook filter={filter} width={width} height={height} />}
+        {/* (`free`: under the places for your likes, over its words) */}
+        {art !== undefined ? <FilterLayer filter={filter} art={art} width={width} height={height} badge={false} post={post} caption={caption} foil={foil} free={{ top: Math.min(shadeTop + 60, height * 0.24), bottom: Math.max(height - shadeBottom, height * 0.7) }} /> : <FilterLook filter={filter} width={width} height={height} post={post} />}
         <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: shadeTop }]} />
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: shadeBottom }]} />
       </View>

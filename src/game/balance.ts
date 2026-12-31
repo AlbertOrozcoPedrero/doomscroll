@@ -57,10 +57,13 @@ export interface Balance {
    *   Black & White             wild: counts as any category (no number)
    *   goldHourXMult             ×Mult; goldHourFadeChance: each time it scores, the chance it wears off after the night
    *   sparkleMultChance / sparkleMult, sparkleCloutChance / sparkleClout   Sparkle's luck (+Mult, clout)
+   *   doodlesChips             Doodles: +chips · glitchMult   Glitch: +Mult
+   *   instantClout            Instant: clout if it's still in your saves when you beat the target
    */
   filters: {
     goldHourXMult: number; goldHourFadeChance: number;
     sparkleMultChance: number; sparkleMult: number; sparkleCloutChance: number; sparkleClout: number;
+    doodlesChips: number; glitchMult: number; instantClout: number;
   };
   /** Seals (deck.ts → SEALS): #motivation gives this much clout each time it scores in a hand */
   seals: { motivationPerPost: number };
@@ -339,7 +342,8 @@ export const BASE: Balance = {
   // (Dec 2026: 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
   filters: {
     goldHourXMult: 1.5, goldHourFadeChance: 0.25,
-    sparkleMultChance: 1 / 3, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10,
+    sparkleMultChance: 1 / 3, sparkleMult: 15, sparkleCloutChance: 1 / 15, sparkleClout: 10,
+    doodlesChips: 30, glitchMult: 4, instantClout: 3,
   },
   start: { hands: 4, foresee: 3, saves: 2 },
   perLevel: { likes: 1, skips: 2, foresee: 1 },
@@ -391,7 +395,7 @@ export const BASE: Balance = {
     // Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
     weight: { common: 2.5, uncommon: 2, rare: 1.4, legend: 0 }, newSetBase: 2, newSetStep: 1,
     // (as on a post. Balatro: a joker in 27 has an edition: +50, +10 or ×1.5, for $2, $3, $5)
-    buzz: { hyped: 15, trending: 3, viral: 2, odds: { rare: 0.05, trending: 0.03, viral: 0.03 }, price: { rare: 2, trending: 3, viral: 5 } },
+    buzz: { hyped: 100, trending: 15, viral: 2, odds: { rare: 0.05, trending: 0.03, viral: 0.03 }, price: { rare: 2, trending: 3, viral: 5 } },
     vip: 2, scout: 2,
     again: 2,
   },
@@ -459,7 +463,7 @@ export const BASE: Balance = {
     boarding: { start: 10, gates: 7, seats: 0.3, speed: 10, walkway: 1.5, hit: 0.55 },
   },
 
-  editions: { hypedChips: 15, trendingMult: 3, viralXMult: 2 },
+  editions: { hypedChips: 100, trendingMult: 15, viralXMult: 2 },
 
   rarity: { rare: 0.04, viral: 0.006 },
 

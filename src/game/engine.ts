@@ -909,7 +909,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   // (this like is in)
   const counted = countOn(base, post, 'likes');
   const mine = post.card ? cardsOf(counted)?.find((c) => c.id === post.card) : undefined;
-  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) && !ctx.b.tonight?.noLayers ? { wild: true } : {}), ...(post.fromSaves ? { saved: true } : {}), ...(mine?.likes ? { likes: mine.likes } : {}), ...(mine?.scrolls ? { scrolls: mine.scrolls } : {}) };
+  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.filter && post.card ? { card: post.card } : {}), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) && !ctx.b.tonight?.noLayers ? { wild: true } : {}), ...(post.fromSaves ? { saved: true } : {}), ...(mine?.likes ? { likes: mine.likes } : {}), ...(mine?.scrolls ? { scrolls: mine.scrolls } : {}) };
   let n: NightState = {
     ...setPost(counted, post),
     pot: potAdd(base.pot, card),
@@ -949,6 +949,10 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
   const total = earned;
   const friendClout = nightPays(ctx, night).reduce((a, p) => a + p.clout, 0);
+  const passed = total >= night.target;
+  // a filter that pays for a post you kept in your saves to the end (Instant)
+  const kept = passed && !ctx.b.tonight?.noLayers ? (night.saved ?? []).reduce((a, p) => a + (p.filter ? FILTERS[p.filter].savedClout?.(ctx.b) ?? 0 : 0), 0) : 0;
+  const filterClout = (night.filterClout ?? 0) + kept;
   return {
     ...(ends.length ? { endBonus: ends } : {}),
     day: night.day,
@@ -964,14 +968,14 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     ...(night.hands?.length ? { hands: night.hands } : {}),
     bestPost: night.bestPost,
     target: night.target,
-    passed: total >= night.target,
+    passed,
     boss: night.boss,
     typeSeen: night.typeSeen,
     typeLiked: night.typeLiked,
     runDelta: night.runDelta ?? {},
     ...(night.deck ? { deck: deckAfter(night, night.deck) } : {}),
     ...(night.sealBank ? { sealBank: night.sealBank } : {}),
-    ...(night.filterClout ? { filterClout: night.filterClout } : {}),
+    ...(filterClout ? { filterClout } : {}),
     ...(friendClout ? { friendClout } : {}),
     ...(night.grown ? { grown: night.grown } : {}),
     ...(night.fifth ? { fifth: night.fifth } : {}),

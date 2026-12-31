@@ -170,6 +170,9 @@ const ROSTER: FriendDef[] = [
   ...pair({ kind: 'filter', id: 'bw' }, '🎞️', '🖤'),
   ...pair({ kind: 'filter', id: 'sparkle' }, '✨', '💎'),
   ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇', 20, 6),
+  ...pair({ kind: 'filter', id: 'doodles' }, '✏️', '🖍️'),
+  ...pair({ kind: 'filter', id: 'glitch' }, '👾', '🔮'),
+  ...pair({ kind: 'filter', id: 'instant' }, '📒', '🤳'),
   // rarities (editions)
   ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️', 20, 6),
   ...pair({ kind: 'rarity', id: 'trending' }, '📈', '🚀', 30, 8),

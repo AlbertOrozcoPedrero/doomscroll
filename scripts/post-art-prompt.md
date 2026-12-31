@@ -475,6 +475,12 @@ Pictures 40-41 (2026-12-31, new): 40 = pointing at the giants of Abu Simbel; 41 
 
 ## Part 3: friends and objects (draft 2026-12-19, for review)
 
+> **DO FIRST, before the boys (Albert, 2026-12-31): 9 pictures for the new filters** (Doodles, Glitch, Instant). They're in the game already and show an emoji until drawn.
+> - 6 friends: `doodles.seen.15`, `doodles.like.4`, `glitch.seen.15`, `glitch.like.4`, `instant.seen.15`, `instant.like.4` → `assets/friends/<id>.png`
+> - 3 objects: `make.doodles`, `make.glitch`, `make.instant` → `assets/objects/<id>.png`, in the anime cel style of the objects in the game now (attach a few), not the glossy one
+>
+> Their cards are below, under Filters and in the objects' cards. Then: `npx tsx scripts/friend-panels.ts`, `npx tsx scripts/menu-tiles.ts`, take their ids out of `TO_DRAW` in `src/game/__tests__/friends.test.ts`, and delete this note.
+
 The user picked the look on 2026-12-19: **friends** are influencer types drawn as anime profile pictures, and **objects** are parody product shots for the "Amazin' offer" row.
 
 **Done (2026-12-19):** all 22 friends and 14 objects are made and saved in `assets/friends/` and `assets/objects/` under their current aliases (1254×1254 PNG; in the game since 2026-12-24). The pairs' big accounts were renamed from `<target>.seen.x2` to `<target>.like.2` when the friends' second effect became +2 Like; the cards below use the new aliases. Friend messages added "full square, do NOT crop it into a circle yourself", and every one came back square. Chats: Friends project (4 chats), Objects project (3 chats).
@@ -489,7 +495,7 @@ How it works:
 
 ### Effect colours (the picture's dominant colour)
 - Categories: PETS orange #ffa24d → #e8590c, FITNESS green #5ee07a → #139a5f, FOOD pink #ff6b8a → #c2185b, TRAVEL blue #5aa9ff → #2b59d9
-- Filters: B&W is the whole picture in black and white with film grain; Sparkle is lilac-white with glitter and lens stars; Gold Hour is warm amber sunset light
+- Filters: B&W is the whole picture in black and white with film grain; Sparkle is lilac-white with glitter and lens stars; Gold Hour is warm amber sunset light; Doodles is white, pink and yellow marker drawings; Glitch is cyan and hot pink, pulled apart; Instant is cream-white paper
 - Rarities: Hyped gold #ffcc33, Trending cyan #4fd1ff, Viral magenta #ff4dd2
 - Hashtags: #relatable red #ff4d4d, #motivation gold #ffcc33, #duet purple #a259ff
 
@@ -538,6 +544,12 @@ FRIEND CARD: sparkle.seen.15 · @glitter.gigi · Sparkle (lilac-white, glitter) 
 FRIEND CARD: sparkle.like.4 · @idol.kai · Sparkle (lilac-white, diamond lens stars) · a pop idol in a rhinestone jacket under stage lights, a diamond earring, a confident wink
 FRIEND CARD: goldhour.seen.20 · @sunset.sam · Gold Hour (warm amber sunset) · a laid-back surfer with wet hair and a surfboard on his shoulder, sun low behind him
 FRIEND CARD: goldhour.like.6 · @golden.aurelia · Gold Hour (backlit golden halo) · a fashion influencer on a rooftop at sunset, the sun a halo behind her hair, flowing scarf
+FRIEND CARD: doodles.seen.15 · @scribble.sid · BLUE background (gives Dopamine) · Doodles (white, pink and yellow marker lines) · a bored art student with messy hair, little marker hearts and stars drawn on his cheeks and hoodie, chewing a yellow marker cap
+FRIEND CARD: doodles.like.4 · @mural.queen · RED background (gives Rush) · Doodles (white, pink and yellow marker lines) · a famous street artist in paint-splashed white dungarees, a drawn yellow crown floating over her braids, a fat marker held like a sceptre
+FRIEND CARD: glitch.seen.15 · @laggy.larry · BLUE background (gives Dopamine) · Glitch (cyan and hot pink) · a gamer with a headset frozen mid-sneeze by a bad connection, two thin slices of his picture out of place, his face still easy to read
+FRIEND CARD: glitch.like.4 · @glitch.witch · RED background (gives Rush) · Glitch (cyan and hot pink) · a cyber witch in a pointed hat with cyan light lines, her edges pulled apart in cyan and pink, a sly smile
+FRIEND CARD: instant.seen.15 · @scrapbook.sue · BLUE background (gives Dopamine) · Instant (cream-white paper) · a cosy scrapbooker in her fifties in a cream cardigan, round glasses, a strip of tape on her finger, hugging a fat album of instant photos
+FRIEND CARD: instant.like.4 · @analog.diva · RED background (gives Rush) · Instant (cream-white paper) · a glamorous seventies-style model with big hair and a cream suit, fanning herself with a handful of blank instant photos, a camera flash behind her
 ```
 
 Rarities:
@@ -662,6 +674,9 @@ OBJECT CARD: make.duet · Split Buds · #duet blue · an open blue earbuds case,
 OBJECT CARD: make.bw · Mono Cam · B&W (whole picture black and white, film grain) · a vintage rangefinder film camera
 OBJECT CARD: make.sparkle · Glitter Bomb · Sparkle (lilac-white, glitter) · a spray can with a disco-ball cap, spraying a burst of glitter and lens stars
 OBJECT CARD: make.goldhour · Golden Ring Light · Gold Hour (warm amber) · a ring light on a small tripod glowing warm sunset gold
+OBJECT CARD: make.doodles · Doodle Marker · Doodles (white, pink and yellow marker lines, on a soft pink background) · a fat yellow marker pen with a silly face, its cap off, drawing a loop of hearts and stars in the air
+OBJECT CARD: make.glitch · Dodgy Cable · Glitch (cyan and hot pink) · a frayed plug and cable throwing cyan and pink sparks, one slice of it out of place
+OBJECT CARD: make.instant · Insta-Flash · Instant (cream-white, on a warm beige background) · a chunky cream instant camera with its flash popping, a blank white-framed photo sliding out of the front (no logo, no colour stripe)
 OBJECT CARD: make.pets · Squeak Bone · PETS orange · a big orange squeaky dog-toy bone with a little bite mark
 OBJECT CARD: make.fitness · Pump Bell · FITNESS green · a shiny green hex dumbbell, a tiny sweat drop on it
 OBJECT CARD: make.food · Sunny Pan · FOOD pink · a pink frying pan with a perfect sunny-side-up egg, steam rising

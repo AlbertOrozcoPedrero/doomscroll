@@ -14,6 +14,8 @@ export const FONT = {
   black: 'MPLUSRounded1c_900Black',
   /** labels */
   heavy: 'MPLUSRounded1c_800ExtraBold',
+  /** handwriting (an Instant's phrase) */
+  hand: 'Caveat_700Bold',
 } as const;
 
 /** the outline's default colour: a very dark purple (softer than black on the art) */

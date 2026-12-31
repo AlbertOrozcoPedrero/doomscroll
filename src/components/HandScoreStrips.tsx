@@ -492,7 +492,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
                     {/* (its own box: the filter blends with the picture only) */}
                     <View style={{ width: picW, height: '100%', overflow: 'hidden' }}>
                       <Pic source={art} style={{ width: '100%', height: '100%' }} />
-                      <FilterLayer filter={layers?.filter} art={art} width={picW} height={L.cardH} badge={false} />
+                      <FilterLayer filter={layers?.filter} art={art} width={picW} height={L.cardH} badge={false} post={layers?.card ?? id} />
                     </View>
                   </View>
                 ) : (

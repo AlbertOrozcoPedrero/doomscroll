@@ -21,6 +21,8 @@ interface PicProps {
   /** this picture changes in place: the old one stays until the new one is ready (without it: blank until then, never the old one) */
   keep?: boolean;
   tintColor?: string;
+  /** blurred this much */
+  blur?: number;
   onLoad?: () => void;
   /** it's on the screen now */
   onDisplay?: () => void;
@@ -30,7 +32,7 @@ interface PicProps {
 }
 
 /** Every picture in the app goes through this one (the shop's repeated background is the exception: expo-image can't repeat) */
-export function Pic({ source, style, fit = 'cover', keep, tintColor, onLoad, onDisplay, onError, testID, accessibilityLabel }: PicProps) {
+export function Pic({ source, style, fit = 'cover', keep, tintColor, blur, onLoad, onDisplay, onError, testID, accessibilityLabel }: PicProps) {
   const shown = useReady(source, !!keep);
   return (
     <Image
@@ -43,6 +45,7 @@ export function Pic({ source, style, fit = 'cover', keep, tintColor, onLoad, onD
       draggable={false}
       recyclingKey={!keep && typeof shown === 'number' ? String(shown) : undefined}
       tintColor={tintColor}
+      blurRadius={blur}
       onLoad={onLoad}
       onDisplay={onDisplay}
       onError={onError}

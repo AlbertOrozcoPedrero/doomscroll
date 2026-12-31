@@ -17,6 +17,7 @@ import { BadKind, FILTERS } from '../game/deck';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { DeckCard, FilterId, Rarity, SealId } from '../game/types';
 import { FONT } from './AnimeText';
+import { Doodles, Glitch, Instant } from './FilterArt';
 import { Icon, IconName, TypeIcon } from './Icons';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
@@ -116,6 +117,10 @@ export function FilterLayer({
   height: H,
   badge = true,
   badgeTop = 20,
+  post = '',
+  caption,
+  foil,
+  free,
 }: {
   filter?: FilterId;
   art?: ImageSourcePropType;
@@ -123,6 +128,14 @@ export function FilterLayer({
   height: number;
   badge?: boolean;
   badgeTop?: number;
+  /** whose look it is: its card in your feed (its own doodles, its own glitch: the same wherever it shows) */
+  post?: string;
+  /** what she wrote: on the Instant too */
+  caption?: string;
+  /** its rarity's foil, for the Instant's photo (it covers the picture's own) */
+  foil?: 'viral' | 'trending';
+  /** what's free of buttons and words, from the top (the feed; none: all of it) */
+  free?: { top: number; bottom: number };
 }) {
   if (!filter) return null;
   const self = (mode: ViewStyle['mixBlendMode'], opacity: number) =>
@@ -171,6 +184,15 @@ export function FilterLayer({
           ))}
         </View>
       );
+      break;
+    case 'doodles':
+      body = <Doodles post={post} width={W} height={H} free={free} />;
+      break;
+    case 'glitch':
+      body = <Glitch post={post} art={art} width={W} height={H} />;
+      break;
+    case 'instant':
+      body = <Instant art={art} caption={caption} foil={foil} width={W} height={H} free={free} />;
       break;
   }
   // (no wrapper View: blend layers mix only with what's in their own stacking context, so they must sit

@@ -3,6 +3,8 @@
  * a glance on any category (see the mock in the project doc):
  *   Black & White grey, nothing moving                     Gold Hour  golden, a halo around the icon, a shine sweeping across
  *   Sparkle       twinkling stars
+ *   Doodles       marker drawings at the edges             Glitch     coloured bars out of place
+ *   Instant      an instant photo's white frame
  * (Posts with a picture use PostLook's FilterLayer instead.) Only Gold Hour and Sparkle move: transform / opacity loops on the native driver; still with Reduce
  * Motion on, and always still on small tiles (`still`).
  */
@@ -12,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { FilterId } from '../game/types';
 import { FILTERS } from '../game/deck';
+import { Doodles, Glitch, Instant } from './FilterArt';
 import { useReduceMotion } from './useReduceMotion';
 
 /** A filter can replace the post's background colours (Black & White, Gold Hour) */
@@ -87,7 +90,7 @@ function Sparkle({ w, h, still }: { w: number; h: number; still: boolean }) {
 }
 
 /** The filter's motif over the post's background (under the icon and the effects). `still`: no animation (tiles) */
-export function FilterLook({ filter, width, height, still = false }: { filter?: FilterId; width: number; height: number; still?: boolean }) {
+export function FilterLook({ filter, width, height, still = false, post = '' }: { filter?: FilterId; width: number; height: number; still?: boolean; /** its card in your feed (its own drawing) */ post?: string }) {
   const reduce = useReduceMotion();
   if (!filter || width <= 0 || height <= 0) return null;
   const s = still || reduce;
@@ -97,13 +100,13 @@ export function FilterLook({ filter, width, height, still = false }: { filter?: 
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} testID={`filter-${filter}`}>
       {(() => {
         const Motif = FILTER_LOOK[filter].Motif;
-        return <Motif w={w} h={h} still={s} />;
+        return <Motif w={w} h={h} still={s} post={post} />;
       })()}
     </View>
   );
 }
 
-type MotifProps = { w: number; h: number; still: boolean };
+type MotifProps = { w: number; h: number; still: boolean; post: string };
 /**
  * How each filter looks, in one place: its motif over the post, background colours (if it replaces them),
  * and a halo behind the big icon.
@@ -112,6 +115,9 @@ export const FILTER_LOOK: Record<FilterId, { Motif: (p: MotifProps) => ReactElem
   bw: { Motif: BlackWhite, colors: ['#d9d9d9', '#5a5a5a'] },
   goldhour: { Motif: GoldShine, colors: ['#ffe08a', '#b8681a'], halo: true },
   sparkle: { Motif: Sparkle },
+  doodles: { Motif: ({ w, h, post }) => <Doodles post={post} width={w} height={h} /> },
+  glitch: { Motif: ({ w, h, post }) => <Glitch post={post} width={w} height={h} /> },
+  instant: { Motif: ({ w, h }) => <Instant width={w} height={h} /> },
 };
 
 /** A filter's name chip (Instagram style): its glyph + name on a dark pill */

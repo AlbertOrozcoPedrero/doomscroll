@@ -34,7 +34,7 @@ export function EditionName({ rarity, size = 13 }: { rarity: Exclude<Rarity, 'co
 }
 
 /** A filter named in text, the same way: its mark and name in its colour */
-const FILTER_COLOR: Record<FilterId, string> = { bw: '#d9d9d9', goldhour: '#ffab4a', sparkle: '#ffc2ec' };
+const FILTER_COLOR: Record<FilterId, string> = { bw: '#d9d9d9', goldhour: '#ffab4a', sparkle: '#ffc2ec', doodles: '#ffe45c', glitch: '#5ff0ff', instant: '#f8f4ea' };
 export function FilterName({ filter, size = 13 }: { filter: FilterId; size?: number }) {
   const c = FILTER_COLOR[filter];
   return (

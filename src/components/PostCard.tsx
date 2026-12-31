@@ -201,7 +201,7 @@ function PostCardBase(p: Props) {
 
   return (
     <Pressable haptic={null} ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
-      <FeedLook art={art} colors={post.colors} rarity={post.rarity} filter={post.filter} width={width} height={height} shadeTop={topOffset + 40} shadeBottom={200 + bottomInset} />
+      <FeedLook art={art} colors={post.colors} rarity={post.rarity} filter={post.filter} post={post.card ?? post.id} caption={post.caption} width={width} height={height} shadeTop={topOffset + 40} shadeBottom={200 + bottomInset} />
 
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!promo && (

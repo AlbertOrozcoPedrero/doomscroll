@@ -82,9 +82,9 @@ it('the VIP List voucher: Rare friends show up twice as often, in packs and in t
   };
   const a = share(plain);
   const z = share(vip);
-  // (twice the odds, out of a bigger whole)
-  expect(z / (1 - z) / (a / (1 - a))).toBeGreaterThan(1.75);
-  expect(z / (1 - z) / (a / (1 - a))).toBeLessThan(2.25);
+  // (twice their share of what's offered: friendOdds)
+  expect(z / a).toBeGreaterThan(1.8);
+  expect(z / a).toBeLessThan(2.2);
 });
 
 it('a voucher that has one level is offered once', () => {

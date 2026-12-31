@@ -1,12 +1,14 @@
 /**
  * Filters (Balatro's Enhancements): one per post, working on the hand it scores in (hands.test.ts has the maths).
- *   Black & White wild (any category) · Gold Hour ×1.5 Mult, 1 in 4 wears off · Sparkle 1 in 3 +4 Mult, 1 in 15 +10 clout
+ *   Black & White wild (any category) · Gold Hour ×1.5 Mult, 1 in 4 wears off · Sparkle 1 in 3 +15 Mult, 1 in 15 +10 clout
+ *   Doodles +30 chips · Glitch +4 Mult · Instant +3 clout if it's in your saves when you beat the target
  */
 import { BASE } from '../balance';
 import { FILTER_IDS, FILTERS, startingDeck } from '../deck';
 import { ctxFromSave, finishNight, likeCurrent, nextPost } from '../engine';
 import { migrateSave } from '../storage';
 import { newSave } from '../economy';
+import { scorePot } from '../hands';
 import { FilterId, Post } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
@@ -22,7 +24,7 @@ function see(next: Partial<Post> & { type: Post['type'] }, o: Parameters<typeof 
 
 describe('filters', () => {
   it('the filters', () => {
-    expect(FILTER_IDS).toEqual(['bw', 'goldhour', 'sparkle']);
+    expect(FILTER_IDS).toEqual(['bw', 'goldhour', 'sparkle', 'doodles', 'glitch', 'instant']);
   });
 
   it('saves keep a post\'s filter', () => {
@@ -34,7 +36,7 @@ describe('filters', () => {
 
 describe('filter effects', () => {
   it('numbers', () => {
-    expect(fx).toEqual({ goldHourXMult: 1.5, goldHourFadeChance: 0.25, sparkleMultChance: 1 / 3, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10 });
+    expect(fx).toEqual({ goldHourXMult: 1.5, goldHourFadeChance: 0.25, sparkleMultChance: 1 / 3, sparkleMult: 15, sparkleCloutChance: 1 / 15, sparkleClout: 10, doodlesChips: 30, glitchMult: 4, instantClout: 3 });
   });
 
   it('a filter leaves the post\'s own Seen and Like alone (it works in its hit)', () => {
@@ -70,7 +72,7 @@ describe('filter effects', () => {
     expect(faded).toBeLessThan(75);
   });
 
-  it('Sparkle: luck rolled once when seen (sometimes +4 Rush in its hit, rarely +10 clout)', () => {
+  it('Sparkle: luck rolled once when seen (sometimes +15 Rush in its hit, rarely +10 clout)', () => {
     let lucky = 0;
     let rich = 0;
     for (let k = 0; k < 300; k++) {
@@ -88,6 +90,28 @@ describe('filter effects', () => {
     expect(lucky).toBeLessThan(100);
     expect(rich).toBeGreaterThan(5);
     expect(rich).toBeLessThan(45);
+  });
+
+  it('Doodles and Glitch: +30 Dopamine and +4 Rush, when their post scores', () => {
+    const hit = (filter?: FilterId) => scorePot(BASE, { posts: ['a', 'b', 'c'].map((id, i) => ({ id, type: 'pets' as const, seen: 5, ...(i === 0 && filter ? { filter } : {}) })) }, 0);
+    const plain = hit();
+    expect(hit('doodles')).toMatchObject({ points: plain.points + fx.doodlesChips, mult: plain.mult });
+    expect(hit('glitch')).toMatchObject({ points: plain.points, mult: plain.mult + fx.glitchMult });
+    expect(hit('instant')).toMatchObject({ points: plain.points, mult: plain.mult });
+  });
+
+  it('Instant: clout for each one still in your saves when you beat the target, and only then', () => {
+    const save = makeSave();
+    const ctx = ctxFromSave(save);
+    const kept = (['instant', 'instant', 'sparkle'] as const).map((filter, i) => postOf({ id: `k${i}`, type: 'pets', filter, saved: true }));
+    const night = { ...makeNight(save), target: 100, earned: 100, saved: kept, ended: 'target' as const };
+    expect(finishNight(ctx, night).filterClout).toBe(2 * fx.instantClout);
+    // (on top of Sparkle's)
+    expect(finishNight(ctx, { ...night, filterClout: 10 }).filterClout).toBe(10 + 2 * fx.instantClout);
+    // not in your saves, the target not beaten, a boss that switches filters off
+    expect(finishNight(ctx, { ...night, saved: [] }).filterClout).toBeUndefined();
+    expect(finishNight(ctx, { ...night, earned: 99, ended: 'hands' }).filterClout).toBeUndefined();
+    expect(finishNight({ ...ctx, b: { ...ctx.b, tonight: { noLayers: true } } }, night).filterClout).toBeUndefined();
   });
 
   it('every filter has a text, glyph and name', () => {

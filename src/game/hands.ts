@@ -53,6 +53,8 @@ export interface ChainPost {
   rarity?: Rarity;
   filter?: FilterId;
   seal?: SealId;
+  /** its card in your feed */
+  card?: string;
   /** Sparkle's luck came up when it was seen: its +Rush scores */
   sparkle?: boolean;
   /** wild (Black & White): it counts as any category */
@@ -117,7 +119,7 @@ export interface HandScore {
   /** how many posts each run has (in order) */
   runSizes: number[];
   /** per card: its layers (their icons on the card) */
-  postLayers?: { rarity?: Rarity; filter?: FilterId; seal?: SealId }[];
+  postLayers?: { rarity?: Rarity; filter?: FilterId; seal?: SealId; /** its card in your feed, if it has a filter (its look goes by it) */ card?: string }[];
   /** which posts were liked (not an Ad's dead card) */
   liked: boolean[];
   /** which posts scored (they make its kind) */
@@ -250,6 +252,10 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
   const part: StepBy = { kind: 'layer', part: { layer: 'filter', id: p.filter ?? '' } };
   const luck = f?.luck?.(b);
   if (luck && p.sparkle) out.push(step('mult', 'add', luck.mult, part));
+  const chips = f?.chips?.(b);
+  if (chips) out.push(step('chips', 'add', chips, part));
+  const mult = f?.mult?.(b);
+  if (mult) out.push(step('mult', 'add', mult, part));
   const fx = f?.xMult?.(b);
   if (fx) out.push(step('mult', 'x', fx, part));
   const info = { edited: true, category: as, saved: p.saved, fifth, likes: p.likes, scrolls: p.scrolls };
@@ -373,7 +379,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     types: runs.map((g) => g.type),
     postIds: posts.map((p) => p.id),
     runSizes: runs.map((g) => g.size),
-    postLayers: posts.map((p) => ({ ...(p.rarity && p.rarity !== 'common' ? { rarity: p.rarity } : {}), ...(p.filter ? { filter: p.filter } : {}), ...(p.seal ? { seal: p.seal } : {}) })),
+    postLayers: posts.map((p) => ({ ...(p.rarity && p.rarity !== 'common' ? { rarity: p.rarity } : {}), ...(p.filter ? { filter: p.filter, ...(p.card ? { card: p.card } : {}) } : {}), ...(p.seal ? { seal: p.seal } : {}) })),
     liked: posts.map((p) => !p.dead),
     scored: shape.matched,
     chips: 0,

@@ -105,6 +105,9 @@ const ROSTER: ObjectDef[] = [
   object('📷', 'uncommon', { kind: 'filter', id: 'bw' }),
   object('🪩', 'common', { kind: 'filter', id: 'sparkle' }),
   object('🔆', 'uncommon', { kind: 'filter', id: 'goldhour' }),
+  object('🖊️', 'common', { kind: 'filter', id: 'doodles' }),
+  object('🔌', 'common', { kind: 'filter', id: 'glitch' }),
+  object('📸', 'uncommon', { kind: 'filter', id: 'instant' }),
   // categories (Balatro's suit Tarots)
   object('🦴', 'common', { kind: 'type', id: 'pets' }),
   object('🏋️', 'common', { kind: 'type', id: 'fitness' }),
