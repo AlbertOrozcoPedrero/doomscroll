@@ -17,6 +17,7 @@
 import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
+import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from './FeedButton';
 import { Pressable } from './Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/runBalance';
@@ -331,7 +332,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, round = fa
 
         <View style={{ flex: 1 }} pointerEvents="none" />
         {(ready || opening) && (
-          <View style={{ paddingBottom: insets.bottom + 16 }} pointerEvents="box-none">
+          <View style={{ paddingBottom: insets.bottom + FEED_BOTTOM }} pointerEvents="box-none">
             <View ref={carousel} collapsable={false} style={styles.carousel} testID="pack-carousel" {...pan.panHandlers}>
               {items.map((item, i) => (
                 <Card key={item.key} item={item} x={spots.get(i)} on={i === lit} round={round} hidden={!!opening && !landed.includes(i)} onPress={() => !busy.current && live && left > 0 && setAt(i)} />
@@ -342,8 +343,9 @@ export function PackStories({ save, items, verb, what, taken, leaves, round = fa
                 <Animated.View key={item.key} aria-hidden={i !== at} style={[styles.words, i !== at && styles.beside, { transform: [{ translateX: beside(i) }] }, (leaving || !there(i)) && { opacity: 0 }]} testID={i === at ? `story-${item.key}` : undefined}>{item.words}</Animated.View>
               ))}
             </Animated.View>
-            <Animated.View style={{ opacity: show }}>
-              <StickerButton label={room < 1 && left > 0 ? full : verb} onPress={take} disabled={off} style={{ marginHorizontal: 18 }} testID="story-take" />
+            <Animated.View style={[styles.foot, { opacity: show }]}>
+              <FeedButton save={save} />
+              <StickerButton label={room < 1 && left > 0 ? full : verb} onPress={take} disabled={off} style={{ flex: 1 }} testID="story-take" />
             </Animated.View>
           </View>
         )}
@@ -414,5 +416,6 @@ const styles = StyleSheet.create({
   card: { ...sticker, width: '100%', height: '100%', borderWidth: EDGE, borderRadius: CARD_R, overflow: 'hidden', backgroundColor: S.dark },
   lit: { borderColor: S.gold, boxShadow: '0px 0px 18px 6px rgba(255,210,63,0.75)' },
   beside: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  foot: { flexDirection: 'row', gap: FEED_GAP, marginHorizontal: FEED_LEFT },
   words: { paddingHorizontal: 18, gap: 8, marginTop: 4, marginBottom: 16 },
 });

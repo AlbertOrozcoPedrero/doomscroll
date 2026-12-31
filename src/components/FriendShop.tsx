@@ -11,7 +11,7 @@
  *    parcel, a friend pack is friend requests, a feed pack a pile of blurred posts, a dark web pack a chat: PackOffer; an
  *    Algorithm pack, a foil packet):
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row.
- *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere
+ *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then your feed (FeedButton) and Continue, with the boss's face if it's next; your clout is top right, as everywhere
  */
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -46,6 +46,7 @@ import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
 import { CloutSpot, EARS_TOP, hasEars, STATUS_H, StatusRow, statusTop } from './CloutSpot';
 import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
+import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from './FeedButton';
 import { RunMenuButton } from './RunMenu';
 import { Burnable } from './Burnable';
 import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
@@ -537,19 +538,22 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         {boss && <BossTip id={boss} banned={ctxFromSave(save).b.tonight?.banned} note={tr('Boss')} />}
       </Popover>
 
-      <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
+      <View style={[styles.foot, { paddingBottom: insets.bottom + FEED_BOTTOM }]}>
         <StickerButton kind="dark" size="s" onPress={refresh} disabled={!canNewSet} testID="new-set" accessibilityLabel={tr('Refresh')}>
           <Text style={styles.footText}>{tr('↻ Refresh')}</Text>
           <Clout size={15} />
           <Text style={styles.footText}>{setCost === 0 ? tr('free') : setCost}</Text>
         </StickerButton>
-        <GuideSpot id="shop-on">
+        <View style={styles.footRow}>
+        <FeedButton save={save} />
+        <GuideSpot id="shop-on" style={{ flex: 1 }}>
         <StickerButton label={tr('Continue')} onPress={onNext} testID="to-shop" accessibilityLabel={boss ? tr`Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
           <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
             <BossPic id={boss} size={36} />
           </View>
         )} />
         </GuideSpot>
+        </View>
       </View>
     </View>
   );
@@ -609,8 +613,9 @@ const styles = StyleSheet.create({
   packCount: { color: '#fff', fontFamily: FONT.black, fontSize: 24, lineHeight: 26, textShadowColor: INK, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   packLine: { color: '#fff', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15, marginBottom: 6 },
 
-  // Refresh, then Continue, full width at the very bottom
-  foot: { gap: 12, paddingHorizontal: 18, paddingTop: 8 },
+  // Refresh, then your feed and Continue, at the very bottom
+  footRow: { flexDirection: 'row', gap: FEED_GAP },
+  foot: { gap: 12, paddingHorizontal: FEED_LEFT, paddingTop: 8 },
   bossPic: { width: STORE_PIC, height: STORE_PIC, borderRadius: STORE_PIC / 2, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   // (flat, as tall as the others' button: there's nothing to press)
   bossTag: { alignSelf: 'stretch', height: 32, marginBottom: 2, borderRadius: 11, backgroundColor: 'rgba(16,8,34,0.55)', alignItems: 'center', justifyContent: 'center' },

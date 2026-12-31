@@ -8,6 +8,7 @@ import { FONT, OutlinedText } from '../components/AnimeText';
 import { Chibi } from '../components/Character';
 import { Backdrop, S, sticker, StickerButton } from '../components/Sticker';
 import { Confetti, DropIn, Shaken, Slam, useVerdict } from '../components/Verdict';
+import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from '../components/FeedButton';
 import { characterOf } from '../game/characters';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
@@ -63,7 +64,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   // Game over: the verdict, who you play as in tears, and the two ways out.
   if (over) {
     return (
-      <View style={[styles.root, styles.overWrap, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} testID="game-over">
+      <View style={[styles.root, styles.overWrap, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + FEED_BOTTOM }]} testID="game-over">
         <Backdrop colors={OVER} />
         <Shaken v={v} style={styles.overCenter}>
           <Slam v={v}><OutlinedText style={styles.overTitle} stroke={4}>{tr('Game over')}</OutlinedText></Slam>
@@ -72,7 +73,10 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         </Shaken>
         <View style={styles.overButtons}>
           <StickerButton label={tr('New run')} onPress={onNewRun} testID="new-run" />
-          <StickerButton kind="dark" label={tr('Main menu')} onPress={onMenu} testID="summary-menu" />
+          <View style={styles.foot}>
+            <FeedButton save={save} />
+            <StickerButton kind="dark" label={tr('Main menu')} onPress={onMenu} style={{ flex: 1 }} testID="summary-menu" />
+          </View>
         </View>
       </View>
     );
@@ -82,7 +86,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
     <View style={styles.root}>
     <Backdrop />
     <Shaken v={v} style={{ flex: 1 }}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140 }]}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 200 }]}>
       {won ? (
         <>
           <DropIn v={v}><Chibi id={characterOf(save).id} mood="jackpot" height={210} style={{ alignSelf: 'center', marginBottom: 8 }} /></DropIn>
@@ -178,13 +182,16 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
     </Shaken>
     {won && <Confetti />}
       {/* Buttons float in a bar at the bottom, always visible */}
-      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.bar, { paddingBottom: insets.bottom + FEED_BOTTOM }]}>
         {won ? (
-          <StickerButton label={tr('New run')} onPress={onNewRun} style={{ flex: 1 }} testID="new-run" />
+          <StickerButton label={tr('New run')} onPress={onNewRun} testID="new-run" />
         ) : (
-          <StickerButton label={isFirstNight ? tr('Open the shop') : tr('Continue')} onPress={onContinue} style={{ flex: 1 }} testID="summary-continue" />
+          <StickerButton label={isFirstNight ? tr('Open the shop') : tr('Continue')} onPress={onContinue} testID="summary-continue" />
         )}
-        <StickerButton kind="dark" label={tr('Main menu')} onPress={onMenu} style={{ flex: 1 }} testID="summary-menu" />
+        <View style={styles.foot}>
+          <FeedButton save={save} />
+          <StickerButton kind="dark" label={tr('Main menu')} onPress={onMenu} style={{ flex: 1 }} testID="summary-menu" />
+        </View>
       </View>
     </View>
   );
@@ -210,8 +217,9 @@ const styles = StyleSheet.create({
   rowLabel: { color: colors.textDim, flexShrink: 1 },
   rowValue: { color: colors.text, fontFamily: FONT.heavy, fontVariant: ['tabular-nums'] },
   best: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, backgroundColor: S.night[2] },
-  overWrap: { paddingHorizontal: 20 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 16, paddingHorizontal: FEED_LEFT, paddingTop: 12, backgroundColor: S.night[2] },
+  foot: { flexDirection: 'row', gap: FEED_GAP },
+  overWrap: { paddingHorizontal: FEED_LEFT },
   overCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   overTitle: { color: '#ff5b6e', fontSize: 52, lineHeight: 66, textAlign: 'center' },
   overSub: { color: '#fff', fontSize: 17, lineHeight: 24, textAlign: 'center' },

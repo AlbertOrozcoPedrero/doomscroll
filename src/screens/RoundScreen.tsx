@@ -4,18 +4,17 @@
  * random picture. Start scrolling goes on to the posts.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT } from '../components/AnimeText';
 import { BossPic } from '../components/BossPic';
 import { RichText } from '../components/Chips';
 import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/CloutSpot';
-import { FEED_ICON, FeedSheet } from '../components/DeckCards';
+import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from '../components/FeedButton';
 import { Brain } from '../components/Icons';
 import { Pic } from '../components/Pic';
 import { randomPic } from '../components/randomPic';
-import { lets } from '../state/guide';
 import { GuideSpot } from '../components/GuideSpot';
 import { RunMenuButton } from '../components/RunMenu';
 import { S, sticker, StickerButton } from '../components/Sticker';
@@ -76,7 +75,6 @@ export function RoundTarget({ save, day }: { save: SaveData; day: number }) {
 export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => void }) {
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
-  const [feedOpen, setFeedOpen] = useState(false);
   const boss = isBossNight(save.day);
   useEffect(() => {
     if (boss) sound('boss');
@@ -95,18 +93,17 @@ export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => vo
       </View>
 
       {/* (it reaches the top: the menu button under it still takes its touches) */}
-      <View pointerEvents="box-none" style={[styles.body, { paddingBottom: insets.bottom + 14 }]}>
+      <View pointerEvents="box-none" style={[styles.body, { paddingBottom: insets.bottom + FEED_BOTTOM }]}>
         <GuideSpot id="start" style={styles.round}>
         {Array.from({ length: NIGHTS_PER_ROUND }, (_, i) => start + i).map((d) => (
           <RoundTarget key={d} save={save} day={d} />
         ))}
         <View style={styles.foot}>
-          <StickerButton kind="dark" icon={FEED_ICON} onPress={() => lets('other') && setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
+          <FeedButton save={save} />
           <StickerButton label={tr('Start scrolling')} onPress={onPlay} style={{ flex: 1 }} testID="play-night" />
         </View>
         </GuideSpot>
       </View>
-      <FeedSheet visible={feedOpen} onClose={() => setFeedOpen(false)} deck={save.deck ?? []} save={save} testID="round-deck" />
     </View>
   );
 }
@@ -118,7 +115,7 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
-  body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 18 },
+  body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: FEED_LEFT },
   round: { gap: 13 },
 
   target: { ...sticker, borderRadius: 17, paddingHorizontal: 14, justifyContent: 'center', gap: 2 },
@@ -132,5 +129,5 @@ const styles = StyleSheet.create({
 
   stamp: { position: 'absolute', right: 16, borderWidth: 2.5, borderColor: DONE, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: 'rgba(19,11,42,0.88)' },
   stampText: { color: DONE, fontFamily: FONT.black, fontSize: 17, lineHeight: 23, letterSpacing: 1 },
-  foot: { flexDirection: 'row', gap: 12, marginTop: 3 },
+  foot: { flexDirection: 'row', gap: FEED_GAP, marginTop: 3 },
 });

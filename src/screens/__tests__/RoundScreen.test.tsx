@@ -29,7 +29,7 @@ it('shows the three targets of the round, and the boss with what it does', async
 it('your feed opens from here', async () => {
   at(2);
   await render(<App />);
-  expect(screen.queryByTestId('round-deck-view')).toBeNull();
-  await fireEvent.press(screen.getByTestId('round-feed'));
-  expect(screen.getByTestId('round-deck-view')).toBeTruthy();
+  expect(screen.queryByTestId('run-deck-view')).toBeNull();
+  await fireEvent.press(screen.getByTestId('run-feed'));
+  expect(screen.getByTestId('run-deck-view')).toBeTruthy();
 });

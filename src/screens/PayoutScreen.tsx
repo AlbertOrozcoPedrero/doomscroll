@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT } from '../components/AnimeText';
 import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/CloutSpot';
+import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FeedButton } from '../components/FeedButton';
 import { Clout, IconText } from '../components/Icons';
 import { keyed } from '../components/keyWords';
 import { ItemPic } from '../components/ItemPic';
@@ -98,7 +99,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
       </View>
 
       {/* (it reaches the top: the menu button under it still takes its touches) */}
-      <View pointerEvents="box-none" style={[styles.body, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 14 }]}>
+      <View pointerEvents="box-none" style={[styles.body, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + FEED_BOTTOM }]}>
         <GuideSpot id="collect" style={styles.paid}>
         {/* (many friends' doings scroll) */}
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.cards} showsVerticalScrollIndicator={false} bounces={false}>
@@ -117,10 +118,13 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
             />
           ))}
         </ScrollView>
-        <View ref={button} collapsable={false} style={{ marginHorizontal: 4 }}>
-          <StickerButton label={tr`Collect +${total}`} onPress={collect} testID="collect">
-            <Clout size={20} />
-          </StickerButton>
+        <View style={styles.foot}>
+          <FeedButton save={save} />
+          <View ref={button} collapsable={false} style={{ flex: 1 }}>
+            <StickerButton label={tr`Collect +${total}`} onPress={collect} testID="collect">
+              <Clout size={20} />
+            </StickerButton>
+          </View>
         </View>
         </GuideSpot>
       </View>
@@ -137,6 +141,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
   body: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 14 },
   paid: { flexShrink: 1, gap: 8 },
+  foot: { flexDirection: 'row', gap: FEED_GAP, marginHorizontal: FEED_LEFT - 14 },
   // (room for the cards' ring and shadow, which a scroll view cuts off)
   cards: { gap: 13, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 9 },
   card: { ...sticker, backgroundColor: S.dark, borderRadius: 17, paddingHorizontal: 15, paddingVertical: 11, gap: 3 },

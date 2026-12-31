@@ -51,6 +51,7 @@ import { DeckCard, SaveData } from '../game/types';
 import { keyed } from './keyWords';
 import { endFx, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
 import { PACK_OPEN_MS } from './FxLayer';
+import { FEED_BOTTOM, FEED_GAP, FEED_LEFT, FEED_W, FeedButton } from './FeedButton';
 import { HandLevel, HandLevelList } from './HandLevels';
 import { C, ShopBar } from './FriendShop';
 import { DARK, DEAL_H, PARCEL_H, ScanLines } from './PackOffer';
@@ -72,6 +73,8 @@ const PAD = 16;
 const GAP = 8;
 /** between the rows of the screen */
 const ROW_GAP = 14;
+/** the fan starts after your feed's button */
+const FAN_LEFT = FEED_LEFT - PAD + FEED_W + FEED_GAP;
 /** your hands, the best one first, and how far apart their rows are (HandLevels) */
 const HAND_LIST = [...HAND_IDS].reverse();
 const LEVEL_ROW = 46;
@@ -286,12 +289,14 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   // a used object leaves the fan (its index in the pack stays its id)
   const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i));
   const n = shown.length;
-  const cardW = Math.min(n > 3 ? 92 : 104, Math.floor(H * 0.125));
+  const fanW = W - PAD * 2 - FAN_LEFT;
+  // (up to three don't cover each other)
+  const cardW = Math.min(n > 3 ? 92 : Math.min(104, Math.floor((fanW - 16) / 3)), Math.floor(H * 0.125));
   const cardH = cardW + NAME_H;
-  const gapX = n > 1 ? Math.min(cardW + 10, (W - PAD * 2 - 12 - cardW) / (n - 1)) : 0;
+  const gapX = n > 1 ? Math.min(cardW + 10, (fanW - 8 - cardW) / (n - 1)) : 0;
   const inFan = (k: number) => {
     const from = k - (n - 1) / 2;
-    return { x: (W - PAD * 2 - cardW) / 2 + from * gapX, y: 14 + from * from * 6, turn: from * LEAN };
+    return { x: (fanW - cardW) / 2 + from * gapX, y: 14 + from * from * 6, turn: from * LEAN };
   };
   const postW = (W - PAD * 2 - GAP * 2) / 3;
   const rows = Math.max(1, Math.ceil((anim?.before ?? posts).length / 3));
@@ -536,7 +541,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
   const Opening = dark ? DealOpen : BoxOpen;
   return (
-    <LinearGradient colors={dark ? [DARK.bar, DARK.bg, DARK.bg] : [C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
+    <LinearGradient colors={dark ? [DARK.bar, DARK.bg, DARK.bg] : [C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + FEED_BOTTOM }]} testID="object-pack">
       {dark && <ScanLines />}
       {opening && <View ref={screenRef} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none" />}
       {/* your bar, exactly where it is in the shop */}
@@ -616,7 +621,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       </View>
 
       {/* the pack's objects, at your thumb (all used: Done, in their place) */}
-      <View ref={fan} collapsable={false} style={{ height: cardH + (objs.length > 3 ? 38 : 24), zIndex: 5, justifyContent: 'flex-end' }}>
+      <View ref={fan} collapsable={false} style={{ height: cardH + (objs.length > 3 ? 38 : 24), marginLeft: FAN_LEFT, zIndex: 5, justifyContent: 'flex-end' }}>
         {done ? (
           <GuideSpot id="pack-done"><StickerButton label={tr('Done')} onPress={onClose} testID="pack-done" /></GuideSpot>
         ) : (
@@ -646,6 +651,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           })
         )}
       </View>
+      <View style={[styles.feed, { bottom: insets.bottom + FEED_BOTTOM }]}><FeedButton save={save} /></View>
       {box && <Opening {...box} onOut={() => startPosts.current()} onLand={(i) => setLanded((l) => [...l, i])} onDone={() => setBox(null)} />}
     </LinearGradient>
   );
@@ -664,6 +670,8 @@ const styles = StyleSheet.create({
   skip: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   skipText: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 14 },
 
+  // (under the fan: a card dragged goes over it)
+  feed: { position: 'absolute', left: FEED_LEFT, zIndex: 4 },
   area: { flex: 1, zIndex: 1 },
   areaOn: { borderRadius: 14, boxShadow: '0px 0px 0px 4px #ffd23f, 0px 0px 18px 6px rgba(255,210,63,0.7)' },
   // (a long sentence grows up, never under the objects)
