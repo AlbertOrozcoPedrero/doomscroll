@@ -475,12 +475,6 @@ Pictures 40-41 (2026-12-31, new): 40 = pointing at the giants of Abu Simbel; 41 
 
 ## Part 3: friends and objects (draft 2026-12-19, for review)
 
-> **DO FIRST, before the boys (Albert, 2026-12-31): 9 pictures for the new filters** (Doodles, Glitch, Instant). They're in the game already and show an emoji until drawn.
-> - 6 friends: `doodles.seen.20`, `doodles.like.6`, `glitch.seen.20`, `glitch.like.6`, `instant.seen.20`, `instant.like.6` → `assets/friends/<id>.png`
-> - 3 objects: `make.doodles`, `make.glitch`, `make.instant` → `assets/objects/<id>.png`, in the anime cel style of the objects in the game now (attach a few), not the glossy one
->
-> Their cards are below, under Filters and in the objects' cards. Then: `npx tsx scripts/friend-panels.ts`, `npx tsx scripts/menu-tiles.ts`, take their ids out of `TO_DRAW` in `src/game/__tests__/friends.test.ts`, and delete this note.
-
 The user picked the look on 2026-12-19: **friends** are influencer types drawn as anime profile pictures, and **objects** are parody product shots for the "Amazin' offer" row.
 
 **Done (2026-12-19):** all 22 friends and 14 objects are made and saved in `assets/friends/` and `assets/objects/` under their current aliases (1254×1254 PNG; in the game since 2026-12-24). The pairs' big accounts were renamed from `<target>.seen.x2` to `<target>.like.2` when the friends' second effect became +2 Like; the cards below use the new aliases. Friend messages added "full square, do NOT crop it into a circle yourself", and every one came back square. Chats: Friends project (4 chats), Objects project (3 chats).

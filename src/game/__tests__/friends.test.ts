@@ -37,8 +37,8 @@ describe('the roster', () => {
   });
 
   it('every layer friend and every object that changes a post has its picture (the rest show their emoji until drawn)', () => {
-    // waiting for theirs: the first pictures to make (scripts/post-art-prompt.md, Part 3). Drawn: take it out of here
-    const TO_DRAW = ['doodles.seen.20', 'doodles.like.6', 'glitch.seen.20', 'glitch.like.6', 'instant.seen.20', 'instant.like.6', 'make.doodles', 'make.glitch', 'make.instant'];
+    // one not drawn yet: name it here, and in scripts/post-art-prompt.md, Part 3, as the first to make
+    const TO_DRAW: string[] = [];
     const bare = [...FRIENDS.filter((f) => isLayerFriend(f) && !FRIEND_ART[f.id]), ...OBJECTS.filter((o) => o.id.startsWith('make.') && !OBJECT_ART[o.id])].map((x) => x.id);
     expect(bare).toEqual(TO_DRAW);
   });

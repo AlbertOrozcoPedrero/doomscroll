@@ -81,3 +81,13 @@ test("the boys' pictures: each is a boy's, with the caption he wrote for it; one
   }
   expect(shownPic('freya-3')).toBe('freya-3');
 });
+
+test('a boy with as many pictures as his girl shows all of his, each once, also when their numbers are different', () => {
+  const of = (ids: string[], who: string) => ids.filter((p) => p.split('-')[0] === who);
+  const full = CHARACTERS.filter((c) => c.who === 'boy' && of(BOY_PIC_IDS, c.id).length >= of(deckPics, c.pair).length);
+  expect(full.map((c) => c.id)).toEqual(expect.arrayContaining(['finn', 'ren']));
+  for (const c of full) {
+    const shown = of(deckPics, c.pair).map((p) => shownPic(feedPic(p, 'boys')));
+    expect(new Set(shown).size).toBe(shown.length);
+  }
+});

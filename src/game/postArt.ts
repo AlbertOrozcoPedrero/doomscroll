@@ -126,15 +126,22 @@ export function picOwner(pic: string): { girl: string; n: number } | null {
 }
 
 /**
- * The picture that's really shown for this one: itself, but a boy's that isn't drawn yet is one of those he has (they
- * repeat, always the same one for the same number). The post keeps its own id, so nothing changes when it gets drawn.
+ * The picture that's really shown for this one: itself, but a number the boy doesn't have shows another of his (always the
+ * same one for the same number). First those that no post would show, because his girl has no picture with their number:
+ * so all of his come out. When they run out, his others repeat. The post keeps its own id, so nothing changes when it gets drawn.
  */
 export function shownPic(pic: string): string {
   const o = picOwner(pic);
-  if (!o || CHARACTER_MAP[o.girl]?.who !== 'boy' || BOY_PIC_IDS.includes(pic)) return pic;
-  const his = BOY_PIC_IDS.filter((p) => picOwner(p)!.girl === o.girl);
-  return his.length ? his[(o.n - 1) % his.length] : pic;
+  const c = o && CHARACTER_MAP[o.girl];
+  if (!o || c?.who !== 'boy' || BOY_PIC_IDS.includes(pic)) return pic;
+  const his = picNumbers(BOY_PIC_IDS, o.girl);
+  if (!his.length) return pic;
+  const hers = picNumbers([...Object.values(ART_IDS), ...Object.values(BAD_PIC_IDS)].flat(), c.pair);
+  const gap = hers.filter((n) => !his.includes(n)).indexOf(o.n);
+  const spare = his.filter((n) => !hers.includes(n));
+  return `${o.girl}-${(gap >= 0 ? spare[gap] : undefined) ?? his[(o.n - 1) % his.length]}`;
 }
+const picNumbers = (ids: string[], who: string) => ids.map(picOwner).filter((o) => o?.girl === who).map((o) => o!.n).sort((a, b) => a - b);
 
 /** What a boy wrote for the picture shown (undefined: not a boy's) */
 export function boyCaption(pic: string): string | undefined {
