@@ -6,7 +6,10 @@ import { setLang } from './src/i18n';
 import { loadLang } from './src/i18n/prefs';
 import { loadSkia } from './src/skiaWeb';
 import { startSound } from './src/sound';
+import { watchErrors } from './src/state/errors';
 import { loadFeel } from './src/state/feel';
+
+void watchErrors();
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);
 // It also ensures that whether you load the app in Expo Go or in a native build,

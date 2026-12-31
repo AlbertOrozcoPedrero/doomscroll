@@ -3,6 +3,7 @@ import { useFonts } from 'expo-font';
 import { useEffect } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ErrorCatcher } from './src/components/ErrorScreen';
 import { FxLayer } from './src/components/FxLayer';
 import { GuideLayer } from './src/components/GuideLayer';
 import { ScreenWipe } from './src/components/ScreenWipe';
@@ -13,6 +14,8 @@ import { MenuScreen } from './src/screens/MenuScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { watchCloud } from './src/state/cloud';
+import { errorsAt } from './src/state/errors';
+import { endGuide } from './src/state/guide';
 import { watchPremium } from './src/state/premium';
 import { watchRuns } from './src/state/runs';
 import { loadVotes } from './src/state/votes';
@@ -20,6 +23,11 @@ import { colors } from './src/theme';
 
 // only the characters the game uses (scripts/subset-fonts.ts): whole, they're 3.6 MB each, and the game opens once they're in
 const FONTS = { MPLUSRounded1c_800ExtraBold: require('./assets/fonts/MPLUSRounded1c_800ExtraBold.ttf'), MPLUSRounded1c_900Black: require('./assets/fonts/MPLUSRounded1c_900Black.ttf') };
+
+errorsAt(() => {
+  const { screen, record } = useRunStore.getState();
+  return { screen: screen.name, run: record?.id };
+});
 
 export default function App() {
   const save = useRunStore((s) => s.save);
@@ -60,6 +68,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      <ErrorCatcher onMenu={() => (endGuide(), run().toMenu())}>
       {/* (a run has the whole screen: your clout is where the phone shows its battery) */}
       <StatusBar style="light" hidden={screen.name !== 'menu'} />
       <PopoverLayer style={styles.root}>
@@ -86,6 +95,7 @@ export default function App() {
       </PopoverLayer>
       <FxLayer />
       <GuideLayer />
+      </ErrorCatcher>
     </SafeAreaProvider>
   );
 }

@@ -12,6 +12,7 @@
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
     "expo-crypto": "~58.0.9",
+    "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-iap": "6.7.4",

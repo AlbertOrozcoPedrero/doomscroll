@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../../src/game/artIds.generated';
 
 /**
- * The game's server: the gallery's votes, the players' feedback and the runs they play. It never knows who sent them.
+ * The game's server: the gallery's votes, the players' feedback, the runs they play and the game's errors. It never knows who sent them.
  *
  * Votes: one per phone and picture, a like or a dislike.
  *
@@ -22,6 +22,10 @@ import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../../src/game/artIds.generat
  *   POST /runs  { phone, run }        the run so far: a longer one replaces it. `phone` is only for the daily limit: it isn't kept
  *   GET  /runs?after=<n>  (READ_KEY)  [{ n, at, run }, …] new or changed after n, 100 at most
  *
+ * Errors: what broke in the game, and where (src/state/errors.ts, scripts/errors.ts).
+ *   POST /errors  { phone, error }      `id`, in it, is random: the same one sent again counts once. `phone` is only for the daily limit: it isn't kept
+ *   GET  /errors?after=<n>  (READ_KEY)  [{ n, at, error }, …] after n, 100 at most
+ *
  * Against cheating: a script can make up phones, so each internet address has a limit a minute (LIMIT) and a day (Daily).
  * A phone over it isn't lost: it gets a 429 and sends its votes again later. Real phones can share an address (a home,
  * a mobile network), so the limits are far above what one needs.
@@ -30,6 +34,7 @@ interface Env {
   TALLY: DurableObjectNamespace<Tally>;
   FEEDBACK: DurableObjectNamespace<Feedback>;
   RUNS: DurableObjectNamespace<Runs>;
+  ERRORS: DurableObjectNamespace<Errors>;
   LIMIT: RateLimit;
   /** `npx wrangler secret put READ_KEY` (here, in dev: .dev.vars) */
   READ_KEY?: string;
@@ -39,8 +44,8 @@ interface Change { pic: string; vote: Vote }
 
 const MAX_CHANGES = 100;
 /** a day, from one address: phones that had never voted, votes changed, messages, runs sent (one for each target); messages and runs from one
- * phone; and everyone's runs (the free plan writes 100,000 rows a day, about 5 for each: the votes need theirs) */
-const DAILY = { phones: 40, votes: 5000, messages: 20, phoneMessages: 5, runs: 3000, phoneRuns: 600, allRuns: 12_000 };
+ * phone; and everyone's runs (the free plan writes 100,000 rows a day, about 5 for each: the votes need theirs); errors, the same three ways */
+const DAILY = { phones: 40, votes: 5000, messages: 20, phoneMessages: 5, runs: 3000, phoneRuns: 600, allRuns: 12_000, errors: 200, phoneErrors: 20, allErrors: 2000 };
 /** after this many votes no new ones are taken: they'd still fit in the free plan's 1 GB */
 const MAX_VOTES = 5_000_000;
 
@@ -201,6 +206,36 @@ export class Runs extends Daily {
   }
 }
 
+/** letters: a stack, and the rest (the game cuts them: src/state/errors.ts) */
+const MAX_LONG = 4000;
+const MAX_SHORT = 500;
+/** after this many no more are taken (each is 10 KB at most, and the free plan's limit is 1 GB) */
+const MAX_ERRORS = 50_000;
+const ERRORS_PAGE = 100;
+
+export class Errors extends Daily {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS errors (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, at INTEGER NOT NULL, error TEXT NOT NULL)');
+  }
+
+  async add(id: string, error: string, phone: string, address: string): Promise<204 | 429 | 503> {
+    const [everyone, itsPhone, today] = [await this.today('everyone'), await this.today(`phone ${phone}`), await this.today(address)];
+    const sql = this.ctx.storage.sql;
+    return this.ctx.storage.transactionSync(() => {
+      if (sql.exec('SELECT 1 FROM errors WHERE id = ?', id).toArray().length) return 204;
+      if ((sql.exec<{ n: number | null }>('SELECT MAX(n) AS n FROM errors').one().n ?? 0) >= MAX_ERRORS) return 503;
+      if (!this.spend(itsPhone, 'phoneErrors', 1) || !this.spend(today, 'errors', 1) || !this.spend(everyone, 'allErrors', 1)) return 429;
+      sql.exec('INSERT INTO errors (id, at, error) VALUES (?, ?, ?)', id, Date.now(), error);
+      return 204;
+    });
+  }
+
+  after(n: number): { n: number; at: number; error: unknown }[] {
+    return this.ctx.storage.sql.exec<{ n: number; at: number; error: string }>('SELECT n, at, error FROM errors WHERE n > ? ORDER BY n LIMIT ?', n, ERRORS_PAGE).toArray().map((e) => ({ ...e, error: JSON.parse(e.error) }));
+  }
+}
+
 const isId = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]{8,40}$/.test(x);
 const isPhone = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x);
 const isVote = (v: unknown): v is Vote => v === 1 || v === 0 || v === -1;
@@ -236,6 +271,18 @@ function readRun(body: unknown): { phone: string; id: string; run: string } | nu
   return { phone, id, run: JSON.stringify({ id, v, seed, who, ...(test === true ? { test } : {}), runs, wins, acts, ends, ...(over === true ? { over } : {}) }) };
 }
 
+/** Only what an error has, and nothing else that was sent with it */
+function readError(body: unknown): { phone: string; id: string; error: string } | null {
+  const { phone, error } = (body ?? {}) as { phone?: unknown; error?: Record<string, unknown> | null };
+  if (!isPhone(phone) || !error || typeof error !== 'object') return null;
+  const { id, v, build, phone: model, os, screen, run, fatal, message, stack, components } = error;
+  const isText = (x: unknown, max: number) => x === undefined || (typeof x === 'string' && x.length <= max);
+  if (!isId(id) || typeof message !== 'string' || typeof fatal !== 'boolean' || (run !== undefined && !isId(run))) return null;
+  if (typeof v !== 'string' || !/^[\w.+-]{1,20}$/.test(v)) return null;
+  if (![build, model, os, screen].every((x) => isText(x, 60)) || !isText(message, MAX_SHORT) || !isText(stack, MAX_LONG) || !isText(components, MAX_LONG)) return null;
+  return { phone, id, error: JSON.stringify({ id, v, build, phone: model, os, screen, run, fatal, message, stack, components }) };
+}
+
 /** Whoever has the key: us */
 async function isUs(req: Request, env: Env): Promise<boolean> {
   const given = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1];
@@ -263,9 +310,10 @@ const empty = (status: number) => new Response(null, { status, headers: CORS });
 export default {
   async fetch(req, env): Promise<Response> {
     const { pathname, searchParams } = new URL(req.url);
-    if (pathname !== '/votes' && pathname !== '/feedback' && pathname !== '/runs') return empty(404);
+    if (pathname !== '/votes' && pathname !== '/feedback' && pathname !== '/runs' && pathname !== '/errors') return empty(404);
     const votes = pathname === '/votes';
     const runs = pathname === '/runs';
+    const errors = pathname === '/errors';
     if (req.method === 'OPTIONS') return empty(204);
     if (req.method !== 'POST' && !(votes && req.method === 'GET') && !(await isUs(req, env))) return empty(401);
     const address = addressOf(req);
@@ -274,7 +322,9 @@ export default {
     const tally = env.TALLY.getByName('all');
     const feedback = env.FEEDBACK.getByName('all');
     const played = env.RUNS.getByName('all');
+    const broken = env.ERRORS.getByName('all');
     if (req.method === 'GET' && runs) return Response.json(await played.after(Number(searchParams.get('after')) || 0));
+    if (req.method === 'GET' && errors) return Response.json(await broken.after(Number(searchParams.get('after')) || 0));
     if (req.method === 'GET') return Response.json(await (votes ? tally.totals() : feedback.after(Number(searchParams.get('after')) || 0)), { headers: CORS });
 
     const text = await req.text();
@@ -288,6 +338,12 @@ export default {
       const sent = readRun(body);
       if (!sent) return empty(400);
       return empty(await played.add(sent.id, sent.run, sent.phone, address));
+    }
+    if (errors) {
+      if (req.method !== 'POST') return empty(405);
+      const sent = readError(body);
+      if (!sent) return empty(400);
+      return empty(await broken.add(sent.id, sent.error, sent.phone, address));
     }
     if (req.method === 'POST' && votes) {
       const sent = readVotes(body);

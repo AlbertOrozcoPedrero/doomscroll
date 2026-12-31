@@ -119,6 +119,7 @@ Answer **"Yes, we collect data from this app"**, none of it used for tracking. F
 - **Identifiers → Device ID:** App Functionality; linked: **yes** (the votes are kept with the phone's scrambled id: one vote per phone).
 - **Usage Data → Product Interaction:** the likes and dislikes of the gallery, and what's done in each run; App Functionality and Analytics; linked: **yes** (because of the votes).
 - **User Content → Gameplay Content:** the runs played; Analytics; linked: **no** (kept with nothing that says whose they are).
+- **Diagnostics → Crash Data:** the game's errors, with the phone's model and system; App Functionality; linked: **no** (kept with nothing that says whose they are).
 - **User Content → Other User Content:** the feedback from Settings; App Functionality and Analytics; linked: **no**.
 
 The purchase (`expo-iap`) goes straight to Apple or Google, and the iCloud copy to the player's own account: neither reaches us, so neither is collected by us.

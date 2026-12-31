@@ -93,6 +93,8 @@ export const ES: Record<string, string> = {
   'Effects': 'Efectos',
   'Run menu': 'Menú de la partida',
   'Your run is saved': 'Tu partida se guarda',
+  'Something went wrong': 'Algo ha fallado',
+  'Back to the menu': 'Volver al menú',
   'Clout': 'Fama',
   'Seen': 'Vistos',
   'Liked': 'Con like',

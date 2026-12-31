@@ -79,5 +79,8 @@ feedback/
 # The runs players played (scripts/runs.ts): local only, never committed
 runs/
 
+# The game's errors on players' phones (scripts/errors.ts): local only, never committed
+errors/
+
 # the sound effects' WAVs: some samples may be used in a game, not handed out (scripts/make-sounds.ts makes them)
 originals/sfx/
