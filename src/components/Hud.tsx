@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { CloutSpot, EARS_TOP, hasEars, STATUS_H, STATUS_PAD, statusTop } from './CloutSpot';
 import { Brain } from './Icons';
 import { LoadoutBar } from './LoadoutBar';
@@ -72,6 +72,14 @@ const moveInRun = (from: number, to: number) => useRunStore.getState().moveFrien
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().moveObject(from, to);
 const sellInRun = (i: number) => useRunStore.getState().sellObject(i);
 
+/** how wide these characters are at this size, about: a digit, a separator or a space, the tick */
+const wide = (t: string, size: number) => [...t].reduce((w, c) => w + (/\d/.test(c) ? 0.66 : c === '✓' ? 1.05 : 0.36), 0) * size;
+/** What the target's numbers shrink by to fit in their bar, always in full: shortened ("1.5k / 1.5k") they'd look met when they aren't */
+export function targetFit(earned: string, target: string, bar: number): number {
+  const fixed = 17 + 4 + 5; // (the brain and the gaps)
+  return bar ? Math.min(1, (bar - 20 - fixed) / (wide(earned, 17) + wide(target, 15))) : 1;
+}
+
 export function Hud({ night, gained = tonightClout(night), friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, big, grow, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
@@ -85,17 +93,28 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
   }, [pulse, bump]);
   const bumpScale = bump.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.35, 1] });
   const ears = hasEars(topInset);
+  const [barW, setBarW] = useState(0);
+  const has = bigTotal(earned);
+  const wants = `/ ${bigTotal(night.target)}${met ? ' ✓' : ''}`;
+  const fit = targetFit(has, wants, barW);
+  // how full the bar is: it slides to the new score when a hit lands
+  const part = Math.min(1, Math.max(0, earned / night.target));
+  const full = useRef(new Animated.Value(part)).current;
+  useEffect(() => {
+    const slide = Animated.timing(full, { toValue: part, duration: 500, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    slide.start();
+    return () => slide.stop();
+  }, [part, full]);
   // 🧠 dopamine / target, in full, on a bar that fills up
   const target = (
-    <View style={[styles.bar, met && styles.barMet]} ref={targetRef} collapsable={false}>
-      <View style={[styles.fill, met && styles.fillMet, { width: `${Math.min(100, Math.max(0, (earned / night.target) * 100))}%` }]} />
+    <View style={[styles.bar, met && styles.barMet]} ref={targetRef} collapsable={false} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
+      {barW > 0 && <Animated.View style={[styles.fill, met && styles.fillMet, { transform: [{ translateX: full.interpolate({ inputRange: [0, 1], outputRange: [-barW, 0] }) }] }]} testID="hud-fill" />}
       <Animated.View style={[styles.earnedRow, { transform: [{ scale: bumpScale }] }]} testID="hud-earned" ref={earnedRef} collapsable={false}>
         <Brain size={17} />
-        <OutlinedText style={styles.earned} stroke={2}>{bigTotal(earned)}</OutlinedText>
+        <OutlinedText style={[styles.earned, { fontSize: 17 * fit }]} stroke={2}>{has}</OutlinedText>
       </Animated.View>
-      <Text style={styles.target} testID="hud-target" numberOfLines={1}>
-        / {bigTotal(night.target)}
-        {met ? ' ✓' : ''}
+      <Text style={[styles.target, { fontSize: 15 * fit }]} testID="hud-target" numberOfLines={1}>
+        {wants}
       </Text>
     </View>
   );
@@ -134,7 +153,7 @@ const styles = StyleSheet.create({
   targetLine: { flexDirection: 'row' },
   bar: { flex: 1, height: TARGET_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: TARGET_H / 2, borderWidth: 2, borderColor: '#fff', backgroundColor: S.box, overflow: 'hidden' },
   barMet: { borderColor: '#3ddc84' },
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: '#d6336c' },
+  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#d6336c' },
   fillMet: { backgroundColor: '#1f9d57' },
   earnedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   target: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15, includeFontPadding: false, fontVariant: ['tabular-nums'] },
