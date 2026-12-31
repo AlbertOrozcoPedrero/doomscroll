@@ -4,11 +4,11 @@
  *
  * With a picture, the shader draws the picture itself and lays the foil into it: rainbow colours that shift
  * with the picture's brightness and the angle across the card (so it reads as foil, not a tint), fine
- * diagonal foil lines, and a bright glare band that sweeps across every few seconds. Without a picture, only
- * the foil, see-through, over what's under it.
+ * diagonal foil lines, and a bright glare band across it. Without a picture, only the foil, see-through, over
+ * what's under it. It's still: drawn once, not on every frame, which would keep the phone working all along.
  *
  * It sits right over the post's picture (under its filter and caption). While Skia or the picture is still
- * loading, nothing draws and the plain picture under it shows. No animation in tests.
+ * loading, nothing draws and the plain picture under it shows.
  * On the web, Skia needs CanvasKit loaded first (index.ts → src/skiaWeb.web.ts).
  */
 import { RefObject, useEffect, useMemo, useState } from 'react';
@@ -17,14 +17,13 @@ import { AlphaType, Canvas, ColorShader, ColorType, Fill, ImageShader, Shader, S
 import type { ViewRef } from './Popover';
 import { snapshot } from './RevealLayer';
 
-const ANIMATE = process.env.NODE_ENV !== 'test';
-
 const SKSL = `
 uniform shader image;
 uniform float2 size;
-uniform float t;
 uniform float hasImg;
 uniform float light; // 1: Trending's foil, only the sheen and fainter; 0: Viral's, with its lines, glare and glitter
+
+const float t = 2.0; // the moment the still foil shows: its glare in the top corner, off the faces
 
 half3 hue2rgb(float h) {
   float r = abs(h * 6.0 - 3.0) - 1.0;
@@ -37,19 +36,19 @@ half4 main(float2 xy) {
   float2 uv = xy / size;
   half4 base = hasImg > 0.5 ? image.eval(xy) : half4(0.0);
   float lum = dot(base.rgb, half3(0.299, 0.587, 0.114));
-  // the angle across the card, slowly drifting: the rainbow moves like tilting a holo card
+  // the angle across the card: the rainbow runs along it
   float d = uv.x * 0.8 + uv.y * 1.3;
   float hue = fract(d * 1.1 - t * 0.08 + lum * 0.9 + 0.12 * sin(uv.y * 7.0 + uv.x * 3.0 + t * 0.7));
   half3 holo = mix(hue2rgb(hue), half3(1.0), 0.12);
   // fine diagonal foil lines
   float lines = 0.5 + 0.5 * sin((xy.x - xy.y) * 0.7);
-  // glitter: a few tiny points that flash on and off
+  // glitter: a few tiny points, some brighter than others
   float2 cell = floor(xy / 14.0);
   float rnd = fract(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
   float2 at = (cell + 0.2 + 0.6 * fract(float2(rnd * 7.13, rnd * 3.71))) * 14.0;
   float dot1 = 1.0 - smoothstep(0.3, 1.4, length(xy - at));
   float glit = (1.0 - light) * step(0.8, rnd) * dot1 * max(0.0, sin(t * 2.2 + rnd * 60.0));
-  // the glare: a bright diagonal band sweeping across every few seconds
+  // the glare: a bright diagonal band
   float g = d - (mod(t * 0.45, 3.6) - 0.6);
   float glare = exp(-g * g * 14.0);
   // Trending: no lines and no glare, just a fainter sheen
@@ -64,27 +63,6 @@ half4 main(float2 xy) {
 
 let effect: ReturnType<typeof Skia.RuntimeEffect.Make> | undefined;
 const foilEffect = () => (effect ??= Skia.RuntimeEffect.Make(SKSL));
-
-/** seconds since mount, ~30 fps (0 in tests) */
-function useTime() {
-  const [t, setT] = useState(0);
-  useEffect(() => {
-    if (!ANIMATE) return;
-    let raf = 0;
-    let last = 0;
-    const start = Date.now();
-    const tick = (now: number) => {
-      if (now - last > 33) {
-        last = now;
-        setT((Date.now() - start) / 1000);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return t;
-}
 
 /** no picture by then: the foil goes on see-through, without it */
 const WAIT_MS = 1200;
@@ -119,7 +97,6 @@ function usePicture(art: ImageSourcePropType | undefined, view: RefObject<ViewRe
 
 /** `picture`: the view with the post's picture in it (`art`), `there`: it's on the screen */
 export function ViralFoil({ art, picture, there = false, width, height, light = false }: { art?: ImageSourcePropType; picture: RefObject<ViewRef | null>; there?: boolean; width: number; height: number; light?: boolean }) {
-  const t = useTime();
   const { img, failed } = usePicture(art, picture, there);
   const source = useMemo(() => foilEffect(), []);
   const waiting = !source || (art !== undefined && !img && !failed);
@@ -128,7 +105,7 @@ export function ViralFoil({ art, picture, there = false, width, height, light = 
       {!waiting && (
         <Canvas style={{ width, height }}>
           <Fill>
-            <Shader source={source!} uniforms={{ size: [width, height], t, hasImg: img ? 1 : 0, light: light ? 1 : 0 }}>
+            <Shader source={source!} uniforms={{ size: [width, height], hasImg: img ? 1 : 0, light: light ? 1 : 0 }}>
               {img ? <ImageShader image={img} fit="cover" rect={{ x: 0, y: 0, width, height }} /> : <ColorShader color="transparent" />}
             </Shader>
           </Fill>
