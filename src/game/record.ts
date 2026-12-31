@@ -9,7 +9,7 @@
  *   g:0|1  gp:key  gx   a playable ad lost or won · a prize taken · done with the prizes
  *   E:total    the target ends, with this much dopamine (a replay checks it)
  *   mf:a,b  mo:a,b      move a friend · an object
- *   bf:id  bo:id  bp:id  bv:id   buy a friend, an object, a pack, a voucher · r   new offers
+ *   bf:id  bo:id  bp:id  bv:id   buy a friend, an object, a pack, a voucher · r   new offers · bb   change the boss
  *   sf:i   so:i         sell a friend, an object
  *   u:i;ids  w:i;ids    use the pack's thing i, or your own object i, on these posts · c   close the pack
  *   X          the run was left before its end

@@ -335,7 +335,7 @@ function Voucher({ e }: { e: Of<'voucher'> } & Size) {
       <Burnable width={CARD_W + 8} height={h} burning={burning} onDone={() => --left.current === 0 && endFx(e.key)}>
         <View style={{ width: CARD_W + 8, height: h, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', left: 4, top: -from }}>
-            <VoucherFace id={e.id} text={e.text} />
+            <VoucherFace id={e.id} step={e.step} text={e.text} />
           </View>
         </View>
       </Burnable>

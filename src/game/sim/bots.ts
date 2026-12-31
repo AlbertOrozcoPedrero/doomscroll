@@ -94,7 +94,7 @@ interface Worth {
   clout: number;
 }
 const deckKey = (d: DeckCard[]) => d.map((c) => `${c.type[0]}${c.type === 'ads' ? c.id : ''}${c.rarity[0]}${c.filter?.[0] ?? ''}${c.seal?.[0] ?? ''}${c.bonus ?? ''}`).join('');
-const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') ? JSON.stringify(s.made ?? {}) : '', s.friends.some((f) => f.startsWith('used.')) ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout')) ? s.clout : '', s.friends.map((f) => f + (s.buzz?.[f] ?? '')).join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), deckKey(s.deck ?? [])].join('|');
+const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') || s.upgrades.analytics > 1 ? JSON.stringify(s.made ?? {}) : '', s.friends.some((f) => f.startsWith('used.')) ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout')) ? s.clout : '', s.friends.map((f) => f + (s.buzz?.[f] ?? '')).join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), deckKey(s.deck ?? [])].join('|');
 
 /** The next boss night, for a bot that gets ready for it (the run options show it) */
 const bossAhead = (save: SaveData, env: Env) => (env.memo.get('ready') ? [0, 1, 2].map((k) => save.day + k).find((d) => bossFor(save, d)) : undefined);
@@ -432,7 +432,7 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
       const v = gain(save, { ...buyVoucher(free(save), o.id), clout: save.clout }, env);
       // (seeing one more post ahead: the bots' quick nights can't tell; a small help)
       // (nor what the friends still to come will be: a guess of what better ones add to a usual night)
-      const guess = { foresee: 0.02, vip: 0.06, scout: 0.06 }[o.key as string];
+      const guess = { foresee: 0.02, vip: 0.06, scout: 0.06, cards: 0.06, promo: 0.08, wifi: 0.03, wallet: 0.03, block: 0.02, ...(save.upgrades.analytics ? {} : { analytics: 0.02 }) }[o.key as string];
       return { v: (guess !== undefined ? guess * usual(save, env).score : v) * H, cost: o.cost };
     }
     default:

@@ -32,6 +32,7 @@ import { randomPost } from './deck';
 import { runBalance } from './runBalance';
 import { addFriend, addFriendWhy, drawFriends, friendPool, rollBuzz } from './friends';
 import { countUse, giveCard, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, resolveGives, runText, objectOdds, typeBonusText, useUp } from './objects';
+import { HAND_ALIAS, mostMade } from './hands';
 import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
@@ -124,6 +125,10 @@ export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPack
     pool.splice(pool.indexOf(o), 1);
     objects.push(o.id);
   }
+  // (Analytics: your most made hit is always one of them)
+  const most = kind === 'hands' && save.upgrades.analytics ? mostMade(save) : undefined;
+  const its = most && `level.${HAND_ALIAS[most]}`;
+  if (its && !objects.includes(its)) objects[Math.floor(rng() * objects.length)] = its;
   const cards = (save.deck ?? []).map((c) => c.id);
   const posts: string[] = [];
   while (kind !== 'hands' && posts.length < b.objects.packs.posts && cards.length) posts.push(cards.splice(Math.floor(rng() * cards.length), 1)[0]);

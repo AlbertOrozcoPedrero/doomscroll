@@ -87,6 +87,7 @@ it('any run plays the same again from its record, also closed and opened in the 
         else if (r < 0.45) run().buyObject(one(s.shop!.objects!)?.id);
         else if (r < 0.65) run().buyObjectPack(one(s.shop!.objectPacks!)?.id);
         else if (r < 0.72) run().buyVoucher(currentVoucher(s)?.id ?? '');
+        else if (r < 0.75) run().changeBoss();
         else if (r < 0.78) run().newFriendSet();
         else if (r < 0.84) run().sellFriend(0);
         else if (r < 0.88) run().sellObject(0);

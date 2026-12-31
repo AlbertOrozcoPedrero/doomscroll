@@ -54,7 +54,7 @@ it('targets go up in round numbers, never down from one to the next, also with w
 
 it('everything in the shop costs more, but what is free stays free', () => {
   const [a, b] = [on(2, { shop: { day: 1 } }), on(3, { shop: { day: 1 } })];
-  const prices = (s: SaveData) => [friendCost(s, 'pets.seen.4'), objectCost(s, 'make.bw'), objectPackCost(s, '1of3'), newSetCost(s), upgradeCost('likes', 0, runBalance(s))];
+  const prices = (s: SaveData) => [friendCost(s, 'pets.seen.4'), objectCost(s, 'make.bw'), objectPackCost(s, '1of3'), newSetCost(s), upgradeCost(runBalance(s))];
   expect(prices(a).every((p) => p > 0)).toBe(true);
   expect(prices(b)).toEqual(prices(a).map((p) => p + BASE.difficulties[2].prices!));
   expect(prices({ ...b, test: true })).toEqual([0, 0, 0, 0, 0]);

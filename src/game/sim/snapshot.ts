@@ -59,7 +59,7 @@ export function catalog(): CatalogEntry[] {
   entry('category', GOING_VIRAL);
   for (const u of UPGRADES) {
     const b = getBalance();
-    out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: plain(u.describe(b)) });
+    out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: [1, 2].map((step) => plain(u.describe(b, step))).join(' · ') });
   }
   for (const b of BOSSES) out.push({ id: `boss:${b.id}`, kind: 'boss', name: b.name, icon: b.icon, rarity: b.tier === 'major' ? 'Major' : 'Minor', text: plain(b.description) });
   return out;

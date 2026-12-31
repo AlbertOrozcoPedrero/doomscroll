@@ -258,9 +258,9 @@ function Page({ i, w }: { i: number; w: number }) {
             <Row pic={<ItemPic id={GUIDED_FRIEND} size={50} />}>{tr`Friends: they help every time their condition is met. You can follow ${B.friends.slots}.`}</Row>
             <Row pic={<ItemPic id={GUIDED_OBJECT} size={50} radius={10} />}>{tr`Objects: one use each. Most change your posts for the rest of the run. You can hold ${B.objects.slots}.`}</Row>
             <Row pic={<View style={st.pack}><PackPic kind="hands" width={42} height={54} /></View>}>{tr('Packs: open one and pick what you want: friends, objects, new posts or hit levels.')}</Row>
-            <Row pic={<VoucherPic id="vip" size={50} radius={10} />}>{tr("Voucher: an upgrade for the whole run. There's a new one after each boss.")}</Row>
+            <Row pic={<VoucherPic id="vip" size={50} radius={10} />}>{tr("Subscriptions: they last the whole run. There's a new one after each boss.")}</Row>
           </View>
-          <P small>{tr('Tap anything to see what it does. Refresh changes the offers, but not the voucher. Drag a friend or an object down to sell it. To use an object in the feed, tap it on a post you want to change.')}</P>
+          <P small>{tr('Tap anything to see what it does. Refresh changes the offers, but not the subscription. Drag a friend or an object down to sell it. To use an object in the feed, tap it on a post you want to change.')}</P>
           <P small>{tr('Targets keep going up, so start with friends that work well together.')}</P>
         </>
       );

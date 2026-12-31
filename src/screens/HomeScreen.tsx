@@ -53,6 +53,7 @@ export function HomeScreen({ save, onStart }: Props) {
         playFx({ kind: 'pack', seed: offerSeed(save, p), pack: packKind(p), count: `${s.picks}/${s.objects}`, from: at });
       }}
       onBuyVoucher={(id) => run().buyVoucher(id)}
+      onChangeBoss={() => run().changeBoss()}
       onMoveFriend={(from, to) => run().moveFriend(from, to)}
       onMoveObject={(from, to) => run().moveObject(from, to)}
       onNext={onStart}

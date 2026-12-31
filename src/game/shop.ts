@@ -1,15 +1,15 @@
 /**
- * The shop's rules that are not friends, objects or their packs (friendShop.ts, objectPack.ts): the voucher (an account
- * upgrade, one a round), what each upgrade card says and does, and a won playable ad's prize.
+ * The shop's rules that are not friends, objects or their packs (friendShop.ts, objectPack.ts): the voucher (a
+ * subscription, one a round), changing the boss, what each upgrade card says and does, and a won playable ad's prize.
  */
 import { runBalance } from './runBalance';
 import { layerText, SUITS } from './deck';
-import { getBalance } from './balance';
+import { getBalance, shopPrice } from './balance';
 import { TYPE_MAP } from './content';
-import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
-import { roundOf } from './run';
+import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, PerkAction, stepName, STEPS, UPGRADE_MAP, upgradeCost, offeredUpgrades } from './economy';
+import { bossFor, roundOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
-import { withFriendStage } from './friendShop';
+import { withFriendStage, withMoreSuggestions } from './friendShop';
 import { SaveData, ShopOffer, ShopOfferKind, TypeId, UpgradeId } from './types';
 import { tr } from '../i18n';
 
@@ -50,10 +50,7 @@ function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = (
   return out;
 }
 
-function phoneKeys(save: SaveData): UpgradeId[] {
-  const b = runBalance(save);
-  return offeredUpgrades(b).filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b)).map((u) => u.id);
-}
+const phoneKeys = (save: SaveData): UpgradeId[] => offeredUpgrades(save).map((u) => u.id);
 /** Category upgrade keys are `${type}:see` or `${type}:like` (good categories only). */
 /** The rare post upgrade: every good category +1 post level */
 export const GOING_VIRAL = 'viral';
@@ -74,10 +71,10 @@ const perkAmount = (b: ReturnType<typeof getBalance>, a: PerkAction) => (a === '
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
   const b = runBalance(save);
   if (kind === 'phone') {
-    const u = UPGRADES.find((x) => x.id === key)!;
-    const lvl = save.upgrades[u.id];
-    // "Reveal · Lvl 2/5": the level you would get
-    return { kind, key, icon: u.emoji, title: `${u.name} · ${levelLabel(lvl + 1, upgradeMaxLevel(u.id, b))}`, description: u.describe(b) };
+    const u = UPGRADE_MAP[key as UpgradeId];
+    // (the step you would get)
+    const step = Math.min(STEPS, save.upgrades[u.id] + 1);
+    return { kind, key, icon: u.emoji, title: stepName(u.id, step), description: u.describe(b, step) };
   }
   if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: tr('Going Viral'), description: tr('Every good category: +1 post level'), rarity: 'rare' };
   const { type } = parseCategory(key);
@@ -126,7 +123,14 @@ export function ensureShop(save: SaveData): SaveData {
   return { ...s, shop: withFriendStage(s, { day: s.day }) };
 }
 
-/** This round's account upgrade (rolled when a new round starts, after a boss; refreshing the shop doesn't change it). The one you left unbought doesn't come right back, unless it's the only one there is */
+/** Your subscription's next step, for its price, and what it changes in the shop you're in */
+function subscribe(save: SaveData, id: UpgradeId): SaveData {
+  const had = runBalance(save).suggest.slots;
+  const next = buyUpgrade(save, id);
+  return next !== save && id === 'cards' ? withMoreSuggestions(next, had) : next;
+}
+
+/** This round's subscription (rolled when a new round starts, after a boss; refreshing the shop doesn't change it). The one you left unbought doesn't come right back, unless it's the only one there is */
 export function ensureVouchers(save: SaveData): SaveData {
   const round = roundOf(save.day);
   if (save.vouchers?.week === round) return save;
@@ -140,17 +144,29 @@ export function ensureVouchers(save: SaveData): SaveData {
 /** The voucher on offer: the round's, if you haven't bought it (bought: undefined, until after the boss) */
 export const currentVoucher = (save: SaveData): ShopOffer | undefined => save.vouchers?.offers.find((o) => !o.sold);
 
-/** Buy the round's voucher: its account upgrade level, for its price */
+/** Buy the round's voucher: its subscription's next step, for its price */
 export function buyVoucher(save: SaveData, id: string): SaveData {
   const v = save.vouchers?.offers.find((o) => o.id === id);
   if (!v || v.sold) return save;
-  const next = buyUpgrade(save, v.key as UpgradeId);
+  const next = subscribe(save, v.key as UpgradeId);
   if (next === save) return save;
   return { ...next, vouchers: { ...save.vouchers!, offers: save.vouchers!.offers.map((o) => (o.id === id ? { ...o, sold: true } : o)) } };
 }
 
-/** What a voucher costs: its upgrade's next level */
-export const voucherCost = (save: SaveData, offer: ShopOffer): number => upgradeCost(offer.key as UpgradeId, save.upgrades[offer.key as UpgradeId], runBalance(save));
+/** What a voucher costs */
+export const voucherCost = (save: SaveData): number => upgradeCost(runBalance(save));
+
+// ---------- the Block Button ----------
+/** What changing the boss costs */
+export const changeBossCost = (save: SaveData): number => shopPrice(runBalance(save).subs.boss, runBalance(save));
+/** Can the boss that comes next be changed (if you have the clout)? In the shop right before it: once a round, with Plus as often as you like */
+export const canChangeBoss = (save: SaveData): boolean => !!save.upgrades.block && !!bossFor(save, save.day) && (save.upgrades.block >= STEPS || save.blocked?.round !== roundOf(save.day));
+/** Pay, and another boss of its tier comes; the one you changed goes to the end of its order */
+export function changeBoss(save: SaveData): SaveData {
+  const cost = changeBossCost(save);
+  if (!canChangeBoss(save) || save.clout < cost) return save;
+  return { ...save, clout: save.clout - cost, blocked: { bosses: [...(save.blocked?.bosses ?? []), bossFor(save, save.day)!], round: roundOf(save.day) } };
+}
 
 /** A won playable ad's prize, shown with the pack flow */
 export const PRIZE_PACK: PackDef = { id: 'prize', name: tr('You won! Free offers'), icon: '📦', kind: 'category', size: 5, picks: 2 };
@@ -161,7 +177,7 @@ export function applyChoice(save: SaveData, choice: Choice): SaveData {
   let next: SaveData;
   switch (choice.kind) {
     case 'phone':
-      next = buyUpgrade(free, choice.key as UpgradeId);
+      next = subscribe(free, choice.key as UpgradeId);
       break;
     default: {
       if (choice.key === GOING_VIRAL) next = levelUpPosts(free, SUITS);

@@ -5,7 +5,7 @@ import { BOSSES } from '../bosses';
 import { collectionEntries, CollectionTab, GROUPS, hasRarity, viewCollection } from '../collection';
 import { PLAYABLE } from '../characters';
 import { BAD_KINDS, BAD_POSTS, FILTER_IDS, SEAL_IDS } from '../deck';
-import { UPGRADES } from '../economy';
+import { STEPS, UPGRADES } from '../economy';
 import { HAND_IDS, HAND_NAMES } from '../hands';
 import { OBJECT_PACK_KINDS } from '../objectPack';
 
@@ -15,7 +15,7 @@ const base = { group: null, types: [], values: [], sort: 'group' as const };
 describe('collection', () => {
   it('lists everything in the game', () => {
     // category upgrades are off for now: not listed
-    expect(all.filter((e) => e.tab === 'upgrades')).toHaveLength(UPGRADES.length);
+    expect(all.filter((e) => e.tab === 'upgrades')).toHaveLength(UPGRADES.length * STEPS);
     expect(all.filter((e) => e.tab === 'bosses')).toHaveLength(BOSSES.length);
     expect(all.filter((e) => e.tab === 'packs')).toHaveLength(OBJECT_PACK_KINDS.length);
     expect(all.filter((e) => e.tab === 'hands').map((e) => e.name)).toEqual(HAND_IDS.map((id) => HAND_NAMES[id]));

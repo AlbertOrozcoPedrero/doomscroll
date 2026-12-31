@@ -73,17 +73,16 @@ export interface Balance {
    * the target is reached (off: it always goes on until your hands run out).
    */
   /** rush / dopamine: what a hand of that kind starts with · perLevel: what each level of it adds (hands.ts withHandLevels) */
-  hand: { size: number; /** dopamine a hand gets for each good post skipped tonight (Kaede & Kenji) */ perSkipped?: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean; /** dopamine and Rush are evened out (both become their average) before they multiply (Balatro's Plasma) */ even?: boolean };
+  hand: { size: number; /** dopamine a hand gets for each good post skipped tonight (Kaede & Kenji) */ perSkipped?: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean; /** dopamine and Rush are evened out (both become their average) before they multiply (Balatro's Plasma) */ even?: boolean; /** the Rush of the kind of hit you've made most this run × this (Analytics Plus) */ mostRush?: number };
   badPosts: { rageBaitPosts: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   /** hands: hands per night · saves: how many posts you can save in a night (bringing one back doesn't give the save back) */
   start: { hands: number; foresee: number; saves: number };
-  /** Gained per upgrade level */
+  /** What each step of More Likes (in hits), Night Mode and Sneak Peek adds */
   perLevel: { likes: number; skips: number; foresee: number };
-  /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel.
+  /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6).
    *  `layers`: they show their rarity, filter and hashtag (false: only their category; the Buffering boss does it too) */
-  foresee: { max: number; maxLevel: number; layers: boolean };
-  maxUpgradeLevel: number;
+  foresee: { max: number; layers: boolean };
 
   tags: {
     min: number;
@@ -171,9 +170,6 @@ export interface Balance {
     newSetStep: number;
     /** a friend can come Hyped (+dopamine), Trending (+Rush) or Viral (×Rush), every hand: how often one on offer does, and what it adds to its price */
     buzz: { hyped: number; trending: number; viral: number; odds: Record<import('./types').Buzz, number>; price: Record<import('./types').Buzz, number> };
-    /** the VIP List and Talent Scout vouchers: how many times as often Rare friends show up, and ones that come Hyped, Trending or Viral */
-    vip: number;
-    scout: number;
     /** how many more times a hand's last post scores (rule.again) */
     again: number;
   };
@@ -227,6 +223,8 @@ export interface Balance {
     free: boolean;
     /** what everything costs on top (a difficulty) */
     more?: number;
+    /** and how much cheaper it is (Promo Code: 0.25 = 25%) */
+    off?: number;
     /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
     priceStep: number;
     /** How likely each kind is among a won playable ad's prizes */
@@ -295,14 +293,28 @@ export interface Balance {
   /** Post upgrades: per level of a category, on its posts */
   categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number };
 
-  costs: {
-    growth: number;
-    likes: number;
-    coffee: number;
-    foresee: number;
-    vip: number;
-    scout: number;
-    categoryPerk: number;
+  costs: { /** each level of a category costs this many times the one before */ growth: number; categoryPerk: number };
+  /** Subscriptions (economy.ts UPGRADES), each in two steps; a list: what you have with the first, and with its Plus */
+  subs: {
+    /** what each step costs */
+    price: number;
+    /** For You: more cards in Suggested for you */
+    cards: number[];
+    /** Promo Code: how much cheaper the shop is */
+    off: number[];
+    /** Crypto Wallet: clout.interestMax */
+    interest: number[];
+    /** Screen Recorder: more saves */
+    saves: number[];
+    /** Fast Wi-Fi: how much less Refresh costs */
+    refresh: number[];
+    /** VIP List, Talent Scout: how many times as often Rare friends show up, and ones that come Hyped, Trending or Viral */
+    vip: number[];
+    scout: number[];
+    /** Block Button: what changing the boss costs */
+    boss: number;
+    /** Analytics Plus: your most made hit's Rush × this */
+    mostRush: number;
   };
 }
 
@@ -344,8 +356,7 @@ export const BASE: Balance = {
   },
   start: { hands: 4, foresee: 3, saves: 2 },
   perLevel: { likes: 1, skips: 2, foresee: 1 },
-  foresee: { max: 18, maxLevel: 6, layers: true },
-  maxUpgradeLevel: 10,
+  foresee: { max: 18, layers: true },
 
   tags: { min: 0, max: 3, weights: { own: 3, shared: 2, universal: 1 }, signatureBonus: 2 },
 
@@ -389,11 +400,10 @@ export const BASE: Balance = {
     leaveChance: 1 / 6, levelChance: 1 / 4,
     slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
     // legends (0) only come out of find.legend, never in the shop's row
-    // Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
-    weight: { common: 2.5, uncommon: 2, rare: 1.4, legend: 0 }, newSetBase: 2, newSetStep: 1,
+    // Balatro's reroll is $5 +$1, ours starts a little lower (prices are lower)
+    weight: { common: 2.5, uncommon: 2, rare: 1.4, legend: 0 }, newSetBase: 4, newSetStep: 1,
     // (as on a post. Balatro: a joker in 27 has an edition: +50, +10 or ×1.5, for $2, $3, $5)
     buzz: { hyped: 100, trending: 15, viral: 2, odds: { rare: 0.05, trending: 0.03, viral: 0.03 }, price: { rare: 2, trending: 3, viral: 5 } },
-    vip: 2, scout: 2,
     again: 2,
   },
 
@@ -469,14 +479,17 @@ export const BASE: Balance = {
 
   categoryPerk: { seenPerLevel: 2, likePerLevel: 1, maxLevel: 10 },
 
-  // in clout (Balatro vouchers are $10)
+  // Balatro's vouchers: pairs, each step $10
+  subs: {
+    price: 10,
+    cards: [1, 2], off: [0.25, 0.5], interest: [10, 20], saves: [1, 2], refresh: [2, 3], vip: [2, 3], scout: [2, 4],
+    // (Balatro's boss reroll is $10)
+    boss: 5,
+    mostRush: 1.5,
+  },
+  // in clout
   costs: {
     growth: 1.5,
-    likes: 9,
-    coffee: 12,
-    foresee: 8,
-    vip: 10,
-    scout: 10,
     categoryPerk: 10,
   },
 };
@@ -484,8 +497,13 @@ export const BASE: Balance = {
 /** Rounds a price to the shop's step (multiples of 5), never below one step unless it's free. */
 export const roundPrice = (v: number, b: Balance) => (v <= 0 ? 0 : Math.max(b.shop.priceStep, Math.round(v / b.shop.priceStep) * b.shop.priceStep));
 
-/** What something in the shop costs: its price, and what the difficulty adds (nothing in Test mode, where it's free) */
-export const shopPrice = (price: number, b: Balance) => (b.shop.free ? 0 : price + (b.shop.more ?? 0));
+/** What something in the shop costs: its price, what the difficulty adds, and Promo Code's discount (nothing in Test mode, where it's free) */
+export const shopPrice = (price: number, b: Balance) => (b.shop.free ? 0 : discounted(price + (b.shop.more ?? 0), b));
+/** A price with Promo Code's discount: whole, and never free */
+export const discounted = (price: number, b: Balance) => (b.shop.off && price > 0 ? Math.max(1, Math.floor((price + 0.5) * (1 - b.shop.off))) : price);
+
+/** What you have with `level` steps of a subscription, from its list in `subs` (none: 0) */
+export const withSteps = (list: number[], level: number | undefined) => (level ? list[Math.min(level, list.length) - 1] : 0);
 
 let testBalance: Balance | undefined;
 /** The game's numbers. Test mode (Settings, remove before release): everything in the shop is free, refresh too and with

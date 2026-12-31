@@ -21,7 +21,7 @@
  *
  * Art: product pictures, by alias: components/ItemPic.tsx.
  */
-import { Balance, BASE } from './balance';
+import { Balance, BASE, discounted } from './balance';
 import { SEALS } from './deck';
 import { HAND_IDS, HAND_ALIAS, HAND_NAMES, HandId } from './hands';
 import { OBJECT_NAMES } from './names';
@@ -305,7 +305,7 @@ export const giveCard = (g: ObjectGives, c: DeckCard, b: Balance): DeckCard =>
 
 export const objectPrice = (o: ObjectDef, b: Balance) => b.objects.price[o.tier];
 /** What selling it gives back: a share of its price, at least 1 */
-export const objectSellValue = (o: ObjectDef, b: Balance) => Math.max(1, Math.floor(objectPrice(o, b) * b.objects.sellShare));
+export const objectSellValue = (o: ObjectDef, b: Balance) => Math.max(1, Math.floor(discounted(objectPrice(o, b), b) * b.objects.sellShare));
 
 /** Why this object can't be added right now (null = it can). You can hold the same object twice. */
 export function addObjectWhy(save: Pick<SaveData, 'objects'>, id: string, b: Balance): string | null {

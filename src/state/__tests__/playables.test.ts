@@ -72,7 +72,7 @@ describe('engine', () => {
 });
 
 describe('prize', () => {
-  it('up to 5 different free offers (the 5 account upgrades)', () => {
+  it('up to 5 different free offers (subscriptions)', () => {
     const c = prizeChoices(makeSave(), 'x');
     expect(c.length).toBeLessThanOrEqual(BASE.playables.winOffers);
     expect(c.length).toBe(5);

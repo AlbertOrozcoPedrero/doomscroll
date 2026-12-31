@@ -15,7 +15,7 @@ import { CHARACTER_MAP, PLAYABLE } from './characters';
 import { FRIENDS, friendHandle, friendText } from './friends';
 import { TYPE_MAP, TYPES } from './content';
 import { BAD_KINDS, BAD_POSTS, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
-import { offeredUpgrades } from './economy';
+import { stepName, STEPS, UPGRADES } from './economy';
 import { HAND_IDS, HAND_NAMES, HAND_TEXTS } from './hands';
 import { OBJECT_PACK_KINDS, objectTexts, PACK_SIZES, packSize, packText } from './objectPack';
 import { objectLabel, OBJECTS } from './objects';
@@ -76,7 +76,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   abilities: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
   achievements: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
   upgrades: [
-    { id: 'account', label: tr('Account') },
+    { id: 'account', label: tr('Subscriptions') },
     { id: 'category', label: tr('Category upgrades') },
   ],
   bosses: [
@@ -135,10 +135,11 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
   for (const a of ACHIEVEMENTS) {
     out.push({ id: a.id, tab: 'achievements', name: a.name, description: tr`Win a run as ${a.character.name}`, group: a.character.category, types: [], values: [], got: hasAchievement(a, wins), look: { kind: 'character', id: a.character.id } });
   }
-  for (const u of offeredUpgrades(b)) {
-    const description = u.describe(b);
-    out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.id } });
-  }
+  for (const u of UPGRADES)
+    for (let step = 1; step <= STEPS; step++) {
+      const description = u.describe(b, step);
+      out.push({ id: step > 1 ? `${u.id}.plus` : u.id, tab: 'upgrades', name: stepName(u.id, step), description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.id } });
+    }
   // category upgrades are off for now (no offers): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: tr`${t.label} Seen`, description: tr`[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });

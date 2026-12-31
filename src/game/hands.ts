@@ -224,6 +224,10 @@ export function withHandLevels(b: Balance, levels: Partial<Record<HandId, number
   return { ...b, hand: { ...b.hand, rush, dopamine } };
 }
 
+/** The kind of hand you've made most this run (as many: the better one), not counting "Plain hit" */
+export const mostMade = (save: { made?: Partial<Record<string, number>> }): HandId | undefined =>
+  [...HAND_IDS].reverse().filter((id) => id !== 'none' && save.made?.[id]).sort((a, z) => save.made![z]! - save.made![a]!)[0];
+
 /** How many categories a hand has (a Black & White post stands for one more) */
 export const handCats = (posts: ChainPost[]) => new Set(posts.filter((p) => !p.dead && !p.wild).map((p) => p.type)).size + posts.filter((p) => p.wild && !p.dead).length;
 
@@ -338,9 +342,11 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
       const does = e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
       return own?.op === 'add' ? [own, ...does] : own ? [...does, own] : does;
     });
+  // (Analytics Plus: last of all)
+  const most: CardStep[] = b.hand.mostRush && shape.id !== 'none' && mostMade(facts) === shape.id ? [{ to: 'mult', op: 'x', value: b.hand.mostRush, delta: 0, by: { kind: 'hand', id: shape.id } }] : [];
   const isFifth = (i: number) => i === lastOne && posts.length === b.hand.size;
   const cards = posts.map((p, i) =>
-    [...(i === 0 ? lead : []), ...(shape.matched[i] ? cardSteps(b, p, shape.types[i], friends, isFifth(i), isFifth(i) ? againFriends(friends, b) : []) : []), ...(i === tailAt ? tail() : [])].map((s): CardStep => {
+    [...(i === 0 ? lead : []), ...(shape.matched[i] ? cardSteps(b, p, shape.types[i], friends, isFifth(i), isFifth(i) ? againFriends(friends, b) : []) : []), ...(i === tailAt ? [...tail(), ...most] : [])].map((s): CardStep => {
       let delta: number;
       if (s.to === 'chips') {
         const v = s.op === 'add' ? chips + s.value : Math.round(chips * s.value);

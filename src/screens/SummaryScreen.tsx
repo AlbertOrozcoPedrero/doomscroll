@@ -184,7 +184,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <IconText style={styles.cardTitle}>{tr('🛍️ The shop is open')}</IconText>
-          <RichText size={15} color={colors.text} text={tr('Every target you beat pays 👑 clout: spend it on upgrades and packs. Each target is higher.')} />
+          <RichText size={15} color={colors.text} text={tr('Every target you beat pays 👑 clout: spend it in the shop. Each target is higher.')} />
         </View>
       )}
 

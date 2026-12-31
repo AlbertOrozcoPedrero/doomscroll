@@ -9,7 +9,7 @@ import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '..
 import { Ctx, friendsNow, handFacts, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
-import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
+import { bossFactor, cardSteps, ChainPost, HandId, handTotal, mostMade } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
 import { DeckCard, NightState, Post, TypeId } from '../types';
@@ -148,6 +148,7 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
     else mult = e.op === 'x' ? mult * e.value : mult + e.value;
     if (own?.op === 'x') mult *= own.value;
   }
+  if (ctx.b.hand.mostRush && id !== 'none' && mostMade(facts) === id) mult *= ctx.b.hand.mostRush;
   return { total: handTotal(ctx.b, chips, mult) * bossFactor(ctx.b, id, done), clout, id, cats };
 }
 
@@ -197,7 +198,7 @@ const put = (ctx: Ctx, t: Table, c: Card) => {
   t.clout += c.pay ?? 0;
   if (t.hand.length < ctx.b.hand.size) return;
   const sp = special(ctx);
-  const facts = sp.hand.length || ctx.b.hand.perSkipped ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
+  const facts = sp.hand.length || ctx.b.hand.perSkipped || ctx.b.hand.mostRush ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
   const w = worth(ctx, t.hand, facts, t.done);
   t.done = [...(t.done ?? []), w.id];
   for (const f of sp.grows) if (handHas(f.grows!, w.id, w.cats, facts)) t.grown = { ...t.grown, [f.id]: (t.grown[f.id] ?? 0) + 1 };

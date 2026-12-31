@@ -73,7 +73,7 @@ it('says what it lets you do', () => {
   expect(packText('friends', '1 of 3')).toBe('Follow 1 of 3 friends');
 });
 
-it('the VIP List voucher: Rare friends show up twice as often, in packs and in the shop', () => {
+it('VIP List: Rare friends show up twice as often, in packs and in the shop', () => {
   const plain = morning();
   const vip = { ...plain, upgrades: { ...plain.upgrades, vip: 1 } };
   const share = (s: SaveData) => {
@@ -87,9 +87,9 @@ it('the VIP List voucher: Rare friends show up twice as often, in packs and in t
   expect(z / a).toBeLessThan(2.2);
 });
 
-it('a voucher that has one level is offered once', () => {
-  const s = makeSave({ clout: 99, upgrades: { ...makeSave().upgrades, vip: 1, scout: 1 } });
+it('a subscription you have with its Plus is not offered any more', () => {
+  const s = makeSave({ clout: 99, upgrades: { ...makeSave().upgrades, vip: 2, scout: 1 } });
   for (let seed = 1; seed < 60; seed++) expect(ensureVouchers({ ...s, seed, vouchers: undefined }).vouchers!.offers.map((o) => o.key)).not.toEqual(expect.arrayContaining(['vip']));
   const v: SaveData = { ...s, upgrades: { ...s.upgrades, vip: 0 }, vouchers: { week: 1, offers: [{ id: 'v', kind: 'phone', key: 'vip', sold: false }] } };
-  expect(buyVoucher(v, 'v')).toMatchObject({ clout: 99 - BASE.costs.vip, upgrades: { vip: 1 } });
+  expect(buyVoucher(v, 'v')).toMatchObject({ clout: 99 - BASE.subs.price, upgrades: { vip: 1 } });
 });

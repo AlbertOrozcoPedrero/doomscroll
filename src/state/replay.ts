@@ -6,7 +6,7 @@ import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { moveObject } from '../game/objects';
 import { RunRecord } from '../game/record';
-import { buyVoucher, ensureShop } from '../game/shop';
+import { buyVoucher, changeBoss, ensureShop } from '../game/shop';
 import { NightResult, NightState, SaveData } from '../game/types';
 import { createNightStore, NightStore, NightStoreState } from './nightStore';
 
@@ -64,6 +64,7 @@ export function replay(r: Pick<RunRecord, 'seed' | 'who' | 'test' | 'difficulty'
       else if (what === 'sf') edit((s) => sellFriendAt(s, a));
       else if (what === 'so') edit((s) => sellObjectAt(s, a));
       else if (what === 'r') edit(newFriendSet);
+      else if (what === 'bb') edit(changeBoss);
       else if (what === 'u') edit((s) => applyPack(s, parseInt(rest, 10), ids));
       else if (what === 'w') edit((s) => applyOwned(s, parseInt(rest, 10), ids));
       else if (what === 'c') edit(closeObjectPack);

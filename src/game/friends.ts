@@ -27,7 +27,7 @@
  *   every / melts / leaves: every 4th hand only · gives less after each hand, and is gone at 0 · may unfollow you after a night
  *   rule    it changes the night itself (one more save, clout at the end…): withRules, nightClout, withCopies
  */
-import { Balance, BASE } from './balance';
+import { Balance, BASE, discounted, withSteps } from './balance';
 import { FRIEND_NAMES } from './names';
 import { Rng, weightedPick } from './rng';
 import { DeckCard, Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
@@ -612,7 +612,7 @@ export function buzzText(buzz: Buzz, b: Balance = BASE): string {
 }
 /** Does a friend on offer come with one, and which (Talent Scout: more often) */
 export function rollBuzz(save: Pick<SaveData, 'upgrades'>, b: Balance, rng: Rng): Buzz | undefined {
-  const more = save.upgrades.scout ? b.friends.scout : 1;
+  const more = withSteps(b.subs.scout, save.upgrades.scout) || 1;
   const odds = b.friends.buzz.odds;
   let at = rng() / more;
   for (const id of ['viral', 'trending', 'rare'] as const) if ((at -= odds[id]) < 0) return id;
@@ -644,7 +644,7 @@ export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'frie
 export const friendPrice = (f: FriendDef, b: Balance) => b.friends.price[f.rarity] + (f.buzz ? b.friends.buzz.price[f.buzz] : 0);
 /** What selling it gives back: a share of its price (Balatro: half), at least 1; `grown` (save.grown): an egg's nights add to it */
 export const friendSellValue = (f: FriendDef, b: Balance, grown?: Record<string, number>) =>
-  Math.max(1, Math.floor(friendPrice(f, b) * b.friends.sellShare)) + (f.target.kind === 'rule' && f.target.id === 'egg' ? (f.add ?? 0) * (grown?.[f.id] ?? 0) : 0);
+  Math.max(1, Math.floor(discounted(friendPrice(f, b), b) * b.friends.sellShare)) + (f.target.kind === 'rule' && f.target.id === 'egg' ? (f.add ?? 0) * (grown?.[f.id] ?? 0) : 0);
 
 /** Why this friend can't join right now (null = it can) */
 export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Balance): string | null {
@@ -654,14 +654,15 @@ export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Bal
   return null;
 }
 
-/** How often each of these friends shows up, for its rarity. VIP List: the chance of a Rare one is `vip` times what it was (their
+/** How often each of these friends shows up, for its rarity. VIP List: the chance of a Rare one is `subs.vip` times what it was (their
  *  weight alone × that would be less: they'd weigh more in the total too) */
 export function friendOdds(pool: FriendDef[], save: Pick<SaveData, 'upgrades'>, b: Balance): number[] {
   const odds = pool.map((f) => b.friends.weight[f.rarity]);
   const sum = (rare: boolean) => odds.reduce((a, w, i) => a + ((pool[i].rarity === 'rare') === rare ? w : 0), 0);
   const [rare, rest] = [sum(true), sum(false)];
-  if (!save.upgrades.vip || !rare || !rest) return odds;
-  const chance = Math.min(1, (b.friends.vip * rare) / (rare + rest));
+  const times = withSteps(b.subs.vip, save.upgrades.vip);
+  if (!times || !rare || !rest) return odds;
+  const chance = Math.min(1, (times * rare) / (rare + rest));
   return odds.map((w, i) => (pool[i].rarity === 'rare' ? (w / rare) * chance : (w / rest) * (1 - chance)));
 }
 /** Friends to offer: `n` different ones out of these (they leave the list), weighted by rarity */

@@ -1,6 +1,6 @@
 /**
  * The morning shop, laid out like Balatro's. "Suggested for you" (balance `suggest`): two cards, each a friend you
- * don't have or an object, bought for their price while you have room. "Amazin' offer": one voucher (an account upgrade,
+ * don't have or an object, bought for their price while you have room. "Amazin' offer": one voucher (a subscription,
  * shop.ts currentVoucher: one a round) and two object packs (objectPack.ts), opened
  * at once. You SELL friends and objects from your bar for half.
  *
@@ -19,15 +19,15 @@ import { tr } from '../i18n';
 /** The slot an offer is in (its id ends with it) */
 const slotOf = (id: string) => Number(id.slice(id.lastIndexOf('-') + 1));
 
-/** The suggestions: each slot a friend you don't have or an object, weighted by rarity (no repeats) */
-export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffer[]; objects: ObjectOffer[] } {
+/** The suggestions: each slot a friend you don't have or an object, weighted by rarity (no repeats). `kept`: the ones there already (For You: only the new slots are rolled) */
+export function rollSuggestions(save: SaveData, sets = 0, kept?: { friends: FriendOffer[]; objects: ObjectOffer[] }, first = 0): { friends: FriendOffer[]; objects: ObjectOffer[] } {
   const b = runBalance(save);
-  const rng = rngFor(save.seed, 'suggest', save.day, sets);
-  const pool = friendPool(save, b);
-  const objectPool = LOOSE_OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
-  const friends: FriendOffer[] = [];
-  const objects: ObjectOffer[] = [];
-  for (let slot = 0; slot < b.suggest.slots && pool.length + objectPool.length; slot++) {
+  const rng = first ? rngFor(save.seed, 'suggest', save.day, sets, first) : rngFor(save.seed, 'suggest', save.day, sets);
+  const friends: FriendOffer[] = [...(kept?.friends ?? [])];
+  const objects: ObjectOffer[] = [...(kept?.objects ?? [])];
+  const pool = friendPool(save, b).filter((f) => !friends.some((o) => o.friend === f.id));
+  const objectPool = LOOSE_OBJECTS.filter((o) => b.objects.weight[o.tier] > 0 && !objects.some((x) => x.object === o.id));
+  for (let slot = first; slot < b.suggest.slots && pool.length + objectPool.length; slot++) {
     const kind = weightedPick(rng, ['friend', 'object'] as const, [pool.length ? b.suggest.friend : 0, objectPool.length ? b.suggest.object : 0]);
     if (kind === 'friend') {
       const [f] = drawFriends(save, pool, 1, b, rng);
@@ -40,6 +40,13 @@ export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffe
     }
   }
   return { friends, objects };
+}
+
+/** For You, just bought: its new card joins the ones on offer */
+export function withMoreSuggestions(save: SaveData, had: number): SaveData {
+  const s = save.shop;
+  if (!s?.friends || !s.objects) return save;
+  return { ...save, shop: { ...s, ...rollSuggestions(save, s.friendSets ?? 0, { friends: s.friends, objects: s.objects }, had) } };
 }
 
 /** What's still on offer in "Suggested for you", slot by slot (`kept`: sold ones that still show: their cards are burning) */

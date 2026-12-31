@@ -31,7 +31,7 @@ HOW IT WORKS
 • Scroll: every post you see gives you Dopamine.
 • Like: five likes make a hit. Match their categories for a Double-Double, a Triple-Double or the mighty Penta.
 • Beat the target before you run out of likes, or the run is over.
-• Spend your clout in the shop: new friends, objects, vouchers and packs.
+• Spend your clout in the shop: new friends, objects, subscriptions and packs.
 
 BREAK THE ALGORITHM
 • 80 friends, each with their own trick. Find the ones that work together and watch the numbers climb.
@@ -71,7 +71,7 @@ CÓMO FUNCIONA
 • Desliza: cada post que ves te da Dopamina.
 • Dale like: cinco likes hacen un hit. Junta categorías para un Doble-Doble, un Triple-Doble o el gran Penta.
 • Supera el objetivo antes de quedarte sin likes, o se acaba la partida.
-• Gasta tu fama en la tienda: amigos, objetos, vales y packs.
+• Gasta tu fama en la tienda: amigos, objetos, suscripciones y packs.
 
 ROMPE EL ALGORITMO
 • 80 amigos, cada uno con su truco. Encuentra los que funcionan juntos y mira cómo suben los números.

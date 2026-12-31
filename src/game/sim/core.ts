@@ -11,7 +11,6 @@
  * Pure and deterministic: same seed + policy + params → same result.
  */
 import { runBalance } from '../runBalance';
-import { upgradeCost } from '../economy';
 import { friendsNow,
   canPlay,
   ctxFromSave,
@@ -33,6 +32,7 @@ import {
   applyChoice,
   buyVoucher,
   currentVoucher,
+  voucherCost,
   Choice,
   ensureShop,
   prizeChoices,
@@ -43,7 +43,7 @@ import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packK
 import { applyObject, applyObjectWhy, likeCurrent, mustStay, paySeals } from '../engine';
 import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
 import { runUse, runUseWhy } from '../objectUse';
-import { Buzz, NightState, SaveData, UpgradeId } from '../types';
+import { Buzz, NightState, SaveData } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
 export const COMPONENTS = [
@@ -55,7 +55,7 @@ export const COMPONENTS = [
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
-  vouchers: 'Vouchers (account)',
+  vouchers: 'Subscriptions',
   minigames: 'Playable ads',
   likes: 'Likes',
   friends: 'Friends',
@@ -250,8 +250,8 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
   if (!off.has('vouchers'))
     for (const v of [currentVoucher(s)]) {
       if (!v) continue;
-      const c = upgradeCost(v.key as UpgradeId, s.upgrades[v.key as UpgradeId], runBalance(s));
-      if (Number.isFinite(c) && c <= s.clout) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
+      const c = voucherCost(s);
+      if (c <= s.clout) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
     }
   if (!off.has('friends'))
     for (const f of s.shop.friends ?? []) {

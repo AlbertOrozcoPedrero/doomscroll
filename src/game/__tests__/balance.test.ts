@@ -3,7 +3,7 @@ import { makeSave } from '../../../test/fixtures';
 import { BASE, getBalance } from '../balance';
 import { startNight, targetFor } from '../engine';
 import { ensureShop, voucherCost } from '../shop';
-import { categoryPerkCost, upgradeCost, UPGRADES } from '../economy';
+import { categoryPerkCost, upgradeCost } from '../economy';
 
 const step = BASE.shop.priceStep;
 
@@ -12,12 +12,10 @@ describe('prices', () => {
     const b = getBalance();
     for (let day = 1; day <= 21; day++) {
       const s = ensureShop(makeSave({ day, clout: 99999 }));
-      for (const o of s.vouchers!.offers) {
-        expect(voucherCost(s, o) % step).toBe(0);
-      }
+      expect(voucherCost(s) % step).toBe(0);
     }
+    expect(upgradeCost(b) % step).toBe(0);
     for (let lvl = 0; lvl <= 10; lvl++) {
-      for (const u of UPGRADES) expect(upgradeCost(u.id, lvl, b) % step).toBe(0);
       expect(categoryPerkCost(lvl, b) % step).toBe(0);
     }
   });
@@ -27,7 +25,7 @@ describe('Test mode', () => {
   const s = ensureShop(makeSave({ day: 3, clout: 0, test: true }));
   it('the voucher is free', () => {
     expect(s.vouchers!.offers).toHaveLength(1);
-    for (const o of s.vouchers!.offers) expect(voucherCost(s, o)).toBe(0);
+    expect(voucherCost(s)).toBe(0);
   });
   it('starts every night with +1 of every charge', () => {
     const n = startNight(s);

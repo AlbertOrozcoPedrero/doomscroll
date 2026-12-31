@@ -5,7 +5,8 @@
  */
 import { badOf, randomLayer, SUITS } from './deck';
 import { addFriend, friendHandle, FRIENDS, friendSellValue, friendsOf, FriendRarity, follows, friendOf } from './friends';
-import { HAND_IDS, HAND_NAMES, HandId } from './hands';
+import { HAND_IDS, HAND_NAMES, mostMade } from './hands';
+export { mostMade };
 import { runBalance } from './runBalance';
 import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel, objectOdds } from './objects';
 import { pick, Rng, rngFor, weightedPick } from './rng';
@@ -33,9 +34,6 @@ const candidates = (save: SaveData, id: string) => FRIENDS.filter((f) => rarityO
 /** A Rare friend you don't have (none left: undefined) */
 export const findRare = (save: SaveData, rng: Rng) => (candidates(save, 'rare').length ? pick(rng, candidates(save, 'rare')) : undefined);
 
-/** The kind of hand you've made most this run (as many: the better one), not counting "No hand" */
-export const mostMade = (save: Pick<SaveData, 'made'>): HandId | undefined =>
-  [...HAND_IDS].reverse().filter((id) => id !== 'none' && save.made?.[id]).sort((a, z) => save.made![z]! - save.made![a]!)[0];
 /** What all your friends sell for */
 export const friendsWorth = (save: SaveData) => friendsOf(save).reduce((a, f) => a + friendSellValue(f, runBalance(save), save.grown), 0);
 const UP: Partial<Record<FriendRarity, FriendRarity>> = { common: 'uncommon', uncommon: 'rare' };

@@ -168,15 +168,32 @@ export interface Post {
   sparkled?: { mult?: boolean; clout?: number };
 }
 
+/** Your subscriptions (economy.ts UPGRADES): 0 none · 1 the first step · 2 its Plus */
 export interface Upgrades {
   likes: number;
+  /** Night Mode: more skips */
   coffee: number;
-  /** Reveal: +1 upcoming post revealed per level */
   foresee: number;
   /** VIP List: Rare friends show up more often, in the shop and in Friend packs */
   vip: number;
   /** Talent Scout: friends come Hyped, Trending or Viral more often */
   scout: number;
+  /** For You: more cards in Suggested for you */
+  cards: number;
+  /** Promo Code: the shop is cheaper */
+  promo: number;
+  /** Crypto Wallet: more interest */
+  wallet: number;
+  /** Block Button: change the next boss (shop.ts changeBoss) */
+  block: number;
+  /** Ad-Free: bad posts leave your feed */
+  adfree: number;
+  /** Screen Recorder: more saves */
+  saves: number;
+  /** Fast Wi-Fi: Refresh is cheaper */
+  wifi: number;
+  /** Analytics: your most made hit is in every Algorithm pack, then gives more Rush */
+  analytics: number;
 }
 export type UpgradeId = keyof Upgrades;
 
@@ -344,13 +361,15 @@ export interface SaveData {
   objectPack?: OpenObjectPack | null;
   /** The run's major bosses, in order */
   bossOrder: BossId[];
+  /** Block Button: the bosses you changed (the latest last: each went to the end of its order), and the round of the last one */
+  blocked?: { bosses: BossId[]; round: number };
   /** the guided run's own targets, by day (guidedRun.ts); a real run has none: balance.target */
   targets?: number[];
   runWon: boolean;
   /** Totals per category since the last boss — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
-  /** The voucher (account upgrade) on offer: rolled once a round, kept until its boss; then another one. `week`: its round */
+  /** The voucher (a subscription) on offer: rolled once a round, kept until its boss; then another one. `week`: its round */
   vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;

@@ -133,7 +133,7 @@ export function GainChip({ value, small = true }: { value: string; small?: boole
  * [like:Likes] [skip:Skipped] [save:Saves] (a post's buttons, with the word as it goes in the sentence)
  * [type:pets] [post:viral] [filter:bw] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
  * It starts with a capital, and its key words are in their colours (keyWords.tsx).
- * `buttonColor`: the buttons' names on a background their own colour can't be read on. `lineHeight`: for a paragraph, its lines as in a Text.
+ * `buttonColor`: the buttons' names on a light background, where their own colour can't be read (nor the key words': they stay in `color`). `lineHeight`: for a paragraph, its lines as in a Text.
  * `lead`: what goes before it on the same line.
  */
 export function RichText({ text, color = '#fff', size = 13, center, buttonColor, lineHeight, lead, testID }: { text: string; color?: string; size?: number; center?: boolean; buttonColor?: string; lineHeight?: number; lead?: ReactNode; testID?: string }) {
@@ -153,7 +153,7 @@ export function RichText({ text, color = '#fff', size = 13, center, buttonColor,
                 <Clout key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : (
                 <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontFamily: FONT.heavy }, !!lineHeight && { lineHeight }, j === 0 && /^[:,.)!]/.test(part) && { marginLeft: -4 }]}>
-                  {keyedWord(word)}
+                  {buttonColor ? word.map((x) => x.text).join('') : keyedWord(word)}
                 </IconText>
               );
             });

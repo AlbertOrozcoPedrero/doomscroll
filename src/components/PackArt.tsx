@@ -7,7 +7,7 @@ import { tr } from '../i18n';
 
 /** A booster pack (a won minigame's prize): its colour is what's inside. */
 const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
-  phone: { from: '#55b6ff', to: '#2b3a9e', label: tr('Account') },
+  phone: { from: '#55b6ff', to: '#2b3a9e', label: tr('Subscriptions') },
   category: { from: '#4fe39a', to: '#11806a', label: tr('Boost') },
 };
 

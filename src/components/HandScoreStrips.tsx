@@ -296,11 +296,11 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
       if (!alive) return;
       await play([anim(v.settle, 1, T.settle)]);
       if (!alive) return;
-      for (const st of hand.cards.flat()) if (st.by.kind === 'hand') land(st);
+      for (const st of hand.cards.flat()) if (st.by.kind === 'hand' && st.op === 'add') land(st);
       await wait(T.look);
       // 3. post by post
       for (let k = 0; k < n; k++) {
-        const own = (hand.cards[k] ?? []).filter((st) => st.by.kind !== 'hand');
+        const own = (hand.cards[k] ?? []).filter((st) => st.by.kind !== 'hand' || st.op === 'x'); // (a hand's ×: Analytics Plus, last of all)
         const pays = (hand.pays ?? []).filter((p) => p.card === k);
         if (!own.length && !pays.length) continue; // (not part of the hand, or a dead card: nothing to play)
         if (!alive) return;

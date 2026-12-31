@@ -13,7 +13,7 @@ import { MINIGAME_MAP } from '../src/game/minigames';
 import { plain } from '../src/game/sim/snapshot';
 import { ES } from '../src/i18n/es';
 
-const TABS = { friends: 'Friends', objects: 'Objects', upgrades: 'Vouchers', packs: 'Packs', bosses: 'Bosses', abilities: 'Abilities', achievements: 'Achievements', hands: 'Hits', layers: 'Rarities, filters, hashtags and bad posts' } as const;
+const TABS = { friends: 'Friends', objects: 'Objects', upgrades: 'Subscriptions', packs: 'Packs', bosses: 'Bosses', abilities: 'Abilities', achievements: 'Achievements', hands: 'Hits', layers: 'Rarities, filters, hashtags and bad posts' } as const;
 const cell = (s: string) => s.replace(/\|/g, '\\|');
 const table = (rows: string[][], head: string[]) => [head, head.map(() => '---'), ...rows].map((r) => `| ${r.map(cell).join(' | ')} |`).join('\n');
 /** (an account keeps its @) */

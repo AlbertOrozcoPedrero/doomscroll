@@ -1,7 +1,7 @@
 /**
  * Collection (main menu): everything in the game (game/collection.ts).
  *
- *   tabs      Friends · Objects · Offers · Vouchers · … (with counts)
+ *   tabs      Friends · Objects · Offers · Subscriptions · … (with counts)
  *   group     one chip per group (what kind of effect), with counts, if there's more than one; tap again to clear
  *   category  icon-only category chips: show what mentions any of the picked categories
  *   value     Seen / Like chips: show what touches any of them
@@ -40,7 +40,7 @@ const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: tr('Friends') },
   { id: 'objects', label: tr('Objects') },
   { id: 'packs', label: tr('Offers') },
-  { id: 'upgrades', label: tr('Vouchers') },
+  { id: 'upgrades', label: tr('Subscriptions') },
   { id: 'hands', label: tr('Hits') },
   { id: 'abilities', label: tr('Abilities') },
   { id: 'achievements', label: tr('Achievements') },

@@ -19,12 +19,15 @@ const isMajor = (round: number) => round % 2 === 0 || round >= BASE.run.rounds;
 /** The bosses take turns, a minor one, then a major one (the run's last is always major); null: no boss */
 export const bossTier = (day: number): BossTier | null => (!isBossNight(day) ? null : isMajor(roundOf(day)) ? 'major' : 'minor');
 
-export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number): BossId | null {
+export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'> & Pick<Partial<SaveData>, 'blocked'>, day: number): BossId | null {
   const tier = bossTier(day);
   if (!tier) return null;
   // (a run from before: the major ones it had drawn first)
   const drawn = tier === 'major' ? (save.bossOrder ?? []).filter((id) => BOSS_MAP[id]?.tier === 'major') : [];
-  const order = [...drawn, ...bossOrderFor(save.seed, tier).filter((id) => !drawn.includes(id))];
+  const all = [...drawn, ...bossOrderFor(save.seed, tier).filter((id) => !drawn.includes(id))];
+  // (one you changed waits at the end; changed twice: the last time counts)
+  const blocked = (save.blocked?.bosses ?? []).filter((id, i, l) => all.includes(id) && l.lastIndexOf(id) === i);
+  const order = [...all.filter((id) => !blocked.includes(id)), ...blocked];
   // how many of this tier came before it
   const before = Array.from({ length: roundOf(day) - 1 }, (_, i) => i + 1).filter((r) => isMajor(r) === (tier === 'major')).length;
   return order[before % order.length];

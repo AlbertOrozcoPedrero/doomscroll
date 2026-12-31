@@ -95,7 +95,7 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
       <ConfirmModal
         visible={abandonAsk}
         title={tr('Abandon this run?')}
-        message={tr('Your clout and upgrades are lost. Best stats are kept.')}
+        message={tr('Your clout and subscriptions are lost. Best stats are kept.')}
         confirmLabel={tr('Abandon')}
         destructive
         onCancel={() => setAbandonAsk(false)}
@@ -109,7 +109,7 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
       <ConfirmModal
         visible={confirm}
         title={tr('Start a new run?')}
-        message={tr('Your current run (clout, upgrades) is lost. Best stats are kept.')}
+        message={tr('Your current run (clout, subscriptions) is lost. Best stats are kept.')}
         confirmLabel={tr('New run')}
         destructive
         onCancel={() => setConfirm(false)}

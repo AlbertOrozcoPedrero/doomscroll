@@ -61,7 +61,7 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   // (a friend that keeps bosses away: nothing happens tonight)
   const boss = hasRule(own, 'noboss') ? {} as ReturnType<typeof tonightBoss> : tonightBoss(save);
   const base = runBalance(save);
-  // (Late Coffee: more skips, before a boss halves them)
+  // (Night Mode: more skips, before a boss halves them)
   const rested = { ...base, sleep: { ...base.sleep, skips: base.sleep.skips + save.upgrades.coffee * base.perLevel.skips } };
   // (Ghosted: the friends it has switched off from the start give no saves, skips or likes)
   const off = boss.balance?.(rested).tonight?.friendsOff ?? 0;

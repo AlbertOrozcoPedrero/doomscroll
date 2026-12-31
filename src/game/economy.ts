@@ -1,59 +1,70 @@
 import { runBalance } from './runBalance';
-import { Balance, BASE as BASE_BALANCE, roundPrice, shopPrice } from './balance';
+import { Balance, BASE as BASE_BALANCE, roundPrice, shopPrice, withSteps } from './balance';
 import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { newPlayerSeed, rngFor } from './rng';
 import { abilityOf } from './abilities';
 import { characterOf } from './characters';
 import { difficultyOf, openFor } from './difficulty';
-import { startingDeck } from './deck';
+import { BadKind, badOf, startingDeck } from './deck';
 import { pinDeckArt } from './postArt';
-import { SaveData, TypeId, UpgradeId } from './types';
+import { DeckCard, SaveData, TypeId, UpgradeId } from './types';
 import { tr } from '../i18n';
 
+/** A subscription (internally an upgrade or a voucher): bought with clout, for the whole run. Two steps, the second one is its Plus */
 export interface UpgradeDef {
   id: UpgradeId;
   name: string;
+  /** shown until it has its picture (ShopPics.tsx) */
   emoji: string;
-  /** what each one you buy gives */
-  describe: (b: Balance) => string;
-  /** Overrides Balance.maxUpgradeLevel */
-  maxLevel?: (b: Balance) => number;
+  /** what this step gives. The ones that count say what it adds, never what you'd have (that depends on your character, friends and difficulty) */
+  describe: (b: Balance, step: number) => string;
 }
+/** A subscription and its Plus */
+export const STEPS = 2;
 
 export const UPGRADES: UpgradeDef[] = [
-  // (what it adds, never what you'd have: that depends on your character, friends and difficulty)
-  { id: 'likes', name: tr('Like Glove'), emoji: '❤️', describe: (b) => tr`+${b.perLevel.likes * b.hand.size} [like:Likes] per target` },
-  { id: 'coffee', name: tr('Late Coffee'), emoji: '☕', describe: (b) => tr`+${b.perLevel.skips} [skip:Skips] per target` },
-  {
-    id: 'foresee',
-    name: tr('Sneak Peek'),
-    emoji: '🗼',
-    describe: (b) => (b.perLevel.foresee === 1 ? tr('[foresee:Foresee] 1 more post') : tr`[foresee:Foresee] ${b.perLevel.foresee} more posts`),
-    maxLevel: (b) => b.foresee.maxLevel,
-  },
-  { id: 'vip', name: tr('VIP List'), emoji: '🏆', describe: (b) => tr`Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
-  { id: 'scout', name: tr('Talent Scout'), emoji: '✨', describe: (b) => tr`${b.friends.scout}× Hyped, Trending and Viral friends`, maxLevel: () => 1 },
+  { id: 'likes', name: tr('More Likes'), emoji: '❤️', describe: (b) => tr`+${b.perLevel.likes * b.hand.size} [like:Likes] per target` },
+  { id: 'coffee', name: tr('Night Mode'), emoji: '🌙', describe: (b) => tr`+${b.perLevel.skips} [skip:Skips] per target` },
+  { id: 'saves', name: tr('Screen Recorder'), emoji: '⏺️', describe: () => tr('+1 [save:Save] per target') },
+  { id: 'foresee', name: tr('Sneak Peek'), emoji: '🗼', describe: () => tr('[foresee:Foresee] 1 more post') },
+  { id: 'cards', name: tr('For You'), emoji: '🫵', describe: () => tr('1 more card in Suggested for you') },
+  { id: 'vip', name: tr('VIP List'), emoji: '🏆', describe: (b, step) => tr`${withSteps(b.subs.vip, step)}× as many Rare friends show up` },
+  { id: 'scout', name: tr('Talent Scout'), emoji: '✨', describe: (b, step) => tr`${withSteps(b.subs.scout, step)}× as many Hyped, Trending and Viral friends show up` },
+  { id: 'promo', name: tr('Promo Code'), emoji: '🏷️', describe: (b, step) => tr`Everything in the shop is ${Math.round(withSteps(b.subs.off, step) * 100)}% off` },
+  { id: 'wifi', name: tr('Fast Wi-Fi'), emoji: '📶', describe: (b, step) => tr`Refresh costs ${withSteps(b.subs.refresh, step) - withSteps(b.subs.refresh, step - 1)} 👑 clout less` },
+  { id: 'wallet', name: tr('Crypto Wallet'), emoji: '🪙', describe: (b, step) => tr`Interest pays up to ${withSteps(b.subs.interest, step)} 👑 clout` },
+  { id: 'adfree', name: tr('Ad-Free'), emoji: '🚫', describe: (_b, step) => (step < STEPS ? tr('All Ads and Rage baits leave your feed') : tr('All your exes and Clickbaits leave your feed')) },
+  { id: 'analytics', name: tr('Analytics'), emoji: '📊', describe: (b, step) => (step < STEPS ? tr('Algorithm always has your most made hit (not Plain hit)') : tr`Your most made hit (not Plain hit) gives ×${b.subs.mostRush} Rush`) },
+  { id: 'block', name: tr('Block Button'), emoji: '⛔', describe: (b, step) => (step < STEPS ? tr`Change the next boss for ${shopPrice(b.subs.boss, b)} 👑 clout, once a round` : tr`Change the next boss for ${shopPrice(b.subs.boss, b)} 👑 clout, with no limit`) },
 ];
+export const UPGRADE_MAP = Object.fromEntries(UPGRADES.map((u) => [u.id, u])) as Record<UpgradeId, UpgradeDef>;
 
-const cost = (base: number, level: number, b: Balance) => shopPrice(roundPrice(base * Math.pow(b.costs.growth, level), b), b);
+/** What a step is called: "Ad-Free", then "Ad-Free Plus" */
+export const stepName = (id: UpgradeId, step: number) => (step < STEPS ? UPGRADE_MAP[id].name : tr`${UPGRADE_MAP[id].name} Plus`);
 
-export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
-export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
+/** What Ad-Free takes out of your feed, step by step */
+const AD_FREE: BadKind[][] = [['ad', 'ragebait'], ['ex', 'clickbait']];
+/** Your feed without what this step of Ad-Free takes out (a feed always keeps a post) */
+function withoutBad(deck: DeckCard[], step: number): DeckCard[] {
+  const left = deck.filter((c) => !AD_FREE[step - 1]?.includes(badOf(c)!));
+  return left.length ? left : deck;
+}
 
-/** The one way a level is written everywhere (upgrades): "Lvl 2/5" */
-export const levelLabel = (level: number, max: number) => tr`Lvl ${level}/${max}`;
-/** Account upgrades that are offered (vouchers, the Account list): all of them */
-export const offeredUpgrades = (_b: Balance) => UPGRADES;
+/** What a subscription's next step costs */
+export const upgradeCost = (b: Balance) => shopPrice(b.subs.price, b);
+export const categoryPerkCost = (level: number, b: Balance) => shopPrice(roundPrice(b.costs.categoryPerk * Math.pow(b.costs.growth, level), b), b);
 
-export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
+/** The steps you can still buy (not Ad-Free's, if your feed has none of its posts) */
+export const offeredUpgrades = (save: Pick<SaveData, 'upgrades' | 'deck'>) =>
+  UPGRADES.filter((u) => save.upgrades[u.id] < STEPS && (u.id !== 'adfree' || withoutBad(save.deck ?? [], save.upgrades.adfree + 1).length < (save.deck ?? []).length));
 
 export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
-  const b = runBalance(save);
   const level = save.upgrades[id];
-  const c = upgradeCost(id, level, b);
-  if (level >= upgradeMaxLevel(id, b) || save.clout < c) return save;
-  return { ...save, clout: save.clout - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
+  const c = upgradeCost(runBalance(save));
+  if (level >= STEPS || save.clout < c) return save;
+  const next = { ...save, clout: save.clout - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
+  return id === 'adfree' ? { ...next, deck: withoutBad(save.deck ?? [], level + 1) } : next;
 }
 
 /**
@@ -90,7 +101,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     day: 1,
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
-    upgrades: { likes: 0, coffee: 0, foresee: 0, vip: 0, scout: 0 },
+    upgrades: Object.fromEntries(UPGRADES.map((u) => [u.id, 0])) as Record<UpgradeId, number>,
     friends: [],
     objects: [],
     catSeen: defaultTypeRecord(0),

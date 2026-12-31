@@ -51,7 +51,7 @@ describe('getting one', () => {
     };
     for (const id of ['rare', 'trending', 'viral'] as const) {
       expect(count()[id] / 40000).toBeCloseTo(B.odds[id], 1.8);
-      expect(count(1)[id] / 40000).toBeCloseTo(B.odds[id] * BASE.friends.scout, 1.8);
+      expect(count(1)[id] / 40000).toBeCloseTo(B.odds[id] * BASE.subs.scout[0], 1.8);
     }
   });
 

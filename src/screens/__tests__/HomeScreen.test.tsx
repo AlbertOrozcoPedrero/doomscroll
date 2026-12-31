@@ -67,11 +67,23 @@ describe('the shop', () => {
     useRunStore.setState({ save: { ...save(), clout: 99 } });
     await render(<App />);
     const [first] = save().vouchers!.offers.map((o) => o.key);
-    expect(screen.getByTestId('voucher-text')).toHaveTextContent(/\d/);
+    expect(screen.getByTestId('voucher-text')).toHaveTextContent(/\S/);
     await fireEvent.press(screen.getByTestId(`buy-voucher-${first}`));
     expect(save().upgrades[first as 'likes']).toBe(1);
     expect(screen.queryByTestId(`voucher-offer-${first}`)).toBeNull();
     expect(screen.getByTestId('voucher-none')).toBeTruthy();
+  });
+
+  it('Block Button: the boss card has Change; it pays, and another boss comes', async () => {
+    const s = save();
+    useRunStore.setState({ save: ensureShop({ ...s, day: 3, clout: 99, shop: null, upgrades: { ...s.upgrades, block: 1 } }) });
+    await render(<App />);
+    const boss = bossFor(save(), 3);
+    await fireEvent.press(screen.getByTestId('change-boss'));
+    expect(bossFor(save(), 3)).not.toBe(boss);
+    expect(save().clout).toBe(94);
+    expect(screen.getByTestId('boss-ahead')).toHaveTextContent(new RegExp(BOSS_MAP[bossFor(save(), 3)!].name));
+    expect(screen.queryByTestId('change-boss')).toBeNull();
   });
 
   it("Suggested: object cards; Buy puts it in your bar; tap one of yours: Sell for half", async () => {
@@ -191,7 +203,7 @@ describe('the shop', () => {
     await render(<App />);
     const before = suggestions(save().shop).map((x) => x.o.id);
     await fireEvent.press(screen.getByTestId('new-set'));
-    expect(save().clout).toBe(18);
+    expect(save().clout).toBe(16);
     expect(suggestions(save().shop).map((x) => x.o.id)).not.toEqual(before);
     expect(screen.getAllByTestId(/^object-pack-offer-/)).toHaveLength(2);
     expect(screen.getByTestId('to-shop')).toHaveTextContent(/Continue/);

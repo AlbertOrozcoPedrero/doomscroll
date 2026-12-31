@@ -6,8 +6,8 @@
  *  - "Suggested for you" (Balatro's two card slots): two cards, each a friend (a big face, its border its rarity colour,
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
  *    When the next batch of posts has a boss, its card comes first, in its own colour, BOSS where the others have their button.
- *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
- *    account upgrade and what it does; one a round, a new one after its boss), then two packs (an object pack is a
+ *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: a
+ *    subscription and what it does; one a round, a new one after its boss), then two packs (an object pack is a
  *    parcel, a friend pack is friend requests, a feed pack a pile of blurred posts, a dark web pack a chat, an
  *    Algorithm pack its settings: PackOffer):
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row.
@@ -23,8 +23,8 @@ import { runBalance } from '../game/runBalance';
 import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue, friendOf } from '../game/friends';
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
-import { UPGRADES } from '../game/economy';
-import { currentVoucher, voucherCost } from '../game/shop';
+import { stepName, UPGRADE_MAP, UPGRADES } from '../game/economy';
+import { canChangeBoss, changeBossCost, currentVoucher, voucherCost } from '../game/shop';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor } from '../game/run';
 import { ctxFromSave } from '../game/engine';
@@ -146,8 +146,8 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
   );
 }
 
-/** The boss of the next batch of posts: a card like the others, in its colour, with nothing to buy. Tap it: what it does. */
-function BossCard({ id, onTip }: { id: BossId; onTip: (a: Anchor) => void }) {
+/** The boss of the next batch of posts: a card like the others, in its colour, with nothing to buy (Block Button: Change, for clout). Tap it: what it does. */
+function BossCard({ save, id, onTip, onChange }: { save: SaveData; id: BossId; onTip: (a: Anchor) => void; onChange: () => void }) {
   const ref = useRef<ViewRef>(null);
   const boss = BOSS_MAP[id];
   useGuideSpot('boss', ref);
@@ -158,9 +158,17 @@ function BossCard({ id, onTip }: { id: BossId; onTip: (a: Anchor) => void }) {
       </View>
       <Text style={styles.handle} numberOfLines={1}>{boss.name}</Text>
       <View style={{ flex: 1 }} />
-      <View style={styles.bossTag}>
-        <Text style={styles.bossWord}>{tr('BOSS')}</Text>
-      </View>
+      {canChangeBoss(save) ? (
+        <StickerButton kind="dark" size="xs" onPress={onChange} disabled={save.clout < changeBossCost(save)} style={styles.cardBtn} testID="change-boss" accessibilityLabel={tr`Change the boss, ${boss.name}`}>
+          <Text style={styles.cardBtnText}>{tr('Change')}</Text>
+          <Clout size={15} />
+          <Text style={styles.cardBtnText}>{changeBossCost(save)}</Text>
+        </StickerButton>
+      ) : (
+        <View style={styles.bossTag}>
+          <Text style={styles.bossWord}>{tr('BOSS')}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -185,17 +193,23 @@ function Burnt({ onGone, children }: { onGone: () => void; children: React.React
 }
 
 /** each voucher's own colour, its picture's: the one under it never looks the same */
-const VOUCHER_COLOR: Record<UpgradeId, string> = { likes: '#ff9dbb', coffee: '#c9b3ff', foresee: '#8fdcff', vip: S.gold, scout: '#9ff0b4' };
-const VOUCHER_PIC = 50;
-/** A voucher: a ticket the size of a card, in its colour: what it does, and its stub (`children`: the button on it) */
-export function VoucherFace({ id, text, children }: { id: string; text: string; children?: React.ReactNode }) {
-  const u = UPGRADES.find((x) => x.id === id)!;
+const VOUCHER_COLOR: Record<UpgradeId, string> = {
+  likes: '#ff9dbb', coffee: '#c9b3ff', foresee: '#8fdcff', vip: S.gold, scout: '#9ff0b4',
+  saves: '#ffb3a0', cards: '#ffa8e2', promo: '#d6f07a', wallet: '#ffc46b', block: '#ff9a94', adfree: '#a9f0e4', wifi: '#a5c4ff', analytics: '#dcb0ff',
+};
+const VOUCHER_PIC = 38;
+/** A voucher (a subscription): a ticket the size of a card, in its colour: what this step does, and its stub (`children`: the button on it) */
+export function VoucherFace({ id, step, text, children }: { id: string; step: number; text: string; children?: React.ReactNode }) {
+  const u = UPGRADE_MAP[id as UpgradeId];
   return (
     <View style={[styles.card, { backgroundColor: VOUCHER_COLOR[u.id] }]}>
-      <Text style={styles.voucherWord}>{tr('VOUCHER')}</Text>
-      <VoucherPic id={u.id} size={VOUCHER_PIC} radius={12} style={styles.voucherPic} />
+      <Text style={styles.voucherWord}>{tr('SUBSCRIPTION')}</Text>
+      <View>
+        <VoucherPic id={u.id} size={VOUCHER_PIC} radius={12} style={styles.voucherPic} />
+        {step > 1 && <Text style={styles.voucherPlus}>{tr('PLUS')}</Text>}
+      </View>
       <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
-      <RichText text={text} size={11.5} lineHeight={15} color="#2a1650" buttonColor="#00705f" center testID="voucher-text" />
+      <RichText text={text} size={11} lineHeight={13.5} color="#2a1650" buttonColor="#00705f" center testID="voucher-text" />
       <View style={{ flex: 1 }} />
       {/* its stub: a dashed line between two notches */}
       <View style={styles.stub}>
@@ -207,7 +221,11 @@ export function VoucherFace({ id, text, children }: { id: string; text: string; 
     </View>
   );
 }
-export const voucherText = (save: SaveData, id: string) => UPGRADES.find((x) => x.id === id)!.describe(runBalance(save));
+/** The step of it you'd get now, and what that gives */
+const nextStep = (save: SaveData, id: string) => {
+  const step = save.upgrades[id as UpgradeId] + 1;
+  return { step, text: UPGRADE_MAP[id as UpgradeId].describe(runBalance(save), step) };
+};
 
 /** The voucher on offer, with Buy on its stub */
 function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at: Rect | null) => void }) {
@@ -216,18 +234,18 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   if (!o)
     return (
       <View style={[styles.card, styles.voucherNone]} testID="voucher-none">
-        <Text style={styles.voucherNoneText}>{tr('New voucher after the boss')}</Text>
+        <Text style={styles.voucherNoneText}>{tr('New subscription after the boss')}</Text>
       </View>
     );
-  const cost = voucherCost(save, o);
-  const u = UPGRADES.find((x) => x.id === o.key)!;
+  const cost = voucherCost(save);
+  const next = nextStep(save, o.key);
   return (
     <View ref={ref} collapsable={false} testID={`voucher-offer-${o.key}`}>
-      <VoucherFace id={o.key} text={voucherText(save, o.key)}>
-        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} sound={null} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={tr`Buy ${u.name}`}>
+      <VoucherFace id={o.key} {...next}>
+        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} sound={null} disabled={save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={tr`Buy ${stepName(o.key as UpgradeId, next.step)}`}>
           <Text style={styles.cardBtnText}>{tr('Buy')}</Text>
           <Clout size={15} />
-          <Text style={styles.cardBtnText}>{cost ?? ''}</Text>
+          <Text style={styles.cardBtnText}>{cost}</Text>
         </StickerButton>
       </VoucherFace>
     </View>
@@ -335,10 +353,11 @@ interface Props {
   /** `at`: where its packet is on screen */
   onBuyPack?: (offerId: string, at: Rect | null) => void;
   onBuyVoucher?: (offerId: string) => void;
+  onChangeBoss?: () => void;
   onNext: () => void;
 }
 
-export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onUseObject, onMoveFriend, onMoveObject, onBuyPack = () => {}, onBuyVoucher = () => {}, onNext }: Props) {
+export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onUseObject, onMoveFriend, onMoveObject, onBuyPack = () => {}, onBuyVoucher = () => {}, onChangeBoss = () => {}, onNext }: Props) {
   const insets = useSafeAreaInsets();
   // the two suggestions, friends and objects mixed; what you bought leaves the row, as opened packs do
   // (a card you just bought keeps its place while it burns, as it looked before)
@@ -358,7 +377,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
   // what you just bought flies from its card into its place in your bar (the voucher: it tears), once it's really yours
-  const bought = useRef<{ kind: 'friend' | 'object'; at: Rect | null } | { kind: 'voucher'; id: string; text: string; at: Rect | null } | null>(null);
+  const bought = useRef<{ kind: 'friend' | 'object'; at: Rect | null } | { kind: 'voucher'; id: string; step: number; text: string; at: Rect | null } | null>(null);
   const had = useRef(save);
   useLayoutEffect(() => {
     const was = had.current;
@@ -367,7 +386,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
     bought.current = null;
     if (!b || was === save) return;
     if (b.kind === 'voucher') {
-      if (UPGRADES.some((u) => save.upgrades[u.id] > was.upgrades[u.id])) playFx({ kind: 'voucher', id: b.id, text: b.text, from: b.at });
+      if (UPGRADES.some((u) => save.upgrades[u.id] > was.upgrades[u.id])) playFx({ kind: 'voucher', id: b.id, step: b.step, text: b.text, from: b.at });
       return;
     }
     const [now, before] = b.kind === 'friend' ? [save.friends, was.friends] : [save.objects ?? [], was.objects ?? []];
@@ -472,7 +491,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         ) : (
           <Animated.View style={slideStyle}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="friend-cards">
-            {boss && <BossCard id={boss} onTip={(a) => setBossTip((t) => (t ? null : a))} />}
+            {boss && <BossCard save={save} id={boss} onChange={() => { setBossTip(null); onChangeBoss(); }} onTip={(a) => setBossTip((t) => (t ? null : a))} />}
             {offers.map((x) => {
               const was = x.o.sold && burnt.find((y) => y.id === x.o.id)?.save;
               if (was)
@@ -499,7 +518,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             // (the last one is still burning over it: a second tap doesn't buy this one too)
             if (useFx.getState().list.some((e) => e.kind === 'voucher')) return;
             const key = currentVoucher(save)!.key;
-            bought.current = { kind: 'voucher', id: key, text: voucherText(save, key), at };
+            bought.current = { kind: 'voucher', id: key, ...nextStep(save, key), at };
             onBuyVoucher(id);
           }} />
           {packOffers.map((o) => (
@@ -580,7 +599,8 @@ const styles = StyleSheet.create({
   // the voucher: a ticket, torn off above its button
   voucherPic: { borderWidth: 2.5, borderColor: INK, marginTop: 1, marginBottom: 1 },
   voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.5 },
-  voucherName: { color: '#2a1650', fontFamily: FONT.black, fontSize: 15, lineHeight: 19 },
+  voucherPlus: { position: 'absolute', left: VOUCHER_PIC - 5, top: 13, paddingHorizontal: 6, borderRadius: 8, borderWidth: 2, borderColor: INK, backgroundColor: '#fff', color: '#2a1650', fontFamily: FONT.black, fontSize: 9.5, lineHeight: 13, overflow: 'hidden' },
+  voucherName: { color: '#2a1650', fontFamily: FONT.black, fontSize: 14, lineHeight: 18, marginHorizontal: -7 },
   stub: { alignSelf: 'stretch', marginHorizontal: -10, paddingHorizontal: 10, paddingTop: 9 },
   stubLine: { position: 'absolute', top: -1, left: 10, right: 10, borderTopWidth: 2.5, borderStyle: 'dashed', borderColor: 'rgba(42,22,80,0.45)' },
   notch: { position: 'absolute', top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: S.night[1], borderWidth: 2.5, borderColor: INK },

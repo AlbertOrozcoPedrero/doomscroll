@@ -28,11 +28,12 @@ import {
   currentVoucher,
   ensureShop,
   voucherCost,
+  changeBoss,
 } from '../shop';
 import { buyFriend, buyObject, friendCost, newFriendSet, newSetCost, objectCost, sellFriendAt } from '../friendShop';
 import { applyPack, buyObjectPack, closeObjectPack, objectPackCost } from '../objectPack';
 import { NightState, SaveData, TypeId } from '../types';
-import { UPGRADES, upgradeMaxLevel } from '../economy';
+import { STEPS, UPGRADES } from '../economy';
 
 export interface FuzzOpts {
   seed: number;
@@ -114,7 +115,7 @@ export function checkSave(s: SaveData, where: string) {
   const b = runBalance(s);
   allFinite(s, 'save', where);
   if (s.clout < 0) fail(`dopamine ${s.clout}`, where);
-  for (const u of UPGRADES) if (s.upgrades[u.id] < 0 || s.upgrades[u.id] > upgradeMaxLevel(u.id, b)) fail(`upgrade ${u.id} ${s.upgrades[u.id]}`, where);
+  for (const u of UPGRADES) if (s.upgrades[u.id] < 0 || s.upgrades[u.id] > STEPS) fail(`upgrade ${u.id} ${s.upgrades[u.id]}`, where);
   for (const t of TYPES) {
     for (const rec of [s.catSeen, s.catLike]) if (rec[t.id] < 0 || rec[t.id] > b.categoryPerk.maxLevel) fail(`category level ${t.id} ${rec[t.id]}`, where);
   }
@@ -122,7 +123,7 @@ export function checkSave(s: SaveData, where: string) {
   if (s.shop) {
     const step = b.shop.priceStep;
     const prices: [string, number][] = [['new set', newSetCost(s)]];
-    for (const o of s.vouchers?.offers ?? []) prices.push([o.key, voucherCost(s, o)]);
+    for (const o of s.vouchers?.offers ?? []) prices.push([o.key, voucherCost(s)]);
     for (const o of s.shop.friends ?? []) prices.push([o.friend, friendCost(s, o.friend, o.buzz)]);
     for (const o of s.shop.objects ?? []) prices.push([o.object, objectCost(s, o.object)]);
     for (const o of s.shop.objectPacks ?? []) prices.push([`pack ${o.kind} ${o.size}`, objectPackCost(s, o.size, o.kind)]);
@@ -234,7 +235,8 @@ function morning(save: SaveData, r: Rng): SaveData {
     else if (roll < 0.65) s = buyObjectPack(s, pick(r, shop.objectPacks!).id);
     else if (roll < 0.75 && currentVoucher(s)) s = buyVoucher(s, currentVoucher(s)!.id);
     else if (roll < 0.85) s = newFriendSet(s);
-    else if (roll < 0.9 && s.friends.length) s = sellFriendAt(s, Math.floor(r() * s.friends.length));
+    else if (roll < 0.88) s = changeBoss(s);
+    else if (roll < 0.93 && s.friends.length) s = sellFriendAt(s, Math.floor(r() * s.friends.length));
     checkSave(s, `morning ${s.day} action ${i}`);
   }
   return closeObjectPack(s);

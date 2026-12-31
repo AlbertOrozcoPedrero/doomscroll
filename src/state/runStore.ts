@@ -8,7 +8,7 @@ import { newRun } from '../game/economy';
 import { applyResult } from '../game/engine';
 import {
   ensureShop,
-  buyVoucher } from '../game/shop';
+  buyVoucher, changeBoss } from '../game/shop';
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '../game/friendShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { canPlayAs, characterOf } from '../game/characters';
@@ -88,6 +88,7 @@ export interface RunState {
   applyOwnedObject(index: number, postIds: string[]): void;
   closeObjectPack(): void;
   buyVoucher(id: string): void;
+  changeBoss(): void;
 }
 
 export const useRunStore = create<RunState>()((set, get) => {
@@ -183,6 +184,7 @@ export const useRunStore = create<RunState>()((set, get) => {
     applyOwnedObject: (i, ids) => edit((s) => applyOwned(s, i, ids), `w:${i};${ids}`),
     closeObjectPack: () => edit((s) => closeObjectPack(s), 'c'),
     buyVoucher: (id) => edit((s) => buyVoucher(s, id), `bv:${id}`),
+    changeBoss: () => edit((s) => changeBoss(s), 'bb'),
   };
 });
 
