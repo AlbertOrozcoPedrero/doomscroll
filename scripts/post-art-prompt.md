@@ -144,6 +144,7 @@ Pictures 25-29 (2026-12-30, redrawn after Albert's review; the old ones are in o
 Pictures 30-32 (2026-12-30, second round of the review): 30 = 25, beach volleyball smash over a high net, from below, the ball coming at you; 31 = 28, pitcher mid-stride at dusk, arm cocked back; 32 = 29, close-up under the drinks cooler after a win, teammates laughing.
 Pictures 33-34 (2026-12-30, third round of the review): 33 = 31, blowing a green bubblegum bubble on the dugout rail, ball in hand; 34 = 32, a bigger cooler shower after a win, gasping at the cold.
 Picture 35 (2026-12-31, redrawn after the review): 35 = 23, sprint blocks under floodlights, her face in the centre.
+Picture 36 (2026-12-31, second round of the review): 36 = 35, the first stride out of the blocks, eyes on her lane.
 ```
 
 ```
@@ -276,6 +277,7 @@ Her 13 scenes: 01 Mochi asleep on her head while she works at her laptop (Mochi)
 Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Hana").
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 asleep on the sofa under both cats, from above; 15 Sumi knocks an ornament off the tree; 16 Mochi in a hand-knitted sweater; 17 both cats watching the rain; 18 vet day, Mochi refuses the carrier; 19 POV: opening a can, both cats staring; 20 cat yoga, both cats in the way.
 Pictures 25-28 (2026-12-31, redrawn after the review): 25 = 2, Sumi pushing coffee off the table, drawn again; 26 = 5, the same laser pointer pounce, Sumi's back legs right; 27 = 13, cat birthday, both cats in her arms, tuna cake; 28 = 19, POV from above: opening a can, both cats staring, Hana laughing on the kitchen floor.
+Pictures 29-30 (2026-12-31, second round of the review): 29 = 26, laser pointer by the fire, both cats crouched in front of the red dot; 30 = 28, opening a can at the kitchen counter, a cat on each side.
 ```
 
 ```
@@ -306,6 +308,7 @@ Sheet expressions: shy smile, giggling, gasping in delight.
 Her 13 scenes: 01 Churro in a mini dragon costume (orange felt wings), Yara behind him trying not to laugh (Churro); 02 Mocha in a tiny Santa Claus hat by a mini Christmas tree with fairy lights (Mocha); 03 both guinea pigs eating one long lettuce leaf from opposite ends (guinea pigs); 04 Pepper and Ghost peeking out of her hoodie pocket (rats); 05 Duchess taking a dust bath, a grey cloud around her (Duchess); 06 Pepper on her shoulder whispering in her ear, Yara mid-laugh (Pepper); 07 a cardboard castle with every pet peeking out of a window (all); 08 the guinea pigs popcorning (jumping for joy) on a blanket (guinea pigs); 09 Ghost stealing a cookie from her plate (Ghost); 10 Duchess in her lap, Yara stroking the softest fur ever (Duchess); 11 the rats running a tiny maze she built, Yara with a stopwatch (rats); 12 both guinea pigs screaming for veggies as she opens the fridge (guinea pigs); 13 all five asleep in a pile in a fleece bed, her hand gently over them (all).
 Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Yara"). #07 is a garden picnic instead of the castle; #08 is her spinning with Mocha held up while Churro does zoomies.
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Pepper and Ghost ruin her notes; 15 Churro's cucumber birthday cake; 16 Duchess in a crown on a cushion; 17 guinea pig pirate ship from above; 18 POV: Pepper takes the blueberry; 19 Mocha's first snow, scarf, reflection; 20 movie night with all five.
+Pictures 27-36 (2026-12-31, second round of the review): 27 = 3, rainy street, Mocha peeking out of her raincoat; 28 = 7, Halloween witch, Ghost dressed as a ghost on her palm, Pepper on her hat; 29 = 8, painting Duchess's royal portrait in the attic; 30 = 12, greenhouse, one tiny carrot, Mocha in a flower pot; 31 = 13, nap with all five in one small bed, true sizes; 32 = 17, stargazing on the roof with Pepper and Ghost; 33 = 19, Mocha's first snow, no reflection; 34 = 21, board game with Mocha, Pepper and Ghost, seen from the board; 35 = 22, the same cookie jar raid, a proper jar; 36 = 24, hammock in summer, Mocha asleep on her.
 ```
 
 ```
@@ -340,6 +343,7 @@ Her 13 scenes: 01 a bamboo steamer of soup dumplings, one lifted on her spoon, s
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Mei", 4 chats, no redos: 01 dumplings POV, 02 hand-pulled noodles candid, 03 night market wide, 04 hotpot from above, 05 ramen side profile, 06 fried chicken low angle, 07 dim sum cart from behind, 08 mango sticky rice detail, 09 spicy noodles close-up, 10 bao selfie, 11 bubble tea in the rain, 12 ramen-shop window reflection, 13 soft-serve Dutch angle).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 corn dog cheese pull; 15 takoyaki stall at 2 a.m.; 16 tteokbokki pan from above; 17 rooftop sushi over the city; 18 chilli oil on wontons; 19 konbini haul at 3 a.m.; 20 POV: strawberry daifuku.
 Pictures 24-27 (2026-12-31, redrawn after the review): 24 = 11, soaked on a city crossing in the rain with her bubble tea, no shop; 25 = 12, inside the ramen bar, lifting noodles from a big bowl, rain outside; 26 = 22, in front of the full konbini fridge, arms full, no reflection; 27 = 23, the same sizzling dumpling plate, sharp all the way up.
+Picture 28 (2026-12-31, second round of the review): 28 = 25, the same ramen bar, two arms, one hand resting by the bowl.
 ```
 
 ```
@@ -385,6 +389,7 @@ Her 13 scenes (a cocktail and the snack that goes with it in every one): 01 low 
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Ama", one new chat per picture; sheet first made with braids, then edited to an afro (a buzz cut was tried too, the user kept the afro); 01 edited the same way to keep its composition. Old versions in reports/old-redos/ama-v1).
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 rooftop pool bar, frozen daiquiri; 15 smoked cocktail under a cloche; 16 POV: teaching you to shake; 17 3 a.m. diner milkshake after the club; 18 pouring a champagne tower; 19 yacht spritz and oysters at sunset; 20 Christmas punch selfie.
 Pictures 25-28 (2026-12-31, redrawn after the review): 25 = 5, closer at the tiki bar at sunset, chin on her hand, coconut drink and coconut shrimp; 26 = 10, the same booth with friends, every shot held by a hand; 27 = 21, the same flaming shot, close up, the bar behind her drawn again; 28 = 22, rooftop bar at night from below, pouring a pink cocktail into a huge glass.
+Picture 29 (2026-12-31, second round of the review): 29 = 28, the same rooftop pour, a normal coupe glass right under the shaker.
 ```
 
 ### TRAVEL

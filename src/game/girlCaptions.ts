@@ -134,6 +134,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'WE WON. also i am sticky',
     // 35 sprint blocks under floodlights, her face in the centre
     'set. go. don\'t blink',
+    // 36 the first stride out of the blocks, eyes on her lane
+    'set. go. don\'t blink',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -355,6 +357,10 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'happy birthday to my babies 🎂 tuna cake only',
     // 28 POV from above: opening a can, both cats staring, Hana laughing on the kitchen floor
     'you opened ONE can and now you have two best friends',
+    // 29 laser pointer by the fire, both cats crouched in front of the red dot
+    'laser pointer time, my favorite cardio',
+    // 30 opening a can at the kitchen counter, a cat on each side
+    'you opened ONE can and now you have two best friends',
   ],
   sol: [
     // 1 bite suit, Malinois leaping
@@ -459,6 +465,26 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'zoomies at midnight. nobody sleeps',
     // 26 cardboard rocket with the rats
     'mission control to Pepper: you are cleared for snacks',
+    // 27 rainy street, Mocha peeking out of her raincoat
+    'rainy walk. mocha got the best seat ☔',
+    // 28 Halloween witch, Ghost dressed as a ghost on her palm, Pepper on her hat
+    'ghost dressed up as a ghost. genius 🎃',
+    // 29 painting Duchess's royal portrait in the attic
+    'duchess has rejected eleven portraits so far',
+    // 30 greenhouse, one tiny carrot, Mocha in a flower pot
+    'six months of gardening. one carrot. worth it 🥕',
+    // 31 nap with all five in one small bed, true sizes
+    'all five asleep in one pile. shh 🧡',
+    // 32 stargazing on the roof with Pepper and Ghost
+    'pepper heard the moon is made of cheese 🌙',
+    // 33 Mocha's first snow, no reflection
+    'mocha\'s first snow. he\'s thinking about it ❄️',
+    // 34 board game with Mocha, Pepper and Ghost, seen from the board
+    'Mocha rolled a 6. Pepper is eating the dice',
+    // 35 the same cookie jar raid, a proper jar
+    'caught red-pawed. they\'re not even sorry',
+    // 36 hammock in summer, Mocha asleep on her
+    'same page for an hour. mocha is asleep',
   ],
   pip: [
     // 1 Mango and Kiwi cuddled on her shoulder
@@ -564,6 +590,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'dinner. don\'t judge me',
     // 27 the same sizzling dumpling plate, sharp all the way up
     'lacy bottoms. this is the one',
+    // 28 the same ramen bar, two arms, one hand resting by the bowl
+    'inside the ramen shop again. it\'s a lifestyle',
   ],
   bianca: [
     // 1 wood-fired pizza out of the oven
@@ -739,6 +767,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     // 27 the same flaming shot, close up, the bar behind her drawn again
     'make a wish first',
     // 28 rooftop bar at night from below, pouring a pink cocktail into a huge glass
+    'friday rush. i love it here',
+    // 29 the same rooftop pour, a normal coupe glass right under the shaker
     'friday rush. i love it here',
   ],
   // travel

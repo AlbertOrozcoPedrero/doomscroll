@@ -70,6 +70,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'última entrada. ni un poquito nerviosa',
     'HEMOS GANADO. y además estoy pegajosa',
     'listos. ya. no parpadees',
+    'listos. ya. no parpadees',
   ],
   nia: [
     'te lo juro, desde la playa esta ola era más pequeña',
@@ -184,6 +185,8 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'hora del láser, mi cardio favorito',
     'feliz cumple a mis bebés 🎂 solo tarta de atún',
     'abriste UNA lata y ahora tienes dos mejores amigos',
+    'hora del láser, mi cardio favorito',
+    'abriste UNA lata y ahora tienes dos mejores amigos',
   ],
   sol: [
     'día de protección. muerde la manga, no a mí. normalmente',
@@ -238,6 +241,16 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'mesa para dos. el chef está nervioso',
     'carreras a medianoche. aquí no duerme nadie',
     'control de misión a Pepper: autorizado para picar algo',
+    'paseo con lluvia. mocha va en primera ☔',
+    'ghost se ha disfrazado de fantasma. un genio 🎃',
+    'duchess ya ha rechazado once retratos',
+    'seis meses de huerto. una zanahoria. ha merecido la pena 🥕',
+    'los cinco dormidos en un montón. shh 🧡',
+    'a pepper le han dicho que la luna es de queso 🌙',
+    'la primera nieve de mocha. se lo está pensando ❄️',
+    'Mocha ha sacado un 6. Pepper se está comiendo el dado',
+    'pillados con las patas en la masa. ni lo sienten',
+    'una hora en la misma página. mocha se ha dormido',
   ],
   pip: [
     'mi hombro ahora es un sofá para dos',
@@ -293,6 +306,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'otra vez dentro del bar de ramen. es un estilo de vida',
     'la cena. sin juzgar',
     'base crujiente de encaje. es este',
+    'otra vez dentro del bar de ramen. es un estilo de vida',
   ],
   bianca: [
     'del fuego directa a tu corazón. mamma mia',
@@ -383,6 +397,7 @@ export const GIRL_CAPTIONS_ES: Record<string, string[]> = {
     'el tiki bar está abierto. primero gambas, luego baile 🥥',
     'una ronda más, dijeron. nunca es una ronda más',
     'primero pide un deseo',
+    'viernes a tope. me encanta esto',
     'viernes a tope. me encanta esto',
   ],
   // travel
