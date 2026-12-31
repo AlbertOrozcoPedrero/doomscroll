@@ -1,5 +1,5 @@
 /**
- * What's coming: the post on screen with an arrow pointing at it, and the next ones under it, as small category icons, each with its rarity's frame and its filter's and hashtag's marks. Playable ads show a gamepad. How many: foreseeCount (balance.start.foresee and the Reveal upgrade).
+ * What's coming: the post on screen with an arrow pointing at it, and the next ones under it, as small category icons, each with its rarity's frame and its filter's and hashtag's marks (`layers` false, balance.foresee.layers: only its category). Playable ads show a gamepad. How many: foreseeCount (balance.start.foresee and the Reveal upgrade).
  */
 import { memo, useMemo, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -11,14 +11,14 @@ import { isWild } from '../game/deck';
 import { Icon, TypeIcon } from './Icons';
 import { MiniLayers } from './PostLook';
 
-function Cell({ p, size }: { p: Post; size: number }) {
-  const layered = !p.playable && !p.bad;
+function Cell({ p, size, layers }: { p: Post; size: number; layers: boolean }) {
+  const layered = layers && !p.playable && !p.bad;
   // (smaller and up a little when it has marks under it)
   const marked = layered && !!(p.filter || p.seal);
   const inner = size * (marked ? 0.5 : 0.62);
   const r = size * 0.28;
   // (a Black & White post is white, as in your hand)
-  const bw = isWild(p.filter);
+  const bw = layers && isWild(p.filter);
   return (
     <View style={{ width: size, height: size }} testID="upcoming-cell">
       <View style={[styles.cell, { width: size, height: size, borderRadius: r, backgroundColor: p.playable ? '#3b2a6b' : p.bad ? p.colors[1] : bw ? '#f2f2f2' : TYPE_MAP[p.type].colors[0][1] }, marked && { paddingBottom: 6 }]}>
@@ -48,7 +48,7 @@ const placeOf = (k: number) => (k < 0 ? { x: 0, y: -STEP } : { x: -Math.floor(k 
  * `posts`: the next ones, and one more: the one that comes in. `index`: the current one's place in this column, counted as `at`
  * is; `back`: how far behind the feed's own count that is (each one put back goes one back here, not in the feed).
  */
-export const UpcomingStrip = memo(function UpcomingStrip({ current, index, back, coming, posts, scroll, height, at }: { current: Post; index: number; back: Animated.Value; coming?: Post; posts: Post[]; scroll: Animated.Value; height: number; at: Animated.Value }) {
+export const UpcomingStrip = memo(function UpcomingStrip({ current, index, back, coming, posts, scroll, height, at, layers = true }: { current: Post; index: number; back: Animated.Value; coming?: Post; posts: Post[]; scroll: Animated.Value; height: number; at: Animated.Value; layers?: boolean }) {
   // (the one before, while it may still be on its way out)
   const was = useRef<{ at: number; now: Post; gone: Post | null }>({ at: index, now: current, gone: null });
   if (was.current.at !== index) was.current = { at: index, now: current, gone: was.current.at === index - 1 ? was.current.now : null };
@@ -67,7 +67,7 @@ export const UpcomingStrip = memo(function UpcomingStrip({ current, index, back,
     const to = (f: (k: number) => number) => at.interpolate({ inputRange: ks.map((k) => place - k), outputRange: ks.map(f), extrapolate: 'clamp' });
     return (
       <Animated.View key={place} style={[styles.place, { opacity: to((k) => (k < 0 || k === last ? 0 : 1)), transform: [{ translateX: to((k) => placeOf(k).x) }, { translateY: to((k) => placeOf(k).y) }] }]}>
-        <Cell p={p} size={CELL} />
+        <Cell p={p} size={CELL} layers={layers} />
       </Animated.View>
     );
   };

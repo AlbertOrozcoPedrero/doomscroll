@@ -54,8 +54,12 @@ describe('short 🧠 numbers', () => {
   });
 });
 
-it('every night asks for more than the one before, and the last ones climb the fastest', () => {
-  const t = Array.from({ length: 21 }, (_, i) => targetFor(BASE, i + 1));
-  for (let i = 1; i < 21; i++) expect(t[i]).toBeGreaterThan(t[i - 1]);
-  for (let i = 2; i < 21; i++) expect(t[i] - t[i - 1]).toBeGreaterThan(t[i - 1] - t[i - 2]);
+it('every night asks for more than the one before, each boss by at least as much as the last one did, and every target is a round number', () => {
+  const t = Array.from({ length: BASE.run.rounds * 3 }, (_, i) => targetFor(BASE, i + 1));
+  expect(BASE.target.nights).toHaveLength(t.length);
+  for (let i = 1; i < t.length; i++) expect(t[i]).toBeGreaterThan(t[i - 1]);
+  const boss = t.filter((_, i) => i % 3 === 2);
+  for (let i = 2; i < boss.length; i++) expect(boss[i] - boss[i - 1]).toBeGreaterThanOrEqual(boss[i - 1] - boss[i - 2]);
+  // 3 figures at most, then zeros
+  for (const x of t) expect(`${x}`).toMatch(/^\d{1,3}0+$/);
 });

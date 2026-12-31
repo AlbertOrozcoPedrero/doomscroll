@@ -63,8 +63,9 @@ export interface Balance {
   start: { hands: number; foresee: number; saves: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; foresee: number };
-  /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
-  foresee: { max: number; maxLevel: number };
+  /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel.
+   *  `layers`: they show their rarity, filter and hashtag (false: only their category; the Buffering boss does it too) */
+  foresee: { max: number; maxLevel: number; layers: boolean };
   maxUpgradeLevel: number;
 
   tags: {
@@ -133,8 +134,8 @@ export interface Balance {
   >;
 
 
-  /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² + late·n³ (n = night − 1), × mult */
-  target: { base: number; perNight: number; accel: number; late: number; mult: number };
+  /** Dopamine you must earn each night or the run ends: one per night, × mult. Round numbers, easy to read and to compare */
+  target: { nights: number[]; mult: number };
 
   /** Morning shop */
   /** Friends (friends.ts): how many fit in the bar, what they cost, what selling one gives back */
@@ -322,7 +323,7 @@ export const BASE: Balance = {
   },
   start: { hands: 4, foresee: 3, saves: 2 },
   perLevel: { likes: 1, foresee: 1 },
-  foresee: { max: 18, maxLevel: 6 },
+  foresee: { max: 18, maxLevel: 6, layers: true },
   maxUpgradeLevel: 10,
 
   tags: { min: 0, max: 3, weights: { own: 3, shared: 2, universal: 1 }, signatureBonus: 2 },
@@ -347,8 +348,20 @@ export const BASE: Balance = {
   },
 
 
-  // easy first nights, steep last ones: 110 · 541 (night 7) · 2525 (14) · 6750 (21) · 9415 (24, the last). (scripts/balance-lab.ts)
-  target: { base: 110, perNight: 0, accel: 10, late: 0.33, mult: 1 },
+  // Balatro's (white stake), but never less than the one before; a round of 3 per line, its boss last. (scripts/balance-lab.ts)
+  target: {
+    nights: [
+      300, 450, 600,
+      800, 1200, 1600,
+      2000, 3000, 4000,
+      5000, 7500, 10000,
+      11000, 16500, 22000,
+      25000, 30000, 40000,
+      45000, 55000, 70000,
+      75000, 85000, 100000,
+    ],
+    mult: 1,
+  },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {

@@ -1,7 +1,8 @@
 /**
  * The guided run (docs/guided-run.md): a small practice run that shows everything in How to play in a few actions. Two
  * targets, the round's second and its boss, with a shop between them. Its feed is a normal one (12 posts of each
- * category, 8 bad ones) dealt in the order the lesson needs; the rest is the real engine and the real numbers.
+ * category, 8 bad ones) dealt in the order the lesson needs; the rest is the real engine and
+ * the real numbers, except its targets.
  *
  * It's a save of its own: it never touches the player's run, stats or stars. Its steps and messages: src/state/guide.ts.
  */
@@ -21,6 +22,9 @@ export const GUIDED_FRIEND = 'pets.seen.4';
 export const GUIDED_OBJECT = 'make.pets';
 /** What to take from its pack: the Penta's level */
 export const GUIDED_LEVEL = 'level.penta';
+
+/** Its own targets, low enough for one hit each: a Triple-Double's 125, and the boss's Penta (600) */
+export const GUIDED_TARGETS = [100, 120, 500];
 
 type Want = TypeId | BadKind;
 /** The first posts of each target, in order */
@@ -55,7 +59,7 @@ export function guidedDeck(seed: number): DeckCard[] | null {
 /** The guided run as it starts. No character: Freya on screen, with nobody's ability */
 export function guidedSave(): SaveData {
   const s = newSave(GUIDED_SEED);
-  return { ...s, day: GUIDED_DAY, clout: GUIDED_CLOUT, firstNightDone: true, deck: pinDeckArt(guidedDeck(GUIDED_SEED)!, GUIDED_SEED) };
+  return { ...s, day: GUIDED_DAY, clout: GUIDED_CLOUT, targets: GUIDED_TARGETS, firstNightDone: true, deck: pinDeckArt(guidedDeck(GUIDED_SEED)!, GUIDED_SEED) };
 }
 
 /** Its shop: one friend, one object and an Algorithm pack, all three within what it has by then */

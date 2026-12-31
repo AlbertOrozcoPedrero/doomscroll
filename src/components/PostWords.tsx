@@ -1,5 +1,5 @@
 /**
- * What's written on a post, bottom left: whose it is, its category and hashtag, what it gives and its filter, its caption.
+ * What's written on a post, bottom left: whose it is, what it gives, its category, filter and hashtag, its caption.
  * The same in the feed (PostCard) and in a Feed pack (FeedPackScreen).
  */
 import { useState } from 'react';
@@ -39,23 +39,23 @@ export function PostWords({ post, plain, dopamine, scrolls, likes, sealAdded, cl
         </View>
         <Text style={styles.handle} numberOfLines={1}>{post.user}</Text>
       </View>}
-      {/* Category first, tags right next to it; wraps to a new line only if needed */}
+      {/* what it scores with, all together: the dopamine it gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), how many times you've scrolled it away and liked it this run. A post that gives none, a bad one: no chip */}
+      {!plain && dopamine !== null && (
+        <View style={[styles.row, { marginRight: clear }]} testID="post-stats">
+          <PostStats dopamine={dopamine || undefined} scrolls={scrolls} likes={likes} />
+        </View>
+      )}
+      {/* …then its category, filter and hashtag; they wrap to a new line only if needed */}
       {!plain && (
         <View style={[styles.row, { marginRight: clear }]} testID="post-type">
           {/* (a Black & White post is wild, any category: its chip, empty) */}
           <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
             <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isWild(post.filter)} />
           </View>
-          {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
+          {post.filter && <FilterChip filter={post.filter} />}
+          {/* its hashtag (seal): straight, as tall as the category chip */}
           {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} pop={sealAdded} />}
           {post.tags?.filter((t) => t !== post.seal).map((t) => <TagChip key={t} tag={t} small center />)}
-        </View>
-      )}
-      {/* small chips: the dopamine it gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), then how many times you've scrolled it away and liked it this run. A post that gives none, a bad one: no chip. Its filter's name next to them */}
-      {!plain && (dopamine !== null || post.filter) && (
-        <View style={[styles.row, { marginRight: clear }]} testID="post-stats">
-          {dopamine !== null && <PostStats dopamine={dopamine || undefined} scrolls={scrolls} likes={likes} />}
-          {post.filter && <FilterChip filter={post.filter} />}
         </View>
       )}
       {!!post.caption && <Text style={styles.caption} numberOfLines={1}>{post.caption}</Text>}

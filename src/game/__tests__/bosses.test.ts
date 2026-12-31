@@ -100,6 +100,13 @@ describe('what each boss does', () => {
     expect([savesLeft(ctx, n), upcomingPosts(ctx, n).length]).toEqual([0, 0]);
   });
 
+  it('Buffering: the next posts still show, without their layers', () => {
+    const { ctx, n } = night('buffering');
+    expect(BASE.foresee.layers).toBe(true);
+    expect(ctx.b.foresee.layers).toBe(false);
+    expect(upcomingPosts(ctx, n).length).toBe(BASE.start.foresee);
+  });
+
   it('Cold Start: only the first hand scores half', () => {
     const x = night('coldstart');
     expect(worthOf(x, FULL)).toMatchObject({ mult: 5 * BASE.bosses.firstHand, boss: { op: 'x', by: { kind: 'boss' } } });

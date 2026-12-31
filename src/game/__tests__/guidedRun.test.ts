@@ -73,7 +73,7 @@ it('the shop, then the boss: a Penta beats it', () => {
 
   const ctx = ctxFromSave(s);
   let n = startNight(s);
-  expect(n.target).toBe(153);
+  expect(n.target).toBe(500);
   expect([on(n), ...upcomingPosts(ctx, n, 4).map(kind)]).toEqual(['pets', 'pets', 'travel', 'food', 'fitness']);
   for (let i = 0; i < 2; i++) n = nextPost(ctx, likeCurrent(n, ctx));
   expect(applyObjectWhy(ctx, n, GUIDED_OBJECT)).toBeNull();

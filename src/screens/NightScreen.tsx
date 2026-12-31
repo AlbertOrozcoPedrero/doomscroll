@@ -72,7 +72,7 @@ const ASLEEP_QUIPS = [tr('You drifted off mid-scroll. The phone landed on your f
 /** a swipe this long opens or closes your enlarged bar */
 const BAR_SWIPE = 40;
 
-/** Over the next post while you can't foresee it, until you decide to move on */
+/** Over the next post while you can't foresee it (or its layers), until you decide to move on */
 function NextPlaceholder({ width, height, topOffset }: { width: number; height: number; topOffset: number }) {
   return (
     <View style={{ position: 'absolute', width, height, backgroundColor: '#0e0d16' }} testID="next-hidden">
@@ -791,8 +791,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           />
           {role === 'current' && reveal && <RevealLayer key={reveal.key} image={reveal.image} mode={reveal.mode} width={W} height={H} duration={900} onDone={() => setReveal((r) => (r?.key === reveal.key ? null : r))} />}
           </View>
-          {/* no foresee: no peeking by half-swiping */}
-          {role === 'next' && !nextPosts.length && movedOn !== night.index && <NextPlaceholder width={W} height={H} topOffset={topOffset} />}
+          {/* no foresee, or one that hides their layers: no peeking by half-swiping */}
+          {role === 'next' && (!nextPosts.length || !ctx.b.foresee.layers) && movedOn !== night.index && <NextPlaceholder width={W} height={H} topOffset={topOffset} />}
       </Animated.View>
     );
 
@@ -828,7 +828,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
                 </Animated.View>
               )}
               <View style={{ position: 'absolute', right: FORESEE_AT.right, bottom: insets.bottom + FORESEE_AT.bottom }} pointerEvents="none">
-                <GuideSpot id="upcoming"><UpcomingStrip current={current} index={night.index - foreseeBack.current} back={foreseeApart} coming={flight?.kind === 'back' && !backIn(flight.post) ? flight.post : undefined} posts={nextPosts} scroll={scroll} height={H} at={foreseeAt} /></GuideSpot>
+                <GuideSpot id="upcoming"><UpcomingStrip current={current} index={night.index - foreseeBack.current} back={foreseeApart} coming={flight?.kind === 'back' && !backIn(flight.post) ? flight.post : undefined} posts={nextPosts} scroll={scroll} height={H} at={foreseeAt} layers={ctx.b.foresee.layers} /></GuideSpot>
               </View>
               <PostRail
                 post={current}

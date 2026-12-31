@@ -1,5 +1,5 @@
 /** What each pair can do (abilities.ts): every ability does what its text says, for the girl and the boy alike. */
-import { ABILITIES, abilityOf, KAEDE_SKIP, TARGETS } from '../abilities';
+import { ABILITIES, abilityOf, KAEDE_SKIP, NIA_TARGETS } from '../abilities';
 import { BASE } from '../balance';
 import { CHARACTER_MAP, PLAYABLE } from '../characters';
 import { newRun, newSave, startAs } from '../economy';
@@ -47,9 +47,9 @@ describe('fitness', () => {
   /** how much higher the targets are than without an ability */
   const targets = (id: string) => nightTarget(as(id), 15) / nightTarget(plain, 15);
 
-  it('freya & finn: one more hand; targets 35% higher', () => {
+  it('freya & finn: one more hand', () => {
     expect(startNight(as('finn')).handsLeft).toBe(startNight(plain).handsLeft + 1);
-    expect(targets('finn')).toBeCloseTo(TARGETS.freya, 2);
+    expect(targets('finn')).toBe(1);
   });
 
   it('kaede & kenji: every good post skipped gives the hands after it dopamine', () => {
@@ -66,26 +66,26 @@ describe('fitness', () => {
     expect(handFacts(ctx, n).skipped).toBe(n.skipped);
   });
 
-  it('rin & ren: no bad posts; targets higher', () => {
-    expect(targets('rin')).toBeCloseTo(TARGETS.rin, 2);
+  it('rin & ren: no bad posts', () => {
+    expect(targets('rin')).toBe(1);
     expect(bad(as('rin'))).toHaveLength(0);
     expect(good(as('rin'))).toHaveLength(48);
   });
 
-  it('nia & niko: dopamine and Rush become their average; targets ×2.5', () => {
+  it('nia & niko: dopamine and Rush become their average; targets double', () => {
     const s = as('nia');
     const posts = [1, 2, 3, 4, 5].map((i) => ({ id: `${i}`, type: 'pets' as const, seen: 20 }));
     // 100 dopamine × 8 Rush → 54 × 54
     expect(scorePot(BASE, { posts }, 0).total).toBe(800);
     const h = scorePot(ctxFromSave(s).b, { posts }, 0);
     expect(h).toMatchObject({ points: 100, mult: 8, even: 54, total: 54 * 54 });
-    expect(targets('nia')).toBeCloseTo(TARGETS.nia, 2);
+    expect(targets('nia')).toBe(NIA_TARGETS);
   });
 });
 
 describe('pets', () => {
-  it('hana & haru: the three lowest hands at level 2, an Algorithm pack in every shop, one object slot fewer; targets higher', () => {
-    expect(nightTarget(as('hana'), 15) / nightTarget(plain, 15)).toBeCloseTo(TARGETS.hana, 2);
+  it('hana & haru: the three lowest hands at level 2, an Algorithm pack in every shop, one object slot fewer', () => {
+    expect(nightTarget(as('hana'), 15) / nightTarget(plain, 15)).toBe(1);
     expect(as('hana').handLevels).toEqual({ none: 1, twoPair: 1, triple: 1 });
     for (let day = 2; day < 20; day++) for (const sets of [0, 1]) expect(rollObjectPackOffers({ ...as('haru'), day }, sets).some((o) => packKind(o) === 'hands')).toBe(true);
     expect(runBalance(as('hana')).objects.slots).toBe(BASE.objects.slots - 1);
@@ -138,18 +138,18 @@ describe('food', () => {
 });
 
 describe('travel', () => {
-  it('marisol & mateo: 24 Travel and 24 Fitness posts; the feed has lost none; targets 45% higher', () => {
+  it('marisol & mateo: 24 Travel and 24 Fitness posts; the feed has lost none', () => {
     const s = as('marisol');
-    expect(nightTarget(s, 15) / nightTarget(plain, 15)).toBeCloseTo(TARGETS.marisol, 2);
+    expect(nightTarget(s, 15) / nightTarget(plain, 15)).toBe(1);
     expect(good(s).filter((c) => c.type === 'travel')).toHaveLength(24);
     expect(good(s).filter((c) => c.type === 'fitness')).toHaveLength(24);
     expect(bad(s)).toHaveLength(8);
     expect(ctxFromSave(s).run.thin).toBe(0);
   });
 
-  it('lena & lars: 40 good posts and one bad one of each kind; the feed has lost none; targets 20% higher', () => {
+  it('lena & lars: 40 good posts and one bad one of each kind; the feed has lost none', () => {
     const s = as('lars');
-    expect(nightTarget(s, 15) / nightTarget(plain, 15)).toBeCloseTo(TARGETS.lena, 2);
+    expect(nightTarget(s, 15) / nightTarget(plain, 15)).toBe(1);
     expect(good(s)).toHaveLength(40);
     expect(bad(s)).toHaveLength(4);
     expect(ctxFromSave(s).run.thin).toBe(0);

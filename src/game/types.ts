@@ -54,7 +54,7 @@ export interface NightBuff {
 
 /** Major bosses, then minor (easier) ones */
 export type MajorBossId = 'shadowban' | 'nofilter' | 'ghosted' | 'repost' | 'flopera' | 'earlynight';
-export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort';
+export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort' | 'buffering';
 export type BossId = MajorBossId | MinorBossId;
 export type BossTier = 'minor' | 'major';
 
@@ -333,6 +333,8 @@ export interface SaveData {
   objectPack?: OpenObjectPack | null;
   /** The run's major bosses, in order */
   bossOrder: BossId[];
+  /** the guided run's own targets, by day (guidedRun.ts); a real run has none: balance.target */
+  targets?: number[];
   runWon: boolean;
   /** Totals per category since the last boss — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;

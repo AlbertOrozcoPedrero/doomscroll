@@ -24,7 +24,7 @@ it('its posts one at a time, with their layers and words as in the feed; Add put
   expect(screen.getByTestId('story-pets-x1')).toHaveTextContent(/Pets/);
   expect(screen.queryByTestId('pack-info')).toBeNull();
   await fireEvent.press(screen.getByTestId('story-next'));
-  expect(screen.getByTestId('story-food-x1')).toHaveTextContent(/#duet.*30/i);
+  expect(screen.getByTestId('story-food-x1')).toHaveTextContent(/30.*#duet/i);
   expect(screen.getByTestId('pack-info')).toHaveTextContent(/Trending/);
   expect(screen.getAllByTestId('look-rarity-trending')).toHaveLength(2); // on screen and in the carousel
   expect(screen.getByTestId('look-foil')).toBeTruthy();

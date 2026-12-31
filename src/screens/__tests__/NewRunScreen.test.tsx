@@ -20,7 +20,7 @@ it('shows the 16 girls, Boy turns them into the 16 boys (and the one picked into
 
 it("says the pair's ability, the same for the girl and the boy", async () => {
   await render(<NewRunScreen character="sol" wins={{}} onStart={() => {}} onBack={() => {}} />);
-  const says = /1.*more.*friend.*slot/;
+  const says = /follow.*1.*more.*friend/;
   expect(screen.getByTestId('new-run-ability')).toHaveTextContent(says);
   await fireEvent.press(screen.getByTestId('new-run-who-boy'));
   expect(screen.getByTestId('new-run-ability')).toHaveTextContent(says);

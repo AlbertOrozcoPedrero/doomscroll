@@ -3,19 +3,17 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { BottomSheet } from './BottomSheet';
-import { CLOUT_COLOR, Icon, ICON_COLOR, IconName, IconText } from './Icons';
-import { boxFill } from './boxFill';
-import { CategoryGrid } from './CategoryGrid';
-import { BOSS_MAP } from '../game/bosses';
-import { bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
-import { addRunCounts } from '../game/engine';
+import { Icon, IconName } from './Icons';
+import { BossPic } from './BossPic';
+import { BOSS_MAP, bossText } from '../game/bosses';
+import { bossFor, NIGHTS_PER_ROUND, roundOf, totalNights } from '../game/run';
 import { FILTER_IDS, LayerKind, layerText, SEAL_IDS } from '../game/deck';
 import { runBalance } from '../game/runBalance';
 import { NightState, SaveData } from '../game/types';
-import { colors, short } from '../theme';
+import { colors } from '../theme';
 import { RichText } from './Chips';
-import { keyed } from './keyWords';
-import { S } from './Sticker';
+import { S, stickerSm } from './Sticker';
+import { BOSS_COLOR } from './Tip';
 import { tr } from '../i18n';
 
 interface Props {
@@ -28,29 +26,12 @@ interface Props {
   onMainMenu: () => void;
 }
 
-type Tab = 'tonight' | 'run' | 'effects';
+type Tab = 'bosses' | 'effects';
 // (your feed has its own button on the post rail)
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'tonight', label: tr('This target'), icon: 'moon' },
-  { id: 'run', label: tr('This run'), icon: 'repeat' },
+  { id: 'bosses', label: tr('Bosses'), icon: 'skull' },
   { id: 'effects', label: tr('Effects'), icon: 'sparkle' },
 ];
-
-const TINT = { brain: '#ff6fae', eye: ICON_COLOR.eye!, heart: ICON_COLOR.heart!, bolt: ICON_COLOR.bolt!, boss: '#ff7a45' };
-
-/** One bento tile: tinted like the post's Seen / Like boxes. */
-function Tile({ icon, emoji, label, value, sub, tint, wide, testID }: { icon?: IconName; emoji?: string; label: string; value: string | number; sub?: string; tint: string; wide?: boolean; testID?: string }) {
-  return (
-    <View style={[styles.tile, wide ? styles.wide : styles.half, { backgroundColor: boxFill(tint), borderColor: `${tint}59` }]} testID={testID}>
-      <View style={styles.tileHead}>
-        {icon ? <Icon name={icon} size={15} color={tint} strokeWidth={2.4} shadow={false} /> : <IconText style={{ fontSize: 14 }}>{emoji}</IconText>}
-        <Text style={[styles.tileLabel, { color: tint }]}>{label}</Text>
-      </View>
-      <IconText style={styles.tileValue} numberOfLines={1}>{String(value)}</IconText>
-      {!!sub && <IconText style={styles.tileSub}>{keyed(sub)}</IconText>}
-    </View>
-  );
-}
 
 /** What every rarity, filter and hashtag does on a post */
 const EFFECTS: { title: string; kind: LayerKind; ids: string[] }[] = [
@@ -68,43 +49,45 @@ function Effects({ save }: { save: SaveData }) {
   ));
 }
 
-const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOSS_MAP].icon} ${BOSS_MAP[id as keyof typeof BOSS_MAP].name}` : '—');
+/** The run's bosses: how many you've beaten and which, and the next one */
+function Bosses({ save, night }: { save: SaveData; night?: NightState }) {
+  const total = totalNights(save) / NIGHTS_PER_ROUND;
+  const beaten = Math.min(total, roundOf(save.day) - 1);
+  const rounds = Array.from({ length: Math.min(total, beaten + 1) }, (_, i) => i + 1);
+  return (
+    <View style={{ gap: 10 }} testID="opt-bosses">
+      <Text style={styles.count} testID="opt-bosses-beaten">{tr`${beaten} of ${total} bosses beaten`}</Text>
+      {rounds.map((round) => {
+        const id = bossFor(save, round * NIGHTS_PER_ROUND)!;
+        const boss = BOSS_MAP[id];
+        const done = round <= beaten;
+        const now = night?.boss === id;
+        return (
+          <View key={round} style={[styles.boss, { backgroundColor: BOSS_COLOR[boss.tier] }]} testID={`opt-boss-${round}`}>
+            <View style={styles.bossPic}><BossPic id={id} size={44} /></View>
+            <View style={{ flex: 1 }}>
+              <View style={styles.bossHead}>
+                <Text style={styles.bossName} numberOfLines={2}>{boss.name}</Text>
+                <Text style={[styles.bossState, done && styles.bossDone]}>{done ? tr('✓ Beaten') : now ? tr('Now') : tr('Next')}</Text>
+              </View>
+              <RichText text={bossText(id, now ? night?.banned : undefined)} size={13} color="#fff" />
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
 
 /**
- * "⋯" from the post rail, and from the top of every other screen of a run (RunMenu): Tonight / This run as tabs over the same
- * bento (only the numbers change) and the category grid, and Effects, what every rarity, filter and hashtag does. The tabs sit at the bottom (under your thumb); Main menu, rarely needed and asked again, at the top.
+ * "⋯" from the post rail, and from the top of every other screen of a run (RunMenu): the run's Bosses, and Effects, what every
+ * rarity, filter and hashtag does. The tabs sit at the bottom (under your thumb); Main menu, rarely needed and asked again, at the top.
  */
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
-  const [tab, setTab] = useState<Tab>(night ? 'tonight' : 'run');
-  const run = night ? addRunCounts(save.runCounts, night) : save.runCounts ?? { seen: {}, liked: {} };
-  const next = bossFor(save, roundOf(save.day) * NIGHTS_PER_ROUND)!;
-  // the same tiles on both tabs; tonight's numbers, or the whole run's (tonight included)
-  const d =
-    night && tab === 'tonight'
-      ? {
-          brain: `${short(night.earned)} / ${short(night.target)}`,
-          brainSub: tr('Earned / target'),
-          seen: night.seenCount,
-          liked: night.likedCount,
-          hands: night.hands?.length ?? 0,
-          boss: night.boss ? bossLine(night.boss) : tr('No boss'),
-          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : tr('Every third target has one'),
-          grid: { seen: night.typeSeen, liked: night.typeLiked },
-        }
-      : {
-          // the run tab: your clout (the shop's money) instead of tonight's dopamine
-          brain: short(save.clout),
-          brainSub: tr('Clout for the shop'),
-          seen: save.stats.postsSeen + (night?.seenCount ?? 0),
-          liked: save.stats.likes + (night?.likedCount ?? 0),
-          hands: (save.stats.hands ?? 0) + (night?.hands?.length ?? 0),
-          boss: bossLine(next),
-          bossSub: BOSS_MAP[next].description.replace(/\[[^\]]*\]\s*/g, ''),
-          grid: run,
-        };
+  const [tab, setTab] = useState<Tab>('bosses');
   const tabs = (
     <View style={styles.tabs} accessibilityRole="tablist">
-      {TABS.filter((t) => night || t.id !== 'tonight').map(({ id: t, label, icon }) => (
+      {TABS.map(({ id: t, label, icon }) => (
         <Pressable key={t} onPress={() => setTab(t)} style={[styles.tabBtn, tab === t && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} testID={`opt-tab-${t}`}>
           <Icon name={icon} size={16} color={tab === t ? colors.text : colors.textDim} shadow={false} />
           <Text style={[styles.tabText, tab === t && styles.tabTextOn]} numberOfLines={1}>{label}</Text>
@@ -123,21 +106,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
   );
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={menu} footer={tabs} testID="night-options">
-      {tab === 'effects' ? <View style={{ gap: 20 }} testID="opt-effects"><Effects save={save} /></View> : (
-      <View style={{ gap: 14 }} testID={`opt-${tab}`}>
-        <View style={styles.bento}>
-          <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? tr('Clout') : tr('Dopamine')} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
-          <Tile icon="eye" label={tr('Seen')} value={d.seen} tint={TINT.eye} testID="opt-seen" />
-          <Tile icon="heart" label={tr('Liked')} value={d.liked} tint={TINT.heart} testID="opt-liked" />
-          <Tile icon="eye" label={tr('Hits')} value={d.hands} tint={TINT.bolt} testID="opt-hands" />
-          <Tile icon="warning" label={tr('Boss')} value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
-        </View>
-        <View>
-          <Text style={styles.sub}>{tab === 'tonight' ? tr('My algorithm on this target') : night ? tr('My algorithm this run (this target included)') : tr('My algorithm this run')}</Text>
-          <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
-        </View>
-      </View>
-      )}
+      {tab === 'effects' ? <View style={{ gap: 20 }} testID="opt-effects"><Effects save={save} /></View> : <Bosses save={save} night={night} />}
     </BottomSheet>
   );
 }
@@ -148,14 +117,13 @@ const styles = StyleSheet.create({
   tabOn: { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
   tabText: { color: colors.textDim, fontFamily: FONT.black, fontSize: 13 },
   tabTextOn: { color: colors.text },
-  bento: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 9, gap: 2 },
-  half: { flexBasis: '47%', flexGrow: 1 },
-  wide: { flexBasis: '100%' },
-  tileHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tileLabel: { fontFamily: FONT.black, fontSize: 13 },
-  tileValue: { color: colors.text, fontFamily: FONT.black, fontSize: 20 },
-  tileSub: { color: colors.textDim, fontSize: 12 },
+  count: { color: colors.text, fontFamily: FONT.black, fontSize: 18 },
+  boss: { ...stickerSm, flexDirection: 'row', alignItems: 'center', gap: 11, borderRadius: 16, paddingHorizontal: 11, paddingVertical: 9 },
+  bossPic: { borderRadius: 24, borderWidth: 2, borderColor: '#fff' },
+  bossHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bossName: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 16 },
+  bossState: { color: '#fff', fontFamily: FONT.black, fontSize: 13 },
+  bossDone: { color: '#7dffb2' },
   effects: { gap: 9 },
   sub: { color: colors.text, fontFamily: FONT.black, fontSize: 14, marginBottom: 8 },
   menuBtn: { backgroundColor: 'rgba(229,57,53,0.14)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 16, paddingVertical: 10, alignItems: 'center', marginBottom: 12 },

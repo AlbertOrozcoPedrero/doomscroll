@@ -70,6 +70,8 @@ export const BOSSES: BossDef[] = [
     effect: (b) => ({ balance: (t) => ({ ...t, sleep: { ...t.sleep, skips: Math.ceil(t.sleep.skips * b.bosses.skips) } }) }) },
   { id: 'loweffort', tier: 'minor', name: tr('Low Effort'), icon: '😑', description: tr`Hits below a Triple-Double score ${part(X.lowEffort)}`,
     effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },
+  { id: 'buffering', tier: 'minor', name: tr('Buffering'), icon: '⏳', description: tr('You only see the category of the next posts, not their rarity, filter or hashtag'),
+    effect: () => ({ balance: (t) => ({ ...t, foresee: { ...t.foresee, layers: false } }) }) },
 ];
 /** Tonight's boss effect (none without a boss) */
 export const bossEffect = (id: BossId | null, b: Balance, save: SaveData): BossEffect => (id ? BOSS_MAP[id].effect(b, save) : {});

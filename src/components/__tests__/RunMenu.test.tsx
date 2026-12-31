@@ -39,11 +39,13 @@ it('a rarity, a filter and a category in a text: icon and name', async () => {
   expect(screen.getByTestId('filter-name-goldhour')).toHaveTextContent(/Gold Hour/);
 });
 
-it('the run menu between targets: this run and every effect, not this target', async () => {
-  await render(<RunMenuButton save={makeSave()} />);
+it('the run menu between targets: the bosses beaten and the next one, and every effect', async () => {
+  await render(<RunMenuButton save={makeSave({ day: 7 })} />);
   await fireEvent.press(screen.getByTestId('run-menu'));
-  expect(screen.queryByTestId('opt-tab-tonight')).toBeNull();
-  expect(screen.getByTestId('opt-run')).toBeTruthy();
+  expect(screen.getByTestId('opt-bosses-beaten')).toHaveTextContent('2 of 8 bosses beaten');
+  for (const i of [1, 2]) expect(screen.getByTestId(`opt-boss-${i}`)).toHaveTextContent(/Beaten/);
+  expect(screen.getByTestId('opt-boss-3')).toHaveTextContent(/Next/);
+  expect(screen.queryByTestId('opt-boss-4')).toBeNull();
   await act(async () => void fireEvent.press(screen.getByTestId('opt-tab-effects')));
   for (const id of ['edition-rare', 'edition-trending', 'edition-viral', 'filter-name-bw', 'filter-name-goldhour', 'filter-name-sparkle']) expect(screen.getByTestId(id)).toBeTruthy();
   expect(screen.getByTestId('opt-effects-tag')).toHaveTextContent(/#relatable.*#motivation.*#duet/);

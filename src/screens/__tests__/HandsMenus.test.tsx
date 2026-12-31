@@ -26,11 +26,11 @@ describe('hands in the menus', () => {
     result.hands!.forEach((_, i) => expect(screen.getByTestId(`summary-hand-${i}`)).toBeTruthy());
   });
 
-  it('the night menu shows Hands', async () => {
+  it('the night menu shows the bosses: the next one, none beaten yet', async () => {
     const { save, night } = playedNight();
     await render(<NightOptions visible night={night} save={save} onClose={() => {}} onMainMenu={() => {}} />);
-    const { fireEvent } = require('@testing-library/react-native');
-    await fireEvent.press(screen.getByTestId('opt-tab-tonight'));
-    expect(screen.getByTestId('opt-hands')).toBeTruthy();
+    expect(screen.getByTestId('opt-bosses-beaten')).toHaveTextContent('0 of 8 bosses beaten');
+    expect(screen.getByTestId('opt-boss-1')).toHaveTextContent(/Next/);
+    expect(screen.queryByTestId('opt-boss-2')).toBeNull();
   });
 });

@@ -35,13 +35,13 @@ describe('Your feed sheet at night', () => {
     for (const t of ['pets', 'fitness', 'food', 'travel', 'ad']) expect(screen.getByTestId(`night-feed-view-${t}`)).toBeTruthy();
   });
 
-  it('the options sheet has no Feed tab: Tonight opens first', async () => {
+  it('the options sheet has no Feed tab: Bosses opens first', async () => {
     const save = makeSave();
     const store = makeNightStore(save, {}, { overlay: 'options' });
     await show(save, store);
-    expect(screen.getByTestId('opt-tonight')).toBeTruthy();
+    expect(screen.getByTestId('opt-bosses')).toBeTruthy();
     const tabs = screen.getAllByRole('tab').map((t) => t.props.testID);
-    expect(tabs).toEqual(['opt-tab-tonight', 'opt-tab-run', 'opt-tab-effects']);
+    expect(tabs).toEqual(['opt-tab-bosses', 'opt-tab-effects']);
   });
 
   it('posts already scrolled by this pass are greyed out, the rest are not', async () => {
@@ -229,9 +229,7 @@ describe('Black & White posts (no category)', () => {
     const store = makeNightStore(save, { current: postOf({ type: 'pets', filter: 'bw' }) });
     await show(save, store);
     const row = screen.getAllByTestId('post-type').at(-1)!;
-    // (its name is in the row under it, next to Seen)
-    expect(screen.getAllByTestId('post-stats').at(-1)!).toHaveTextContent(/Black & White/);
-    expect(row).not.toHaveTextContent(/Black & White/);
+    expect(row).toHaveTextContent(/Black & White/);
     expect(row).not.toHaveTextContent(/Pets/);
   });
 });

@@ -166,7 +166,7 @@ function Paid() {
 
 function Page({ i, w }: { i: number; w: number }) {
   const feed = useRunStore((s) => s.save?.feed);
-  const [round] = useState(() => ({ ...guidedSave(), day: 1 }));
+  const [round] = useState(() => ({ ...guidedSave(), targets: undefined, day: 1 }));
   switch (i) {
     case 0:
       return (

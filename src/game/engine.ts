@@ -78,14 +78,14 @@ export const ctxFromSave = (save: SaveData): Ctx => {
 
 /** Dopamine needed to survive night `day`. */
 export function targetFor(b: Balance, day: number): number {
-  const n = day - 1;
-  return Math.round((b.target.base + b.target.perNight * n + b.target.accel * n * n + b.target.late * n ** 3) * b.target.mult);
+  const { nights, mult } = b.target;
+  return Math.round(nights[Math.min(day, nights.length) - 1] * mult);
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Tonight's target for a save */
-export const nightTarget = (save: Pick<SaveData, 'test' | 'character'>, day: number) => targetFor(runBalance(save), day);
+export const nightTarget = (save: Pick<SaveData, 'test' | 'character' | 'targets'>, day: number) => save.targets?.[day - 1] ?? targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;

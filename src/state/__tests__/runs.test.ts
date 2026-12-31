@@ -44,7 +44,7 @@ async function reopen() {
 }
 
 it('any run plays the same again from its record, also closed and opened in the middle of its targets', async () => {
-  target(0.12);
+  target(0.012);
   let targets = 0;
   const words = new Set<string>();
   for (let k = 1; k <= 12; k++) {

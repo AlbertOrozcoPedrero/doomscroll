@@ -32,6 +32,12 @@ it("what's coming: every rarity has its frame, and the marks", async () => {
   expect(screen.getAllByTestId('mini-seal-duet')).toHaveLength(3);
 });
 
+it("what's coming, with its layers hidden: only the categories", async () => {
+  await render(<UpcomingStrip layers={false} current={{ ...post, id: 'now', index: 0 } as unknown as Post} scroll={new Animated.Value(0)} at={new Animated.Value(0)} index={0} back={new Animated.Value(0)} height={600} posts={(['rare', 'trending', 'viral'] as const).map((rarity, i) => ({ ...post, id: rarity, index: i + 1, rarity }))} />);
+  expect(screen.getAllByTestId('upcoming-cell')).toHaveLength(4);
+  expect(screen.queryAllByTestId(/^(mini|look)-/)).toHaveLength(0);
+});
+
 it('saved: its filter on the picture, its frame and its icons', async () => {
   await render(<SavedPosts posts={[post]} onPutBack={jest.fn()} />);
   for (const id of ['look-filter-goldhour', 'look-rarity-trending', 'saved-0-seal-duet', 'saved-0-type']) expect(screen.getByTestId(id)).toBeTruthy();

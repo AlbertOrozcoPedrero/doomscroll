@@ -37,70 +37,67 @@ function some(deck: DeckCard[], n: number, rng: Rng, change: (c: DeckCard) => De
 const LULU_LAYERS = 3;
 const AMA_LAYERS = 3;
 
-/** What some abilities cost: every night's target times this (tweak it here: the text and the rule both follow) */
-export const TARGETS = { freya: 1.35, rin: 1.4, nia: 2.5, hana: 1.1, marisol: 1.45, lena: 1.2 };
+/** What Nia & Niko's costs: every target, times this (their text says double) */
+export const NIA_TARGETS = 2;
 /** What each post Kaede & Kenji skip tonight gives every hand after it */
 export const KAEDE_SKIP = 2;
-type Costly = keyof typeof TARGETS;
-const target = (b: Balance, who: Costly) => ({ ...b.target, mult: b.target.mult * TARGETS[who] });
-const higher = (who: Costly) => tr`but targets are ${Math.round((TARGETS[who] - 1) * 100)}% higher`;
 
 /** By the pair's girl */
 export const ABILITIES: Record<GiftGirl, Ability> = {
   // ——— fitness ———
   freya: {
-    text: tr`+5 likes on every target, ${higher('freya')}`,
-    balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 }, target: target(b, 'freya') }),
+    text: tr('You have 5 more likes on every target'),
+    balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 } }),
   },
-  kaede: { text: tr`Every post you skip gives your hits +${KAEDE_SKIP} Dopamine until the next target`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
-  rin: { text: tr`Your feed starts with no bad posts, ${higher('rin')}`, balance: (b) => ({ ...b, deck: { ...b.deck, ads: 0 }, target: target(b, 'rin') }) },
+  kaede: { text: tr`When you skip a good post, all your hits give +${KAEDE_SKIP} Dopamine more until the target ends`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
+  rin: { text: tr('You start with no bad posts in your feed'), balance: (b) => ({ ...b, deck: { ...b.deck, ads: 0 } }) },
   nia: {
-    text: tr`Dopamine and Rush are evened out before they multiply, but targets are ×${TARGETS.nia}`,
-    balance: (b) => ({ ...b, hand: { ...b.hand, even: true }, target: target(b, 'nia') }),
+    text: tr('On every hit, your Dopamine and Rush are evened out before they multiply, but targets are double'),
+    balance: (b) => ({ ...b, hand: { ...b.hand, even: true }, target: { ...b.target, mult: b.target.mult * NIA_TARGETS } }),
   },
   // ——— pets ———
   hana: {
-    text: tr`Plain hit, Double-Double and Triple start at level 2, every shop has an Algorithm pack, 1 object slot fewer, ${higher('hana')}`,
-    balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots - 1, packs: { ...b.objects.packs, always: 'hands' } }, target: target(b, 'hana') }),
+    text: tr('Your Plain hit, Double-Double and Triple start at level 2, and every shop has an Algorithm pack, but you can hold 1 object fewer'),
+    balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots - 1, packs: { ...b.objects.packs, always: 'hands' } } }),
     // (the three lowest)
     start: (s) => ({ ...s, handLevels: Object.fromEntries(HAND_IDS.slice(0, 3).map((id) => [id, 1])) }),
   },
   yara: {
-    text: tr('Start with 2 random objects, and 1 more object slot'),
+    text: tr('You start with 2 random objects, and you can hold 1 more object'),
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots + 1 } }),
     start: (s, b, rng) => ({ ...s, objects: [0, 1].map(() => weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b))).id) }),
   },
-  pip: { text: tr('Foresee 3 more posts, and 1 more save on every target'), balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
+  pip: { text: tr('You foresee 3 more posts, and you have 1 more save on every target'), balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
   sol: {
-    text: tr('Start with a random Uncommon friend, and 1 more friend slot, but 3 skips fewer on every target'),
+    text: tr('You start with a random Uncommon friend, and you can follow 1 more friend, but you have 3 skips fewer on every target'),
     balance: (b) => ({ ...b, friends: { ...b.friends, slots: b.friends.slots + 1 }, sleep: { ...b.sleep, skips: b.sleep.skips - 3 } }),
     start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'uncommon')).id] }),
   },
   // ——— food ———
   mei: {
-    text: tr('Start with a random Rare friend, and the first refresh in every shop is free'),
+    text: tr('You start with a random Rare friend, and the first refresh in every shop is free'),
     balance: (b) => ({ ...b, friends: { ...b.friends, freeSets: 1 } }),
     start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'rare')).id] }),
   },
-  bianca: { text: tr('Start with 5 more 👑 clout'), balance: (b) => ({ ...b, clout: { ...b.clout, start: b.clout.start + 5 } }) },
+  bianca: { text: tr('You start the run with 5 more 👑 clout'), balance: (b) => ({ ...b, clout: { ...b.clout, start: b.clout.start + 5 } }) },
   lulu: {
-    text: tr`${LULU_LAYERS} posts in your feed start with a random rarity, filter or hashtag`,
+    text: tr`You start with ${LULU_LAYERS} posts in your feed that have a random rarity, filter or hashtag`,
     start: (s, _b, rng) => ({ ...s, deck: some(s.deck ?? [], LULU_LAYERS, rng, (c) => randomLayer(c, rng)) }),
   },
   ama: {
-    text: tr`Every post starts with a random category, and ${AMA_LAYERS} with a random rarity, filter or hashtag`,
+    text: tr`Every good post in your feed starts with a random category, and ${AMA_LAYERS} of them with a random rarity, filter or hashtag`,
     start: (s, _b, rng) => ({ ...s, deck: some((s.deck ?? []).map((c) => (c.type === 'ads' ? c : { ...c, type: pick(rng, SUITS) })), AMA_LAYERS, rng, (c) => randomLayer(c, rng)) }),
   },
   // ——— travel ———
-  marisol: { text: tr`Your feed only has [type:travel] and [type:fitness] posts, ${higher('marisol')}`, balance: (b) => ({ ...b, deck: { ...b.deck, suits: ['travel', 'fitness'], perSuit: 24 }, target: target(b, 'marisol') }) },
-  lena: { text: tr`A small feed: 40 good posts and 4 bad ones, ${higher('lena')}`, balance: (b) => ({ ...b, deck: { ...b.deck, perSuit: 10, ads: 4 }, target: target(b, 'lena') }) },
+  marisol: { text: tr('All the good posts in your feed start as [type:travel] or [type:fitness]'), balance: (b) => ({ ...b, deck: { ...b.deck, suits: ['travel', 'fitness'], perSuit: 24 } }) },
+  lena: { text: tr('You start with a small feed, of 40 good posts and 4 bad ones'), balance: (b) => ({ ...b, deck: { ...b.deck, perSuit: 10, ads: 4 } }) },
   juno: {
-    text: tr('A Dark web pack in every shop, and you start with 2 Dark web objects'),
+    text: tr('You start with 2 Dark web objects, and every shop has a Dark web pack'),
     balance: (b) => ({ ...b, objects: { ...b.objects, packs: { ...b.objects.packs, always: 'dark' } } }),
     // (one you can use at night: not the ones for a whole pack, nor a jackpot)
     start: (s) => ({ ...s, objects: OBJECTS.filter((o) => o.only === 'dark' && o.gives.kind !== 'pack' && !o.odds).map((o) => o.id).slice(0, 2) }),
   },
-  priya: { text: tr('Beating a boss digs up a free Rare friend'), balance: (b) => ({ ...b, friends: { ...b.friends, bossFind: true } }) },
+  priya: { text: tr('When you beat a boss, you dig up a random Rare friend, or the 👑 clout they sell for if you have no room'), balance: (b) => ({ ...b, friends: { ...b.friends, bossFind: true } }) },
 };
 
 /** The ability of a character, and its name (none: not one you can play) */

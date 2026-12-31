@@ -31,6 +31,7 @@ export const BOSS_ART: Record<string, number> = {
   adbreak: require('../../assets/bosses/adbreak.webp'),
   sorethumb: require('../../assets/bosses/sorethumb.webp'),
   loweffort: require('../../assets/bosses/loweffort.webp'),
+  buffering: require('../../assets/bosses/buffering.webp'),
 };
 /** the vouchers */
 export const VOUCHER_ART: Record<string, number> = {
