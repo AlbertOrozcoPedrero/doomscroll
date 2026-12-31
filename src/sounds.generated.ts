@@ -58,7 +58,7 @@ export const SOUNDS = {
   times6: { file: require('../assets/sfx/times6.m4a'), ms: 494 },
   times7: { file: require('../assets/sfx/times7.m4a'), ms: 494 },
   times8: { file: require('../assets/sfx/times8.m4a'), ms: 494 },
-  toggle: { file: require('../assets/sfx/toggle.m4a'), ms: 220 },
+  toggle: { file: require('../assets/sfx/toggle.m4a'), ms: 200 },
   total: { file: require('../assets/sfx/total.m4a'), ms: 564 },
   use: { file: require('../assets/sfx/use.m4a'), ms: 1030 },
   won: { file: require('../assets/sfx/won.m4a'), ms: 2380 },

@@ -28,7 +28,8 @@ const BELL = 'oto:Bell_Accent07-5(High-Short)';
 const SOUNDS: Record<string, Note[]> = {
   tap: [[SEL, 0, 0, 0.7, 0.1]],
   back: [[SEL, -1, 0, 0.6, 0.1], [SEL, -6, 0.07, 0.6, 0.12]],
-  toggle: [['kenney:toggle_002', -5, 0, 0.6, 0.14]],
+  // (a filter, a tab, one of two: one low, soft pop, as you tap them many times in a row)
+  toggle: [[POP, -10, 0, 0.35, 0.12]],
   cant: [[SEL, -12, 0, 0.8, 0.12], [SEL, -12, 0.11, 0.8, 0.12]],
   pick: [['oto:Inspiration04-1(High)', -7, 0, 0.6, 0.35]],
   boss: [['maou:magical10', 0, 0, 0.8, 2]],
