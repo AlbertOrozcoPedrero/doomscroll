@@ -45,5 +45,5 @@ export function tr(text: string | TemplateStringsArray, ...values: (string | num
 /** One of these, by language (longer lists, with a file of their own in src/i18n/es) */
 export const byLang = <T>(en: T, es: T): T => (lang === 'es' ? es : en);
 
-/** With its first letter a capital: a text that can also go in the middle of another ("takes a random like out of your hit"), on its own */
+/** With its first letter a capital: a text that can also go in the middle of another, on its own */
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

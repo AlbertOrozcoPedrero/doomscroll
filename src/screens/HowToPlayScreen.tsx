@@ -219,7 +219,7 @@ function Page({ i, w }: { i: number; w: number }) {
         <>
           <Saved />
           <Title>{tr('Save it for later')}</Title>
-          <P>{tr`You can see the next ${B.start.foresee} posts coming. If a good one doesn't fit your hit, tap the bookmark to [save:Save] it. You have ${B.start.saves} [save:Saves] per target.`}</P>
+          <P>{tr`You [foresee:Foresee] the next ${B.start.foresee} posts. If a good one doesn't fit your hit, tap the bookmark to [save:Save] it. You have ${B.start.saves} [save:Saves] per target.`}</P>
           <P>{tr('Hold the bookmark to see your [save:Saved] posts, and tap one to bring it back.')}</P>
         </>
       );

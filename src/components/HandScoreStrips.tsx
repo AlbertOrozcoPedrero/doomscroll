@@ -231,6 +231,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
     let c = hand.chips;
     let m = hand.baseMult;
     let landed = 0;
+    let evened = false;
     const land = (st: CardStep, boss = false) => {
       if (!skip?.current) {
         onHaptic('select');
@@ -247,7 +248,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
         setMult(m);
         bump(v.bumpM);
       }
-      react(hand.even !== undefined ? evenOut(c, m) ** 2 : c * m);
+      react(hand.even !== undefined && !evened ? evenOut(c, m) ** 2 : c * m);
     };
     let wide: number | null = null;
     const openFriend = async (i: number | null) => {
@@ -358,6 +359,20 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
         }
       }
       if (!alive) return;
+      // (evened out: both halves become their average, before what a boss does to it)
+      if (hand.even !== undefined) {
+        await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);
+        if (!alive) return;
+        onHaptic('light');
+        c = m = hand.even;
+        evened = true;
+        setChips(c);
+        setMult(m);
+        bump(v.bumpC);
+        bump(v.bumpM);
+        await wait(T.look);
+        if (!alive) return;
+      }
       // what tonight's boss does to it: it falls on the Rush from above
       if (hand.boss) {
         await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);
@@ -371,16 +386,6 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, girlFor, screenW: W
       await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);
       await wait(T.gap * 0.4);
       if (!alive) return;
-      // (evened out first: both halves become their average)
-      if (hand.even !== undefined) {
-        onHaptic('light');
-        setChips(hand.even);
-        setMult(hand.even);
-        bump(v.bumpC);
-        bump(v.bumpM);
-        await wait(T.look);
-        if (!alive) return;
-      }
       await play([anim(v.crash, 1, T.crash, Easing.in(Easing.cubic))]);
       if (!alive) return;
       // (skipped up to here: from now on it plays)

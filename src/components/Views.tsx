@@ -57,8 +57,8 @@ export function TypeName({ type, size = 13 }: { type: TypeId; size?: number }) {
 }
 
 /** A post's button named in text (Likes, Skips, Saves), the same way: its icon on the post and the word, whatever its form ("Skipped") */
-export type ButtonId = 'like' | 'skip' | 'save';
-export const isButton = (k: string): k is ButtonId => k === 'like' || k === 'skip' || k === 'save';
+export type ButtonId = 'like' | 'skip' | 'save' | 'foresee';
+export const isButton = (k: string): k is ButtonId => k === 'like' || k === 'skip' || k === 'save' || k === 'foresee';
 /** `after`: the comma or full stop that follows it, in the text's colour */
 export function ButtonName({ button, word, after, size = 13, color = BUTTON_WORD, textColor }: { button: ButtonId; word: string; after?: string; size?: number; color?: string; textColor?: string }) {
   return (
@@ -68,7 +68,7 @@ export function ButtonName({ button, word, after, size = 13, color = BUTTON_WORD
           <Path d={CHEVRONS} stroke={color} strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
       ) : (
-        <Icon name={button === 'like' ? 'heart' : 'bookmark'} size={size + 1} color={color} fill={color} strokeWidth={2} shadow={false} />
+        <Icon name={button === 'like' ? 'heart' : button === 'save' ? 'bookmark' : 'lighthouse'} size={size + 1} color={color} fill={color} strokeWidth={2} shadow={false} />
       )}
       <Text style={[styles.lineText, { color, fontSize: size }]}>{word}{!!after && <Text style={{ color: textColor }}>{after}</Text>}</Text>
     </View>

@@ -30,7 +30,7 @@
 import { Balance, BASE } from './balance';
 import { FRIEND_NAMES } from './names';
 import { Rng, weightedPick } from './rng';
-import { Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import { DeckCard, Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 import { tr } from '../i18n';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
@@ -288,7 +288,7 @@ function postText(t: Extract<FriendTarget, { kind: 'post' }>, give: string): str
     case 'any':
       return tr`When a [post:rare], [post:trending] or [post:viral] post scores, ${give}`;
     case 'fifth':
-      return tr`When the 5th post of a hit scores, ${give}`;
+      return tr`When the last scoring post of a hit scores, ${give}`;
     case 'likes':
       return tr`When a post scores, ${give} for each time you've [like:Liked] it this run`;
     case 'firstlike':
@@ -307,7 +307,7 @@ function hitText(has: HandHas, give: string): string {
     case 'first':
       return tr`On your 1st hit of each target, ${give}`;
     case 'last':
-      return tr`On your last hit of each target, ${give}`;
+      return tr`On the hit that uses up your [like:Likes], ${give}`;
     case 'repeat':
       return tr`When you make a kind of hit you already made on this target, ${give}`;
     case 'twoPair':
@@ -336,9 +336,9 @@ function countText(of: Exclude<NightCount, 'grown'>, give: string): string {
     case 'bad':
       return tr`On every hit, ${give} for each bad post you've seen on this target`;
     case 'thin':
-      return tr`On every hit, ${give} for each post your feed has lost since the start of the run`;
+      return tr`On every hit, ${give} for each post fewer in your feed than at the start of the run`;
     case 'joined':
-      return tr`On every hit, ${give} for each post your feed has gained since the start of the run`;
+      return tr`On every hit, ${give} for each post more in your feed than at the start of the run`;
     case 'clout':
       return tr`On every hit, ${give} for each 👑 clout you have`;
     case 'clout5':
@@ -354,7 +354,7 @@ function countText(of: Exclude<NightCount, 'grown'>, give: string): string {
     case 'levels':
       return tr`On every hit, ${give} for each level your hits have gained`;
     case 'made':
-      return tr`On every hit, ${give} for each time you've made that kind of hit this run`;
+      return tr`On every hit but a Plain hit, ${give} for each time you've made that kind this run`;
   }
 }
 /** Changes the run itself */
@@ -366,7 +366,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'object':
       return tr('When you beat a target, I give you a random object, if you have room');
     case 'levelup':
-      return tr`When you beat a target, each hit you made has a 1 in ${Math.round(1 / BASE.friends.levelChance)} chance: its kind gains a level for the rest of the run`;
+      return tr`When you beat a target, each hit you made, but Plain hits, has a 1 in ${Math.round(1 / BASE.friends.levelChance)} chance: its kind gains a level for the rest of the run`;
     case 'fullpay':
       return tr`When you make a Triple-Double hit, I give you +${f.add} 👑 clout`;
     case 'growpay':
@@ -384,7 +384,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'badpay':
       return tr`When a bad post goes by, I give you +${f.add} 👑 clout`;
     case 'again':
-      return tr`When the 5th post of a hit scores, I make it score ${BASE.friends.again} more times`;
+      return tr`When the last scoring post of a hit scores, I make it score ${BASE.friends.again} more times`;
     case 'copy':
       return tr('I do the same as the friend to my right');
     case 'clean':
@@ -398,7 +398,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'encore':
       return tr('When you beat a target, I give you a copy of the last object you used, if you have room');
     case 'clone':
-      return tr('When you beat a target, I put a copy of the 5th post of your 1st hit in your feed for the rest of the run');
+      return tr("When you beat a target, I put a copy of the 5th post of your 1st hit, if it's a good one, in your feed for the rest of the run");
   }
 }
 /** It grows with each hit of its kind, and gives all of it on every hit */
@@ -420,7 +420,7 @@ export function friendText(f: FriendDef, /** save.grown: a growing friend also s
   const n = grown?.[f.id] ?? 0;
   const at = grown ? tr` (currently +${grownAt(f, n)})` : '';
   if (f.every) return tr`On every ${f.every}th hit, ${give}${grown ? tr` (currently ${n % f.every} of ${f.every})` : ''}`;
-  if (f.melts) return tr`On every hit, ${give}, but ${f.melts} less each time${at}. When I get to 0, I unfollow you`;
+  if (f.melts) return tr`On every hit, ${give}, but ${f.melts} less each time${at}. Once I'm at 0, I unfollow you when you beat the target`;
   if (f.leaves) return tr`On every hit, ${give}. When you beat a target, there's a 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that I unfollow you`;
   if (f.grows) return growsText(f, at);
   if (f.xStep) return tr`On every hit, I give ×1 Rush, and ×${f.xStep} more for each object you've used this run`;
@@ -616,20 +616,22 @@ export function rollBuzz(save: Pick<SaveData, 'upgrades'>, b: Balance, rng: Rng)
   return undefined;
 }
 
+/** What your feed is like, for the friends that look at it: posts fewer or more than at the start, and the ones with a layer */
+export function feedFacts(deck: DeckCard[], b: Balance): Pick<HandFacts, 'thin' | 'joined' | 'layered'> {
+  const more = deck.length - (b.deck.suits?.length ?? 4) * b.deck.perSuit - b.deck.ads;
+  return { thin: Math.max(0, -more), joined: Math.max(0, more), layered: deck.filter((c) => c.rarity !== 'common' || c.filter || c.seal).length };
+}
+
 /** What the run is like as a night starts, for the friends that look at it */
 export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'friends' | 'handLevels' | 'used' | 'made'>, b: Balance): Omit<HandFacts, 'skips' | 'bad' | 'last' | 'tonight'> {
-  const deck = save.deck ?? [];
-  const more = deck.length - (b.deck.suits?.length ?? 4) * b.deck.perSuit - b.deck.ads;
   const friends = friendsOf(save);
   return {
-    thin: Math.max(0, -more),
-    joined: Math.max(0, more),
+    ...feedFacts(save.deck ?? [], b),
     friends: friends.length,
     uncommon: friends.filter((f) => f.rarity === 'uncommon').length,
     used: save.used ?? 0,
     levels: Object.values(save.handLevels ?? {}).reduce((a, n) => a + (n ?? 0), 0),
     made: save.made ?? {},
-    layered: deck.filter((c) => c.rarity !== 'common' || c.filter || c.seal).length,
     clout: Math.max(0, save.clout),
     clout5: Math.floor(Math.max(0, save.clout) / 5),
     grown: save.grown ?? {},
@@ -649,12 +651,20 @@ export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Bal
   return null;
 }
 
-/** How often a friend shows up, for its rarity (VIP List: Rare ones more often) */
-export const friendOdds = (f: FriendDef, save: Pick<SaveData, 'upgrades'>, b: Balance) => b.friends.weight[f.rarity] * (f.rarity === 'rare' && save.upgrades.vip ? b.friends.vip : 1);
+/** How often each of these friends shows up, for its rarity. VIP List: the chance of a Rare one is `vip` times what it was (their
+ *  weight alone × that would be less: they'd weigh more in the total too) */
+export function friendOdds(pool: FriendDef[], save: Pick<SaveData, 'upgrades'>, b: Balance): number[] {
+  const odds = pool.map((f) => b.friends.weight[f.rarity]);
+  const sum = (rare: boolean) => odds.reduce((a, w, i) => a + ((pool[i].rarity === 'rare') === rare ? w : 0), 0);
+  const [rare, rest] = [sum(true), sum(false)];
+  if (!save.upgrades.vip || !rare || !rest) return odds;
+  const chance = Math.min(1, (b.friends.vip * rare) / (rare + rest));
+  return odds.map((w, i) => (pool[i].rarity === 'rare' ? (w / rare) * chance : (w / rest) * (1 - chance)));
+}
 /** Friends to offer: `n` different ones out of these (they leave the list), weighted by rarity */
 export function drawFriends(save: Pick<SaveData, 'upgrades'>, pool: FriendDef[], n: number, b: Balance, rng: Rng): FriendDef[] {
   const out: FriendDef[] = [];
-  while (out.length < n && pool.length) out.push(pool.splice(pool.indexOf(weightedPick(rng, pool, pool.map((p) => friendOdds(p, save, b)))), 1)[0]);
+  while (out.length < n && pool.length) out.push(pool.splice(pool.indexOf(weightedPick(rng, pool, friendOdds(pool, save, b))), 1)[0]);
   return out;
 }
 /** The friends the shop can offer: not the ones you have */

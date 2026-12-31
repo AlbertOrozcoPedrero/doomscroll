@@ -140,7 +140,7 @@ export function HandTracker({
             {value.id !== 'none' && <OutlinedText style={[styles.lineText, { color: HIT_WORD }]} stroke={2} numberOfLines={1} testID="hand-name">{HAND_NAMES[value.id]}</OutlinedText>}
             <Brain size={15} />
             <OutlinedText style={styles.lineText} stroke={2} numberOfLines={1} testID="hand-total">
-              {value.even !== undefined ? `${short(value.even)} × ${short(value.even)} = ${short(value.total)}` : value.mult === 1 ? short(value.points) : `${short(value.points)} × ${multText(value.mult)} = ${short(value.total)}`}
+              {value.even !== undefined ? `${short(value.even)} × ${value.boss ? multText(value.even + value.boss.delta) : short(value.even)} = ${short(value.total)}` : value.mult === 1 ? short(value.points) : `${short(value.points)} × ${multText(value.mult)} = ${short(value.total)}`}
             </OutlinedText>
           </View>
         )}

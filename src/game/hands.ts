@@ -133,7 +133,7 @@ export interface HandScore {
   points: number;
   /** the Rush after every card */
   mult: number;
-  /** evened out: what both become before they multiply */
+  /** evened out: what both become before they multiply (a boss's cut comes after, on the Rush) */
   even?: number;
   /** what the pot is worth: dopamine × Rush, rounded */
   total: number;
@@ -351,13 +351,15 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   );
   const factor = bossFactor(b, shape.id, done);
   let boss: CardStep | undefined;
+  // (the boss's cut is on what the hand is worth: evened out, it comes after that, or a quarter wouldn't be a quarter)
+  const total = Math.round(handTotal(b, chips, mult) * factor);
+  const even = b.hand.even ? evenOut(chips, mult) : undefined;
   if (factor !== 1) {
-    const v = r2(mult * factor);
-    boss = { to: 'mult', op: 'x', value: factor, delta: r2(v - mult), by: { kind: 'boss' } };
+    const rush = even ?? mult;
+    boss = { to: 'mult', op: 'x', value: factor, delta: r2(rush * factor - rush), by: { kind: 'boss' } };
     steps.push({ source: tr('Boss'), delta: boss.delta, mult: factor });
-    mult = v;
+    mult = r2(mult * factor);
   }
-  const total = Math.round(handTotal(b, chips, mult));
   // #motivation: clout if it's part of the kind, per post of its category in the hand
   const pays: NonNullable<HandScore['pays']> = posts.flatMap((p, i) => {
     const per = p.seal && !p.dead && !b.tonight?.noLayers && !(b.tonight?.banned === p.type && !p.wild) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
@@ -380,7 +382,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     ...(boss ? { boss } : {}),
     points: chips,
     mult,
-    ...(b.hand.even ? { even: evenOut(chips, mult) } : {}),
+    ...(even !== undefined ? { even } : {}),
     total,
     extra: total,
     ...(clout ? { clout, pays } : {}),

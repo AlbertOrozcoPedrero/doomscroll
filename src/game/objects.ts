@@ -180,7 +180,7 @@ export function runText(g: ObjectGives, b: Balance): string | null {
   const o = b.objects;
   if (g.kind === 'level') {
     if (g.id === 'two') return tr('2 random kinds of hit gain a level for the rest of the run');
-    if (g.id === 'most') return tr("The kind of hit you've made most this run gains a level for the rest of the run");
+    if (g.id === 'most') return tr("The kind of hit you've made most this run (not Plain hit) gains a level for the rest of the run");
     if (g.id === 'all') return tr('Every kind of hit gains a level for the rest of the run');
     const l = b.hand.perLevel[g.id];
     return tr`${HAND_NAMES[g.id]} gains a level: it gives +${l.dopamine} Dopamine and +${l.rush} Rush more for the rest of the run`;
@@ -205,6 +205,9 @@ export function runText(g: ObjectGives, b: Balance): string | null {
 
 /** "The post on screen and the next good one": `n` posts in all, 2 or more */
 const onScreen = (n: number) => (n > 2 ? tr`The post on screen and the next ${n - 1} good ones` : tr('The post on screen and the next good one'));
+/** The same, for a filter or a category: a post that has it already is passed over */
+const onScreenWithout = (n: number) => (n > 2 ? tr`The post on screen and the next ${n - 1} good ones without it` : tr('The post on screen and the next good one without it'));
+const onScreenOther = (n: number) => (n > 2 ? tr`The post on screen and the next ${n - 1} good ones of another category` : tr('The post on screen and the next good one of another category'));
 /** A category also gives more dopamine, if balance objects.typeBonus says so */
 export const typeBonusText = (b: Balance) => (b.objects.typeBonus ? tr`, with +${b.objects.typeBonus} Dopamine more` : '');
 
@@ -219,10 +222,10 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
       return tr`The post on screen gets [tag:${g.id}] for the rest of the run`;
     case 'filter':
       // (Gold Hour can wear off)
-      if (g.id === 'goldhour') return max.filter > 1 ? tr`${onScreen(max.filter)} get [filter:goldhour]` : tr('The post on screen gets [filter:goldhour]');
-      return max.filter > 1 ? tr`${onScreen(max.filter)} get [filter:${g.id}] for the rest of the run` : tr`The post on screen gets [filter:${g.id}] for the rest of the run`;
+      if (g.id === 'goldhour') return max.filter > 1 ? tr`${onScreenWithout(max.filter)} get [filter:goldhour]` : tr('The post on screen gets [filter:goldhour]');
+      return max.filter > 1 ? tr`${onScreenWithout(max.filter)} get [filter:${g.id}] for the rest of the run` : tr`The post on screen gets [filter:${g.id}] for the rest of the run`;
     case 'type':
-      return max.type > 1 ? tr`${onScreen(max.type)} become [type:${g.id}] posts for the rest of the run${typeBonusText(b)}` : tr`The post on screen becomes a [type:${g.id}] post for the rest of the run${typeBonusText(b)}`;
+      return max.type > 1 ? tr`${onScreenOther(max.type)} become [type:${g.id}] posts for the rest of the run${typeBonusText(b)}` : tr`The post on screen becomes a [type:${g.id}] post for the rest of the run${typeBonusText(b)}`;
     case 'layer':
       return tr('The post on screen gets a random rarity, filter or hashtag');
     case 'delete':

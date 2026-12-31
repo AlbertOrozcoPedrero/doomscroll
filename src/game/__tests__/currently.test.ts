@@ -13,7 +13,7 @@ const says = (id: string, save: SaveData, offer = true) => friendTextNow(FRIEND_
 it('a friend on offer says what it would give now', () => {
   const s = run();
   const more = { ...s, deck: [...s.deck!, { ...s.deck![0], id: 'x1' }, { ...s.deck![0], id: 'x2' }] };
-  expect(says('joined.like.2', more)).toBe('On every hit, I give +2 Rush for each post your feed has gained since the start of the run (currently +4)');
+  expect(says('joined.like.2', more)).toBe('On every hit, I give +2 Rush for each post more in your feed than at the start of the run (currently +4)');
   expect(says('joined.like.2', s)).toContain('(currently +0)');
   expect(says('thin.like.1', { ...s, deck: s.deck!.slice(3) })).toContain('(currently +3)');
   expect(says('clout.seen.3', s)).toContain('(currently +51)');
@@ -56,7 +56,7 @@ it('objects: clout they would pay, the kind of hand and the object they mean', (
   expect(text('double.clout')).toBe('Your 👑 clout is doubled (you get 10 at most, currently +7)');
   expect(text('double.clout', run({ clout: 40 }))).toContain('currently +10)');
   expect(text('cash.friends')).toMatch(/\(12 at most, currently \+[1-9]\d*\)/);
-  expect(text('level.most')).toContain('(currently Triple)');
+  expect(text('level.most')).toContain('(not Plain hit, currently Triple)');
   expect(text('copy.last')).toContain('(currently Viral Energy)');
   expect(text('copy.last', run())).toContain('(currently none)');
   expect(OBJECTS.filter((o) => objectNow(o, s)).map((o) => o.id).sort()).toEqual(['cash.friends', 'copy.last', 'double.clout', 'level.most']);

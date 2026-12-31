@@ -27,6 +27,7 @@ export interface BossDef {
   tier: BossTier;
   name: string;
   icon: string;
+  /** what the player reads, in token text: the boss says it (I, my) */
   description: string;
   /** Its effect on tonight (`b`: the run's balance, `save`: the run, for bosses that remember what you did) */
   effect: (b: Balance, save: SaveData) => BossEffect;
@@ -47,30 +48,30 @@ export function topLiked(save: Pick<SaveData, 'weekLiked' | 'deck'>): TypeId {
 
 export const BOSSES: BossDef[] = [
   // Major
-  { id: 'shadowban', tier: 'major', name: tr('Shadowban'), icon: '🔇', description: tr('The category you [like:Liked] most since the last boss scores nothing'),
+  { id: 'shadowban', tier: 'major', name: tr('Shadowban'), icon: '🔇', description: tr('I give nothing for posts of the category you [like:Liked] most since the last boss'),
     effect: (_b, save) => rules({ banned: topLiked(save) }) },
-  { id: 'nofilter', tier: 'major', name: tr('No Filter'), icon: '📸', description: tr('Rarities, filters and hashtags do nothing'),
+  { id: 'nofilter', tier: 'major', name: tr('No Filter'), icon: '📸', description: tr("I make your posts' rarities, filters and hashtags do nothing"),
     effect: () => rules({ noLayers: true }) },
-  { id: 'ghosted', tier: 'major', name: tr('Ghosted'), icon: '💀', description: X.ghosted === 1 ? tr('Your last friend is off, and one more after each hit') : tr`Your last ${X.ghosted} friends are off, and one more after each hit`,
+  { id: 'ghosted', tier: 'major', name: tr('Ghosted'), icon: '💀', description: X.ghosted === 1 ? tr('I switch off your last friend, and one more after each hit') : tr`I switch off your last ${X.ghosted} friends, and one more after each hit`,
     effect: (b) => rules({ friendsOff: b.bosses.ghosted }) },
-  { id: 'repost', tier: 'major', name: tr('Repost Police'), icon: '🔁', description: tr`A kind of hit you already made on this target scores ${part(X.repost)}`,
+  { id: 'repost', tier: 'major', name: tr('Repost Police'), icon: '🔁', description: tr`When you make a kind of hit you already made on this target, I cut its score to ${part(X.repost)}`,
     effect: (b) => rules({ repeat: b.bosses.repost }) },
-  { id: 'flopera', tier: 'major', name: tr('Flop Era'), icon: '🪫', description: tr("Your hits' levels don't count"),
+  { id: 'flopera', tier: 'major', name: tr('Flop Era'), icon: '🪫', description: tr('I score all your hits as if they were level 1'),
     effect: () => ({ noLevels: true }) },
-  { id: 'earlynight', tier: 'major', name: tr('Bedtime'), icon: '🌙', description: tr`${X.fewerHands * BASE.hand.size} fewer [like:Likes]`,
+  { id: 'earlynight', tier: 'major', name: tr('Bedtime'), icon: '🌙', description: tr`I take away ${X.fewerHands * BASE.hand.size} of your [like:Likes]`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
   // Minor
-  { id: 'badsignal', tier: 'minor', name: tr('Bad Signal'), icon: '📵', description: tr("No [save:Saves], and you can't see the next posts"),
+  { id: 'badsignal', tier: 'minor', name: tr('Bad Signal'), icon: '📵', description: tr('I take away your [save:Saves], and you [foresee:Foresee] nothing'),
     effect: () => ({ balance: (t) => ({ ...t, start: { ...t.start, saves: 0 }, foresee: { ...t.foresee, max: 0 } }) }) },
-  { id: 'coldstart', tier: 'minor', name: tr('Cold Start'), icon: '💤', description: tr`Your first hit scores ${part(X.firstHand)}`,
+  { id: 'coldstart', tier: 'minor', name: tr('Cold Start'), icon: '💤', description: tr`I cut the score of your first hit to ${part(X.firstHand)}`,
     effect: (b) => rules({ firstHand: b.bosses.firstHand }) },
-  { id: 'adbreak', tier: 'minor', name: tr('Ad Break'), icon: '📺', description: X.moreBad === 1 ? tr`${X.moreBad} more bad post in your feed` : tr`${X.moreBad} more bad posts in your feed`,
+  { id: 'adbreak', tier: 'minor', name: tr('Ad Break'), icon: '📺', description: X.moreBad === 1 ? tr`I put ${X.moreBad} more bad post in your feed` : tr`I put ${X.moreBad} more bad posts in your feed`,
     effect: (b) => rules({ moreBad: b.bosses.moreBad }) },
-  { id: 'sorethumb', tier: 'minor', name: tr('Sore Thumb'), icon: '⏭', description: X.skips === 0.5 ? tr('Half the [skip:Skips]') : tr`[skip:Skips] ×${X.skips}`,
+  { id: 'sorethumb', tier: 'minor', name: tr('Sore Thumb'), icon: '⏭', description: X.skips === 0.5 ? tr('I take away half of your [skip:Skips]') : tr`I multiply your [skip:Skips] by ${X.skips}`,
     effect: (b) => ({ balance: (t) => ({ ...t, sleep: { ...t.sleep, skips: Math.ceil(t.sleep.skips * b.bosses.skips) } }) }) },
-  { id: 'loweffort', tier: 'minor', name: tr('Low Effort'), icon: '😑', description: tr`Hits below a Triple-Double score ${part(X.lowEffort)}`,
+  { id: 'loweffort', tier: 'minor', name: tr('Low Effort'), icon: '😑', description: tr`I cut the score of hits below a Triple-Double to ${part(X.lowEffort)}`,
     effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },
-  { id: 'buffering', tier: 'minor', name: tr('Buffering'), icon: '⏳', description: tr('You only see the category of the next posts, not their rarity, filter or hashtag'),
+  { id: 'buffering', tier: 'minor', name: tr('Buffering'), icon: '⏳', description: tr('I only let you [foresee:Foresee] the category of the next posts, not their rarity, filter or hashtag'),
     effect: () => ({ balance: (t) => ({ ...t, foresee: { ...t.foresee, layers: false } }) }) },
 ];
 /** Tonight's boss effect (none without a boss) */

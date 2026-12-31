@@ -138,7 +138,7 @@ export function GainChip({ value, small = true }: { value: string; small?: boole
  */
 export function RichText({ text, color = '#fff', size = 13, center, buttonColor, lineHeight, lead, testID }: { text: string; color?: string; size?: number; center?: boolean; buttonColor?: string; lineHeight?: number; lead?: ReactNode; testID?: string }) {
   // (a button's name keeps the comma after it: on its own it could start the next line)
-  const parts = text.split(/(\[(?:like|skip|save):[^\]]+\][:,.)!]*|\[[^\]]+\])/g).filter(Boolean);
+  const parts = text.split(/(\[(?:like|skip|save|foresee):[^\]]+\][:,.)!]*|\[[^\]]+\])/g).filter(Boolean);
   return (
     <View style={[styles.inline, center && { justifyContent: 'center' }, !!lineHeight && { rowGap: 0 }]} testID={testID}>
       {lead}

@@ -6,7 +6,7 @@
  * are left in the feed (in an order it makes up). __tests__/simTable.test.ts checks its scores against the real ones.
  */
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
-import { Ctx, friendsNow, savesLeft, skipsLeft, upcomingPosts } from '../engine';
+import { Ctx, friendsNow, handFacts, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
 import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
@@ -26,6 +26,8 @@ export interface Card {
   clout: number;
   /** scrolling past it gives an object (#duet) */
   duet: boolean;
+  /** it has a rarity, a filter or a hashtag */
+  layered?: boolean;
   /** clout liking it pays (rule.thirdlike) */
   pay?: number;
   /** how much better than a plain post it is (0: plain) */
@@ -47,13 +49,15 @@ interface Special {
   grows: FriendDef[];
   saved: boolean;
   fifth: boolean;
+  /** how many of tonight's first skips leave your feed (rule.clean) */
+  cleans: number;
 }
 const specials = new WeakMap<FriendDef[], Special>();
 function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
+    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth'), cleans: fr.filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length };
     specials.set(fr, s);
   }
   return s;
@@ -76,7 +80,8 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false, last = false): Card {
   const back = !p.saved && special(ctx).saved ? cardOf(ctx, { ...p, saved: true }, lucky) : undefined;
   const pay = likePays(ctx.friends, p.likes).reduce((a, x) => a + x.clout, 0);
   const fifth = !last && (special(ctx).fifth || special(ctx).again) ? cardOf(ctx, p, lucky, true) : undefined;
-  return { ...(pay ? { pay } : {}), ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
+  const layered = (!!p.rarity && p.rarity !== 'common') || !!p.filter || !!p.seal;
+  return { ...(layered ? { layered } : {}), ...(pay ? { pay } : {}), ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
 }
 
 /** The kind of a hand: how many of each category, and how many wild posts */
@@ -143,7 +148,7 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
     else mult = e.op === 'x' ? mult * e.value : mult + e.value;
     if (own?.op === 'x') mult *= own.value;
   }
-  return { total: handTotal(ctx.b, chips, mult * bossFactor(ctx.b, id, done)), clout, id, cats };
+  return { total: handTotal(ctx.b, chips, mult) * bossFactor(ctx.b, id, done), clout, id, cats };
 }
 
 export type Move = { kind: 'like' | 'skip' | 'save' } | { kind: 'back'; i: number };
@@ -159,6 +164,8 @@ export interface Table {
   skips: number;
   /** good posts skipped tonight */
   skipped: number;
+  /** the posts rule.clean has taken out since then, and how many of them had a layer */
+  gone?: { posts: number; layered: number };
   /** Rage bait: good posts left that can't be liked */
   rage: number;
   hands: number;
@@ -179,12 +186,18 @@ const madeBy = (made: HandFacts['made'], done: HandId[] = []) => {
   for (const id of done) out[id] = (out[id] ?? 0) + 1;
   return out;
 };
+/** Your feed as it is by now, for the friends that look at it */
+const feedNow = (run: Ctx['run'], { gone }: Table) => {
+  if (!gone) return undefined;
+  const more = run.joined - run.thin - gone.posts;
+  return { thin: Math.max(0, -more), joined: Math.max(0, more), layered: run.layered - gone.layered };
+};
 const put = (ctx: Ctx, t: Table, c: Card) => {
   t.hand.push(c);
   t.clout += c.pay ?? 0;
   if (t.hand.length < ctx.b.hand.size) return;
   const sp = special(ctx);
-  const facts = sp.hand.length || ctx.b.hand.perSkipped ? { ...ctx.run, skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
+  const facts = sp.hand.length || ctx.b.hand.perSkipped ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
   const w = worth(ctx, t.hand, facts, t.done);
   t.done = [...(t.done ?? []), w.id];
   for (const f of sp.grows) if (handHas(f.grows!, w.id, w.cats, facts)) t.grown = { ...t.grown, [f.id]: (t.grown[f.id] ?? 0) + 1 };
@@ -228,7 +241,7 @@ export function makeMove(ctx: Ctx, t: Table, m: Move) {
   }
   else {
     t.skips = Math.max(0, t.skips - 1);
-    t.skipped++;
+    if (t.skipped++ < special(ctx).cleans) t.gone = { posts: (t.gone?.posts ?? 0) + 1, layered: (t.gone?.layered ?? 0) + (c.layered ? 1 : 0) };
     if (c.duet) t.objects++;
   }
 }
@@ -330,7 +343,8 @@ const reach = (ctx: Ctx, hands: number, skips: number) => hands * ctx.b.hand.siz
 
 /** The best move now, by playing each choice out `tries` times. What counts: reaching the target; then hands and clout left. */
 export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?: number, objectRoom = 0): Move {
-  ctx = { ...ctx, friends: friendsNow(ctx, n) };
+  const { thin, joined, layered } = handFacts(ctx, n);
+  ctx = { ...ctx, friends: friendsNow(ctx, n), run: { ...ctx.run, thin, joined, layered } };
   const b = ctx.b;
   const on = n.posts[n.index];
   const own = countsMatter(ctx.friends) ? new Map([...(n.deck ?? []), ...(n.added ?? [])].map((c) => [c.id, c])) : undefined;

@@ -225,7 +225,7 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(last(undefined, 'rule.again')).toEqual([undefined, again, again]);
     expect(last('relatable', 'rule.again')).toEqual([undefined, { seal: 'relatable' }, again, again]);
     expect(last(undefined, 'rule.copy', 'rule.again')).toEqual([undefined, { friend: 'rule.copy' }, { friend: 'rule.copy' }, again, again]);
-    expect(friendText(FRIEND_MAP['rule.again'])).toBe('When the 5th post of a hit scores, I make it score 2 more times');
+    expect(friendText(FRIEND_MAP['rule.again'])).toBe('When the last scoring post of a hit scores, I make it score 2 more times');
   });
 
   it('rules change the night: skips, saves, hands (and no saves)', () => {

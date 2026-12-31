@@ -22,7 +22,7 @@ export function plain(text: string): string {
       if (k === 'tag') return `#${v}`;
       if (k === 'mult') return `×${v}`;
       if (k === 'see') return 'Seen';
-      if (v && (k === 'like' || k === 'skip' || k === 'save')) return v;
+      if (v && (k === 'like' || k === 'skip' || k === 'save' || k === 'foresee')) return v;
       if (k === 'like') return 'Like';
       if (k === 'both') return 'Seen/Like';
       if (k === 'all') return 'any category';

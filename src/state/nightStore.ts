@@ -21,6 +21,7 @@ import {
   mustStay,
   nextPost,
   paySeals,
+  carryOn,
   friendsNow,
   putBack,
   toggleSave as saveToggled,
@@ -164,7 +165,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       setSave: (next) => {
-        set({ save: next, ctx: ctxFromSave(next) });
+        const ctx = ctxFromSave(next);
+        set({ save: next, ctx, night: carryOn(get().ctx, ctx, get().night) });
       },
 
       introDone: () => {

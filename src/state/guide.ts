@@ -57,7 +57,7 @@ export const GUIDE: GuideStep[] = [
   // the first target
   { text: () => tr`This is your target: ${useGuide.getState().seen?.night.target} Dopamine. Let's beat it with one hit.`, spots: ['target'], post: 'pets', tap: true },
   { text: () => tr('Double-tap the post to [like:Like] it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 1) },
-  { text: () => tr("These are the next 3 posts: Pets, Food and your ex. Travel doesn't help you: swipe up to [skip:Skip] it."), spots: ['upcoming'], act: 'skip', post: 'travel', done: past(1) },
+  { text: () => tr("You [foresee:Foresee] the next 3 posts: Pets, Food and your ex. Travel doesn't help you: swipe up to [skip:Skip] it."), spots: ['upcoming'], act: 'skip', post: 'travel', done: past(1) },
   { text: () => tr('More Pets! [like:Like] it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 2) },
   { text: () => tr('Your ex is next, and takes a [like:Like] out of your hit. Keep this post safe: tap the bookmark to [save:Save] it.'), spots: ['save'], act: 'save', only: true, post: 'food', done: (_, s) => !!s?.night.saved?.length },
   { text: () => tr("There goes a [like:Like]. You can't [like:Like] bad posts, but [skip:Skipping] them is free. Swipe up."), act: 'skip', post: 'ex', done: past(4) },

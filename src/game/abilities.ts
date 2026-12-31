@@ -67,7 +67,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots + 1 } }),
     start: (s, b, rng) => ({ ...s, objects: [0, 1].map(() => weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b))).id) }),
   },
-  pip: { text: tr('I foresee 3 more posts, and I have 1 more [save:Save] on every target'), balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
+  pip: { text: tr('I [foresee:Foresee] 3 more posts, and I have 1 more [save:Save] on every target'), balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
   sol: {
     text: tr('I start with a random Uncommon friend, and I can follow 1 more friend, but I have 3 fewer [skip:Skips] on every target'),
     balance: (b) => ({ ...b, friends: { ...b.friends, slots: b.friends.slots + 1 }, sleep: { ...b.sleep, skips: b.sleep.skips - 3 } }),

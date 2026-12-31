@@ -23,7 +23,7 @@ it('no Spanish is left over from a text that changed', () => {
 
 it('a translation has the same values and chips as its text', () => {
   // (a post's button carries its word, translated: [like:Likes])
-  const marks = (s: string) => [...values(s), ...(s.replace(/\[(like|skip|save):[^\]]*\]/g, '[$1:]').match(/\[[^\]]*\]|🧠|👑/g) ?? [])].sort();
+  const marks = (s: string) => [...values(s), ...(s.replace(/\[(like|skip|save|foresee):[^\]]*\]/g, '[$1:]').match(/\[[^\]]*\]|🧠|👑/g) ?? [])].sort();
   expect(Object.entries(ES).filter(([en, es]) => marks(en).join() !== marks(es).join())).toEqual([]);
 });
 

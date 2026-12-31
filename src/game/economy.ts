@@ -29,7 +29,7 @@ export const UPGRADES: UpgradeDef[] = [
     id: 'foresee',
     name: tr('Sneak Peek'),
     emoji: '🗼',
-    describe: (b) => (b.perLevel.foresee === 1 ? tr('Foresee 1 more post') : tr`Foresee ${b.perLevel.foresee} more posts`),
+    describe: (b) => (b.perLevel.foresee === 1 ? tr('[foresee:Foresee] 1 more post') : tr`[foresee:Foresee] ${b.perLevel.foresee} more posts`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
   { id: 'vip', name: tr('VIP List'), emoji: '🏆', describe: (b) => tr`Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
