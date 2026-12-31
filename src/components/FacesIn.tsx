@@ -1,6 +1,6 @@
 /**
  * A friend pack opening: its blurred faces come off the offer (PackOffer), without its text box, and each flies to its
- * place in the carousel of the open pack (PackStories), going from round to a card's shape on the way. There it flashes
+ * place in the carousel of the open pack (PackStories). There it flashes
  * white, and what's under the flash is the friend. A feed pack's blurred posts do the same (`kind`), straightening up on the way.
  */
 import { useEffect, useMemo, useRef } from 'react';

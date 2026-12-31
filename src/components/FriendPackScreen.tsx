@@ -49,7 +49,7 @@ export function FriendPackScreen(p: PackProps) {
       face: (w, h) => (
         <>
           {art && <Pic source={art.on} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />}
-          <RarityFrame rarity={f.buzz ?? 'common'} width={w} height={h} radius={11} stroke={5} badge={false} />
+          <RarityFrame rarity={f.buzz ?? 'common'} width={w} height={h} radius={w / 2} stroke={5} badge={false} />
           {f.buzz && <RarityIcon rarity={f.buzz} size={22} style={styles.buzz} testID={`buzz-${id}`} />}
         </>
       ),
@@ -77,7 +77,7 @@ export function FriendPackScreen(p: PackProps) {
     onUse(i, []);
   };
   const room = Math.max(0, runBalance(save).friends.slots - save.friends.filter(friendOf).length);
-  return <PackStories {...p} items={items} verb={tr('Follow')} what={tr('friends')} taken={tr('All followed')} leaves="fades" room={room} full={tr('Full')} onTake={follow} />;
+  return <PackStories {...p} items={items} verb={tr('Follow')} what={tr('friends')} taken={tr('All followed')} leaves="fades" round room={room} full={tr('Full')} onTake={follow} />;
 }
 
 const styles = StyleSheet.create({
@@ -85,5 +85,5 @@ const styles = StyleSheet.create({
   name: { color: '#fff', fontSize: 27, lineHeight: 35 },
   chip: { ...stickerSm, alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 1 },
   chipText: { color: INK, fontFamily: FONT.black, fontSize: 13, lineHeight: 18 },
-  buzz: { position: 'absolute', left: 6, bottom: 6 },
+  buzz: { position: 'absolute', bottom: 5, alignSelf: 'center' },
 });

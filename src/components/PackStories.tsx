@@ -3,17 +3,18 @@
  *
  *   top       your bar, where it is in the shop; the pack, how many you can still take, and Skip; what this one does
  *   behind    this one filling the screen, looking as in the feed (FeedLook: its foil, its filter, its frame)
- *   carousel  every one of them, small, with its layers: the one on screen is bigger and lit
+ *   carousel  every one of them, small (a friend: round, as everywhere), with its layers: the one on screen is bigger and lit
  *   bottom    its words (a post's: as in the feed), and the button that takes it
  *
  * It opens with the offer's blurred faces or posts flying to the carousel and turning into the friends or the posts
  * (FacesIn), on black; then the rest comes in.
  *
- * A tap on the screen's right or a swipe left: the next one; on its left, or a swipe right: the one before; on one of the
- * carousel: that one. One you take leaves the screen (a post falls into your feed, a friend's face flies into your bar) and
+ * They're side by side: a swipe drags them with the finger, and let go, the next one (or the one before) slides into place,
+ * or this one goes back; at the first and the last it only gives a little. A tap on the screen's right or left slides there
+ * too, and so does one on the carousel. One you take leaves the screen (a post falls into your feed, a friend's face flies into your bar) and
  * the carousel closes up; with none left to take, the pack closes by itself.
  */
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
 import { Pressable } from './Pressable';
@@ -37,6 +38,13 @@ const LEAVE_MS = 420;
 const CLOSE_MS = 500;
 /** once the offer's faces are the friends (its posts, the posts), the rest comes in in this long */
 const SHOW_MS = 320;
+/** the next one slides into place in this long (a tap), or in as much of it as is left to go (a swipe) */
+const SLIDE_MS = 230;
+const SLIDE_MIN_MS = 110;
+/** let go this far (px), or this fast (px/ms), it goes on to the next one; past the last one, it follows the finger this much */
+const FAR = 60;
+const FAST = 0.35;
+const GIVE = 0.22;
 const RING = 36;
 /** a card of the carousel: the one on screen, and how much smaller the rest are */
 const CARD_W = 80;
@@ -86,6 +94,8 @@ interface Props extends PackProps {
   what: string;
   taken: string;
   leaves: 'down' | 'fades';
+  /** the carousel's are round: people, not posts */
+  round?: boolean;
   /** how many more there's room for (a friend: your bar) */
   room?: number;
   /** what its button says with no room */
@@ -107,7 +117,7 @@ function places(n: number, used: number[], at: number) {
   return out;
 }
 
-export function PackStories({ save, items, verb, what, taken, leaves, room = Infinity, full = verb, onTake, onUseOwned = () => {}, onMoveFriend, onMoveObject, onSellFriend, onSellObject, onClose }: Props) {
+export function PackStories({ save, items, verb, what, taken, leaves, round = false, room = Infinity, full = verb, onTake, onUseOwned = () => {}, onMoveFriend, onMoveObject, onSellFriend, onSellObject, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const pack = save.objectPack!;
@@ -204,29 +214,79 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
     return () => clearTimeout(t);
   }, [done]);
 
-  // a swipe sideways, on the picture or on the carousel
-  const swipe = useRef(step);
-  swipe.current = step;
-  const pan = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy),
-      onPanResponderRelease: (_e, g) => {
-        if (Math.abs(g.dx) > 36) swipe.current(g.dx < 0 ? 1 : -1);
-      },
-    }),
-  ).current;
-
   // (while one leaves, the carousel is already on the next one)
   const lit = leaving && after !== null && left > 0 ? after : at;
   const spots = useMemo(() => places(items.length, pack.used, lit), [items.length, pack.used, lit]);
+  // side by side: each one's place is how many there are before it (one that's taken: the next one's already under it)
+  const rank = (i: number) => items.slice(0, i).filter((_, k) => !pack.used.includes(k)).length;
+  const place = rank(lit) * W;
+  const scroll = useRef(new Animated.Value(place)).current;
+  /** where it's going, and where it is */
+  const was = useRef({ place, now: place });
+  useEffect(() => {
+    const id = scroll.addListener(({ value }) => void (was.current.now = value));
+    return () => scroll.removeListener(id);
+  }, [scroll]);
+  const settle = (to: number) => {
+    const ms = Math.max(SLIDE_MIN_MS, SLIDE_MS * Math.min(1, Math.abs(to - was.current.now) / W));
+    Animated.timing(scroll, { toValue: to, duration: ms, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  };
+  const moved = useRef(pack.used.length);
+  useLayoutEffect(() => {
+    if (was.current.place === place) return;
+    was.current.place = place;
+    // (one was just taken: the next one is under it at once)
+    const jump = !ANIMATE || moved.current !== pack.used.length;
+    if (jump) {
+      scroll.stopAnimation();
+      scroll.setValue(place);
+      was.current.now = place;
+    } else settle(place);
+  });
+  useLayoutEffect(() => void (moved.current = pack.used.length));
+  const beside = (i: number) => {
+    const at = rank(i) * W;
+    return scroll.interpolate({ inputRange: [at - W, at, at + W], outputRange: [W, 0, -W], extrapolate: 'clamp' });
+  };
+  // a swipe sideways, on the picture or on the carousel
+  const finger = useRef({ can: () => false, near, step, settle, place, at, from: 0 });
+  Object.assign(finger.current, { can: () => !busy.current && live && left > 0, near, step, settle, place, at });
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderGrant: () => {
+        scroll.stopAnimation();
+        finger.current.from = was.current.now;
+      },
+      onPanResponderMove: (_e, g) => {
+        const f = finger.current;
+        if (!f.can()) return;
+        const more = f.near(f.at, g.dx < 0 ? 1 : -1) !== null;
+        scroll.setValue(f.from - g.dx * (more ? 1 : GIVE));
+      },
+      onPanResponderRelease: (_e, g) => {
+        const f = finger.current;
+        if (!f.can()) return;
+        const by = g.dx < 0 ? 1 : -1;
+        /** how fast it goes the way it was dragged (less than 0: back again) */
+        const v = -g.vx * by;
+        const on = v > FAST || (Math.abs(g.dx) > FAR && v > -FAST);
+        if (on && f.near(f.at, by) !== null) f.step(by);
+        else f.settle(f.place);
+      },
+      onPanResponderTerminate: () => finger.current.settle(finger.current.place),
+    }),
+  ).current;
   const x = items[at];
   const gone = pack.used.includes(at) && !leaving;
-  // (the one that shows while one leaves)
-  const next = leaving && left > 0 ? after : null;
+  /** it's there, on screen or beside it (the taken ones aren't, nor is anything once none is left to take) */
+  const there = (i: number) => (i === at ? !gone : left > 0 && !pack.used.includes(i));
+  // what this one does: gone as it slides away, back as the next one comes
+  const here = scroll.interpolate({ inputRange: [place - W * 0.5, place, place + W * 0.5], outputRange: [0, 1, 0], extrapolate: 'clamp' });
 
   return (
     <View ref={root} collapsable={false} style={[{ flex: 1 }, styles.screen]} testID={kind === 'friends' ? 'friend-pack' : 'feed-pack'}>
-      {/* (all of them are there from the start, unseen: the one that comes next has its picture at once) */}
+      {/* (all of them are there from the start, side by side: the one that comes next has its picture at once) */}
       {ready && items.map((item, i) => {
         const on = i === at && !gone;
         return (
@@ -237,12 +297,13 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
               StyleSheet.absoluteFill,
               styles.screen,
               { zIndex: on ? 2 : 1 },
-              on && leaves === 'down' && { transform: [{ translateY: leave.interpolate({ inputRange: [0, 1], outputRange: [0, H] }) }, { rotate: leave.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '8deg'] }) }] },
-              on && leaves === 'fades' && { opacity: leave.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1, 0] }) },
-              !on && { opacity: i === next ? 1 : 0 },
+              !(on && leaving) && { transform: [{ translateX: beside(i) }] },
+              on && leaving && leaves === 'down' && { transform: [{ translateY: leave.interpolate({ inputRange: [0, 1], outputRange: [0, H] }) }, { rotate: leave.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '8deg'] }) }] },
+              on && leaving && leaves === 'fades' && { opacity: leave.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1, 0] }) },
+              !there(i) && { opacity: 0 },
             ]}
           >
-            <FeedLook {...item.look} rarity={on ? item.look.rarity : 'common'} width={W} height={H} shadeTop={insets.top + 330} shadeBottom={H * 0.5} />
+            <FeedLook {...item.look} rarity={there(i) && Math.abs(rank(i) - rank(lit)) <= 1 ? item.look.rarity : 'common'} width={W} height={H} shadeTop={insets.top + 330} shadeBottom={H * 0.5} />
           </Animated.View>
         );
       })}
@@ -266,19 +327,19 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
             <Text style={styles.skipText}>{tr('Skip')}</Text>
           </Pressable>
         </View>
-        {live && !gone && !leaving && x.info && <Animated.View style={[styles.info, { opacity: show }]} pointerEvents="none" testID="pack-info">{x.info}</Animated.View>}
+        {live && !gone && !leaving && x.info && <Animated.View style={[styles.info, { opacity: shown ? here : show }]} pointerEvents="none" testID="pack-info">{x.info}</Animated.View>}
 
         <View style={{ flex: 1 }} pointerEvents="none" />
         {(ready || opening) && (
           <View style={{ paddingBottom: insets.bottom + 16 }} pointerEvents="box-none">
             <View ref={carousel} collapsable={false} style={styles.carousel} testID="pack-carousel" {...pan.panHandlers}>
               {items.map((item, i) => (
-                <Card key={item.key} item={item} x={spots.get(i)} on={i === lit} hidden={!!opening && !landed.includes(i)} onPress={() => !busy.current && live && left > 0 && setAt(i)} />
+                <Card key={item.key} item={item} x={spots.get(i)} on={i === lit} round={round} hidden={!!opening && !landed.includes(i)} onPress={() => !busy.current && live && left > 0 && setAt(i)} />
               ))}
             </View>
             <Animated.View style={{ opacity: show }} pointerEvents="none">
               {items.map((item, i) => (
-                <View key={item.key} aria-hidden={i !== at} style={[styles.words, i !== at && styles.unseen, (gone || leaving) && { opacity: 0 }]} testID={i === at ? `story-${item.key}` : undefined}>{item.words}</View>
+                <Animated.View key={item.key} aria-hidden={i !== at} style={[styles.words, i !== at && styles.beside, { transform: [{ translateX: beside(i) }] }, (leaving || !there(i)) && { opacity: 0 }]} testID={i === at ? `story-${item.key}` : undefined}>{item.words}</Animated.View>
               ))}
             </Animated.View>
             <Animated.View style={{ opacity: show }}>
@@ -290,7 +351,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
       {flight && (
         <FacesIn
           {...flight}
-          card={{ w: CARD_W, h: CARD_H, r: CARD_R / DRAWN }}
+          card={round ? { w: CARD_W, h: CARD_W, r: CARD_W / 2 } : { w: CARD_W, h: CARD_H, r: CARD_R / DRAWN }}
           onLand={(i) => {
             haptic('select', 'card');
             setLanded((l) => [...l, i]);
@@ -303,8 +364,9 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
 }
 
 /** One of the carousel (`x`: where its middle is; none: it's taken, it goes; `hidden`: its face isn't there yet) */
-function Card({ item, x, on, hidden, onPress }: { item: StoryItem; x: number | undefined; on: boolean; hidden: boolean; onPress: () => void }) {
+function Card({ item, x, on, round, hidden, onPress }: { item: StoryItem; x: number | undefined; on: boolean; round: boolean; hidden: boolean; onPress: () => void }) {
   const gone = x === undefined;
+  const h = round ? CARD_W : CARD_H;
   const at = useRef(new Animated.Value(x ?? 0)).current;
   const size = useRef(new Animated.Value(gone ? 0 : on ? 1 : SMALL)).current;
   useEffect(() => {
@@ -325,10 +387,10 @@ function Card({ item, x, on, hidden, onPress }: { item: StoryItem; x: number | u
     <Animated.View
       pointerEvents={gone ? 'none' : 'auto'}
       aria-hidden={gone}
-      style={[styles.place, { opacity: size.interpolate({ inputRange: [0, SMALL], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: at }, { scale: Animated.multiply(size, 1 / DRAWN) }] }, hidden && { opacity: 0 }]}
+      style={[styles.place, { height: h * DRAWN, marginTop: (-h * DRAWN) / 2, opacity: size.interpolate({ inputRange: [0, SMALL], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: at }, { scale: Animated.multiply(size, 1 / DRAWN) }] }, hidden && { opacity: 0 }]}
     >
-      <Pressable onPress={onPress} disabled={gone} style={[styles.card, on && styles.lit]} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: on }} testID={`pack-card-${item.key}`}>
-        {item.face(CARD_W * DRAWN - EDGE * 2, CARD_H * DRAWN - EDGE * 2)}
+      <Pressable onPress={onPress} disabled={gone} style={[styles.card, round && { borderRadius: (CARD_W * DRAWN) / 2 }, on && styles.lit]} accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected: on }} testID={`pack-card-${item.key}`}>
+        {item.face(CARD_W * DRAWN - EDGE * 2, h * DRAWN - EDGE * 2)}
       </Pressable>
     </Animated.View>
   );
@@ -338,7 +400,7 @@ const text = { color: '#fff', textShadowColor: '#000', textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
   // (web: a finger swipes it, it doesn't pick the text)
-  screen: { backgroundColor: '#0f0b19', ...(Platform.OS === 'web' ? ({ userSelect: 'none', touchAction: 'none' } as object) : {}) },
+  screen: { backgroundColor: '#0f0b19', overflow: 'hidden', ...(Platform.OS === 'web' ? ({ userSelect: 'none', touchAction: 'none' } as object) : {}) },
   side: { position: 'absolute', top: 0, bottom: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   ring: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2.5, overflow: 'hidden' },
@@ -348,9 +410,9 @@ const styles = StyleSheet.create({
   skipText: { color: '#d9d2f3', fontFamily: FONT.heavy, fontSize: 14 },
   info: { marginTop: 12, marginHorizontal: 16, gap: 5, backgroundColor: 'rgba(18,12,36,0.66)', borderRadius: 14, paddingHorizontal: 13, paddingVertical: 9 },
   carousel: { height: CARD_H + 26 },
-  place: { position: 'absolute', left: '50%', top: CARD_TOP + CARD_H / 2, width: CARD_W * DRAWN, height: CARD_H * DRAWN, marginLeft: (-CARD_W * DRAWN) / 2, marginTop: (-CARD_H * DRAWN) / 2 },
+  place: { position: 'absolute', left: '50%', top: CARD_TOP + CARD_H / 2, width: CARD_W * DRAWN, marginLeft: (-CARD_W * DRAWN) / 2 },
   card: { ...sticker, width: '100%', height: '100%', borderWidth: EDGE, borderRadius: CARD_R, overflow: 'hidden', backgroundColor: S.dark },
   lit: { borderColor: S.gold, boxShadow: '0px 0px 18px 6px rgba(255,210,63,0.75)' },
-  unseen: { position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0 },
+  beside: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   words: { paddingHorizontal: 18, gap: 8, marginTop: 4, marginBottom: 16 },
 });
