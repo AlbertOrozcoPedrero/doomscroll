@@ -1,6 +1,6 @@
 /**
  * Runs one minigame full screen: intro (rules + what's at stake) → its fake ad → the game → result.
- * Used by playable ads in the night and by the main menu's practice screen (`stakes` left out).
+ * Used by playable ads in the night (`stakes` left out: practice). The menu's songs have their own screen: MusicGamesScreen.tsx.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { ComponentType, useRef, useState } from 'react';
@@ -11,17 +11,14 @@ import { MINIGAME_MAP } from '../../game/minigames';
 import { colors } from '../../theme';
 import { RichText } from '../Chips';
 import { Icon, IconName } from '../Icons';
-import { BathAd, BathTime } from './BathTime';
-import { BoardingAd, FinalBoarding } from './FinalBoarding';
-import { AD_S, AdProps, AdWords, Player, useLoop } from './kit';
-import { OrderAd, OrderUp } from './OrderUp';
+import { AD_S, AdProps, AdWords, useLoop } from './kit';
 import type { MinigameProps } from './registry';
 import { SkipBeat, SkipBeatAd } from './SkipBeat';
 import { tr } from '../../i18n';
 
 /** Every game's component, by id (add a new game here and in src/game/minigames.ts), and the ad it opens with */
-export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = { skipBeat: SkipBeat, bath: BathTime, orderUp: OrderUp, boarding: FinalBoarding };
-export const MINIGAME_ADS: Record<string, ComponentType<AdProps>> = { skipBeat: SkipBeatAd, bath: BathAd, orderUp: OrderAd, boarding: BoardingAd };
+export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = { skipBeat: SkipBeat };
+export const MINIGAME_ADS: Record<string, ComponentType<AdProps>> = { skipBeat: SkipBeatAd };
 
 /** What a playable ad gives / costs, as chip text */
 export interface Stakes {
@@ -36,16 +33,14 @@ interface Props {
   b: Balance;
   /** Leave out for practice (nothing at stake) */
   stakes?: Stakes;
-  /** who you play as and whose posts you see (who's in the game) */
-  player?: Player;
   /** null = left before playing */
   onDone: (won: boolean | null) => void;
 }
 
-export function MinigameHost({ visible, gameId, b, stakes, player, onDone }: Props) {
+export function MinigameHost({ visible, gameId, b, stakes, onDone }: Props) {
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={() => {}}>
-      {visible && <Body gameId={gameId} b={b} stakes={stakes} player={player} onDone={onDone} />}
+      {visible && <Body gameId={gameId} b={b} stakes={stakes} onDone={onDone} />}
     </Modal>
   );
 }
@@ -68,7 +63,7 @@ function Ad({ gameId, b, onDone }: { gameId: string; b: Balance; onDone: () => v
   );
 }
 
-function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
+function Body({ gameId, b, stakes, onDone }: Omit<Props, 'visible'>) {
   const def = MINIGAME_MAP[gameId];
   const Game = MINIGAME_COMPONENTS[gameId];
   const [phase, setPhase] = useState<'intro' | 'ad' | 'playing' | 'won' | 'lost'>('intro');
@@ -88,7 +83,7 @@ function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
   return (
     <View style={styles.fill} testID="minigame">
       <LinearGradient colors={def.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {phase === 'playing' && <Game key={round} b={b} player={player} onEnd={(won) => setPhase(won ? 'won' : 'lost')} />}
+      {phase === 'playing' && <Game key={round} b={b} onEnd={(won) => setPhase(won ? 'won' : 'lost')} />}
       {phase === 'ad' && <Ad gameId={gameId} b={b} onDone={() => setPhase('playing')} />}
       {phase !== 'playing' && phase !== 'ad' && (
         <View style={styles.center}>

@@ -12,12 +12,21 @@ const WAIT_MS = 2500;
 /** further off than this: jump to the music; closer: slide towards it */
 const JUMP = 0.08;
 const SLIDE = 0.12;
+/** the music takes a moment to go somewhere else: wait for it, but not longer than this */
+const SEEK_MS = 600;
+
+/** How late your taps get here (seconds), as the last music game you played found out (since the app opened): the next one starts with it */
+export const tapDelay = { known: 0 };
 
 export interface BeatClock {
   /** seconds into the song now (0 until it starts) */
   now: () => number;
   /** once a frame: listen where the music is */
   tick: () => number;
+  /** the music goes to `to` (seconds into the song), and time stands still until it's there */
+  seek: (to: number) => void;
+  /** on its way there */
+  seeking: () => boolean;
   /** the app was away: go on from where the music stopped */
   resume: () => void;
   stop: () => void;
@@ -46,7 +55,11 @@ export function beatClock(source: number | null): BeatClock {
   let t = 0;
   let at = born;
   let heard = -1;
-  const now = () => (started ? t + Math.min(0.25, (Date.now() - at) / 1000) : 0);
+  /** going somewhere: since when (the last one asked for is the one that counts) */
+  let going: number | null = null;
+  let asked = 0;
+  const seeking = () => going !== null && Date.now() - going < SEEK_MS;
+  const now = () => (seeking() ? t : started ? t + Math.min(0.25, (Date.now() - at) / 1000) : 0);
   const drop = () => {
     try {
       player?.pause();
@@ -58,7 +71,35 @@ export function beatClock(source: number | null): BeatClock {
   };
   return {
     now,
+    seeking,
+    seek: (to) => {
+      t = to;
+      at = Date.now();
+      started = true;
+      going = null;
+      if (!player) return;
+      going = at;
+      const mine = ++asked;
+      const there = () => {
+        if (mine !== asked) return;
+        going = null;
+        at = Date.now();
+        // (what it says until its next reading can be from before)
+        heard = player?.currentTime ?? -1;
+        if (Math.abs(heard - to) < JUMP * 3) heard = -1;
+      };
+      try {
+        player.seekTo(to, 0, 0).then(there, there);
+      } catch {
+        there();
+      }
+    },
     tick: () => {
+      if (seeking()) {
+        at = Date.now();
+        return t;
+      }
+      going = null;
       const pos = player?.playing ? player.currentTime : 0;
       if (!started) {
         if (pos > 0) started = true;

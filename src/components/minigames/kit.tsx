@@ -1,16 +1,11 @@
 /**
  * What the minigames share: the 360 × 700 board they're drawn on, their loop, the characters (chibis and sprites), speech
- * bubbles, the two counters at the top, the "ad" they open with and how they end.
+ * bubbles, the "ad" they open with and how they end.
  */
 import { ReactNode, useEffect, useReducer, useRef } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { CHARACTER_MAP, CHARACTERS, characterOf } from '../../game/characters';
-import type { SaveData, TypeId } from '../../game/types';
 import { FONT, INK, OutlinedText } from '../AnimeText';
-import { CHIBI } from '../characterArt.generated';
-import { Icon, IconName } from '../Icons';
 import { Pic, preloadPics } from '../Pic';
 import { S, sticker, stickerSm } from '../Sticker';
 import { tr } from '../../i18n';
@@ -27,23 +22,6 @@ export function useBoard() {
   const oy = (H - BH * u) / 2;
   return { W, H, u, ox, oy, at: (e: { nativeEvent: { pageX: number; pageY: number } }) => ({ x: (e.nativeEvent.pageX - ox) / u, y: (e.nativeEvent.pageY - oy) / u }) };
 }
-export function Board({ children }: { children: ReactNode }) {
-  const { u, ox, oy } = useBoard();
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: ox, top: oy, width: BW, height: BH, transformOrigin: '0% 0%', transform: [{ scale: u }] }}>
-      {children}
-    </View>
-  );
-}
-/** the board's Svg background: draws from (-200, -200) to (560, 900), so it covers any screen */
-export function Ground({ children }: { children: ReactNode }) {
-  return (
-    <Svg width={760} height={1100} viewBox="-200 -200 760 1100" style={{ position: 'absolute', left: -200, top: -200 }}>
-      {children}
-    </Svg>
-  );
-}
-
 /** Runs `step` every frame (seconds since the last one) once `pics` are loaded, until it returns true */
 export function useLoop(step: (dt: number) => boolean | void, pics: number[]) {
   const [, draw] = useReducer((n: number) => n + 1, 0);
@@ -77,26 +55,10 @@ export function useLoop(step: (dt: number) => boolean | void, pics: number[]) {
 
 // ---- who's in it ----
 
-export type Player = Pick<SaveData, 'character' | 'feed'>;
-/** The star of a category's game: you, if you play as somebody of that category; else its girl or her pair's boy (the girls / boys / both setting) */
-export function starOf(girl: string, player: Player | undefined, coin: number): string {
-  const g = CHARACTER_MAP[girl];
-  const me = player && characterOf(player);
-  if (me?.category === g.category) return me.id;
-  return player?.feed === 'boys' || (player?.feed === 'both' && coin < 0.5) ? g.pair : g.id;
-}
-/** Everybody else, with the same setting */
-export function extras(player: Player | undefined, but: string, category?: TypeId): string[] {
-  const feed = player?.feed ?? 'girls';
-  return CHARACTERS.filter((c) => c.id !== but && c.category !== 'ads' && (!category || c.category === category) && (feed === 'both' || c.who === (feed === 'boys' ? 'boy' : 'girl'))).map((c) => c.id);
-}
-
 /** a sprite's square canvas has room round them: this much of it is their height, and this much is under their feet */
 const SPRITE = { tall: 0.83, foot: 0.045 };
 export type Pose = { src: number; sprite?: boolean };
 export type Poses = Record<string, Pose>;
-/** (the bad posts' people only have some of the moods: hello instead) */
-export const chibi = (id: string, mood: keyof (typeof CHIBI)[string]): Pose => ({ src: (CHIBI[id][mood] ?? CHIBI[id].hello)! });
 export const sprite = (src: number): Pose => ({ src, sprite: true });
 export const picsOf = (...p: Poses[]) => p.flatMap((x) => Object.values(x).map((q) => q.src));
 
@@ -134,34 +96,12 @@ export function Sign({ text, color, size }: { text: string; color: string; size:
 export function Say({ text, x, y, age, u = 1, loud }: { text: string; x: number; y: number; age: number; u?: number; loud?: boolean }) {
   if (age < 0 || age > 0.95) return null;
   const s = 1 + 0.35 * Math.exp(-age * 7);
-  const w = 170 * u;
+  const w = 220 * u;
   return (
     <View style={{ position: 'absolute', left: x - w / 2, top: y, width: w, alignItems: 'center', transform: [{ scale: s }] }}>
       <View style={[stickerSm, { backgroundColor: loud ? S.pink : '#fff', borderRadius: 13, paddingHorizontal: 12, paddingVertical: 2 }]}>
         <Text style={{ fontFamily: FONT.black, color: loud ? '#fff' : INK, fontSize: (loud ? 24 : 20) * u, lineHeight: (loud ? 32 : 27) * u }}>{text}</Text>
       </View>
-    </View>
-  );
-}
-
-/** The counters at the top: how it's going on the left, the time (or what's left) on the right */
-export function Hud({ left, right, icon, low, testID }: { left: string; right?: string; icon?: IconName; low?: boolean; testID: string }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[st.hud, { top: insets.top + 14 }]} pointerEvents="none">
-      <View style={[sticker, st.pill]}>
-        <Text style={st.pillText} testID={testID}>
-          {left}
-        </Text>
-      </View>
-      {right !== undefined && (
-        <View style={[sticker, st.pill, low && { backgroundColor: S.red }]}>
-          {icon && <Icon name={icon} size={18} color="#fff" shadow={false} />}
-          <Text style={st.pillText} testID={`${testID}-right`}>
-            {right}
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -225,8 +165,3 @@ export function AdWords({ t }: { t: number }) {
   );
 }
 
-const st = StyleSheet.create({
-  hud: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: S.dark, borderRadius: 15, paddingHorizontal: 14, paddingVertical: 5 },
-  pillText: { color: '#fff', fontFamily: FONT.black, fontSize: 17, lineHeight: 23 },
-});

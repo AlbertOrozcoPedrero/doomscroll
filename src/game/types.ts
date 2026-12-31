@@ -265,6 +265,8 @@ export interface MetaStats {
   wins: Record<string, number>;
   /** The highest difficulty beaten as each character, by id (difficulty.ts beatenAs: also counts stars from before them) */
   beaten: Record<string, number>;
+  /** The best result of each music game, by its girl's id: 1 OK, 2 Superb (MusicGamesScreen.tsx) */
+  songs: Record<string, number>;
 }
 
 /** A post forced by a deck card: anything left out is rolled as usual */

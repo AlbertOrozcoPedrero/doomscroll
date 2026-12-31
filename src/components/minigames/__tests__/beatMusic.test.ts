@@ -48,6 +48,36 @@ it('no music: a plain clock, at once without a song and after a moment if it nev
   expect(player.remove).toHaveBeenCalled();
 });
 
+it('goes somewhere else in the song: time waits there for the music, and not for ever', async () => {
+  let there = () => {};
+  const seekTo = jest.fn(() => new Promise<void>((r) => (there = r)));
+  Object.assign(player, { seekTo, playing: true, currentTime: 9 });
+  const c = beatClock(1);
+  c.tick();
+  c.seek(5);
+  expect(seekTo).toHaveBeenCalledWith(5, 0, 0);
+  pass(80);
+  // (what it says on its way isn't heard)
+  expect([c.tick(), c.now(), c.seeking()]).toEqual([5, 5, true]);
+  player.currentTime = 5.01;
+  there();
+  await Promise.resolve();
+  expect(c.seeking()).toBe(false);
+  expect(c.tick()).toBeCloseTo(5, 1);
+  pass(100);
+  player.currentTime = 5.11;
+  expect(c.tick()).toBeCloseTo(5.11, 1);
+  // it never says it's there
+  c.seek(2);
+  pass(700);
+  expect(c.seeking()).toBe(false);
+  // without music, at once
+  const plain = beatClock(null);
+  plain.seek(3);
+  pass(100);
+  expect(plain.tick()).toBeCloseTo(3.1);
+});
+
 it('stops with the game', () => {
   beatClock(1).stop();
   expect(player.pause).toHaveBeenCalled();

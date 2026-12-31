@@ -184,16 +184,16 @@ describe('NightScreen interactions', () => {
 describe('playable ads', () => {
   it('PLAY opens the game; a loss takes the penalty and the ad is spent', async () => {
     const save = makeSave();
-    const pa = postOf({ id: 'pa', type: 'ads', playable: { game: 'bath', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 } } });
+    const pa = postOf({ id: 'pa', type: 'ads', playable: { game: 'skipBeat', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 } } });
     const store = makeNightStore(save, { current: pa, earned: 50 });
     await show(save, store);
     await fireEvent.press(rail('play-ad'));
     expect(store.getState().overlay).toBe('game');
     await fireEvent.press(screen.getByTestId('game-start'));
-    // its ad, then nobody washes the dogs: the time runs out
-    for (let i = 0; i < 480; i++)
+    // its ad, then nobody taps: the song goes by
+    for (let i = 0; i < 115; i++)
       await act(async () => {
-        jest.advanceTimersByTime(100);
+        jest.advanceTimersByTime(1000);
       });
     await fireEvent.press(screen.getByTestId('game-done'));
     await settle();
@@ -204,7 +204,7 @@ describe('playable ads', () => {
 
   it('a win opens the free offers like a pack', async () => {
     const save = makeSave();
-    const pa = postOf({ id: 'pa', type: 'ads', playable: { game: 'bath', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 } } });
+    const pa = postOf({ id: 'pa', type: 'ads', playable: { game: 'skipBeat', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 } } });
     const store = makeNightStore(save, { current: pa }, { overlay: 'game' });
     await show(save, store);
     await act(async () => store.getState().endGame(true));

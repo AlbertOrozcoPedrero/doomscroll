@@ -250,29 +250,26 @@ export interface Balance {
     lose: PlayableEffect[];
     winOffers: number;
     winPicks: number;
-    /** Never Skip a Beat (rhythm game): tap on the beat. A tap within `perfect` s of the beat is perfect, within `ok` s ok; the
+    /** The rhythm games (each song's speed is its own: components/minigames/songs.ts): tap on the beat. A tap within `perfect` s of the beat is perfect, within `ok` s ok; the
      *  score is the share of notes you got (an ok is worth `okWorth`, a tap on nothing takes `strayCost` off): `pass` to win */
     skipBeat: {
-      bpm: number;
-      remixBpm: number;
       perfect: number;
       ok: number;
+      /** in the practice, instead of `ok`: wide, to find out how late your taps get here (beatLogic.ts `delay`), and that delay at most */
+      learn: number;
+      maxDelay: number;
       okWorth: number;
+      /** a tap on nothing: what it takes off the score (in notes), how far ahead it spoils your next one (beats) */
       strayCost: number;
+      spoil: number;
+      /** seconds: a second tap this soon after a good one is only a bounce; one this late was for the note that just went by */
+      bounce: number;
+      late: number;
       pass: number;
       superb: number;
     };
-    /** Bath Time: clean `dogs` dogs within `seconds`. A muddy spot takes `rub` board units of scrubbing (at most `fast` a second count). After `calm` (from, to)
-     *  seconds of it, × `twitchier` for each dog before, the dog trembles for `warn` s and shakes: still scrubbing, you're soaked and `splash` mud is back on each spot;
-     *  `maxSoaked` times and you lose */
-    bath: { seconds: number; dogs: number; rub: number; fast: number; calm: [number, number]; twitchier: number; warn: number; splash: number; maxSoaked: number };
-    /** Order Up!: serve `goal` customers within `seconds`; `maxAngry` leave without their food = lost. A dish is back `restock` s
-     *  after you take it; a customer waits `patience` s (first → last). The critic is the `critic`-th one: two dishes, waits
-     *  `criticPatience` of a normal one's time per dish. Two served within `comboS` s are a combo: everybody waits `comboBonus` s longer */
-    orderUp: { seconds: number; goal: number; maxAngry: number; restock: number; patienceStart: number; patienceEnd: number; critic: number; criticPatience: number; speed: number; comboS: number; comboBonus: number };
-    /** Final Boarding: `start` followers, `gates` pairs of gates, two obstacles between them. The plane has as many seats as
-     *  `seats` × the most you could bring; fill them to win. `speed` in units a second (a pair of gates every 36), × `walkway` on a walkway; something in the way stops `hit` of the ones who run into it */
-    boarding: { start: number; gates: number; seats: number; speed: number; walkway: number; hit: number };
+    /** Falling tiles (tileSongs.ts), judged with skipBeat's numbers: a long one can be let go `letGo` s before its end, and your finger can be `wander` lanes off its path (further: for `letGo` s); every `every` in a row your points count one time more, `times` at most */
+    tiles: { letGo: number; wander: number; every: number; times: number };
   };
 
   /**
@@ -456,11 +453,8 @@ export const BASE: Balance = {
     lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'sleep', amount: 12 }],
     winOffers: 5,
     winPicks: 2,
-    skipBeat: { bpm: 112, remixBpm: 136, perfect: 0.09, ok: 0.19, okWorth: 0.7, strayCost: 0.5, pass: 0.6, superb: 0.88 },
-    bath: { seconds: 40, dogs: 3, rub: 340, fast: 800, calm: [0.8, 2.4], twitchier: 0.85, warn: 0.6, splash: 0.7, maxSoaked: 3 },
-    orderUp: { seconds: 40, goal: 8, maxAngry: 3, restock: 2.5, patienceStart: 12, patienceEnd: 8, critic: 5, criticPatience: 0.7, speed: 430, comboS: 3, comboBonus: 0.8 },
-    // (bots: all the better gates and most things dodged ~90% won, one wrong gate ~2 in 3, two ~1 in 5, standing still never)
-    boarding: { start: 10, gates: 7, seats: 0.3, speed: 10, walkway: 1.5, hit: 0.55 },
+    skipBeat: { perfect: 0.085, ok: 0.16, learn: 0.22, maxDelay: 0.15, okWorth: 0.7, strayCost: 0.5, spoil: 1, bounce: 0.09, late: 0.28, pass: 0.6, superb: 0.9 },
+    tiles: { letGo: 0.25, wander: 0.95, every: 10, times: 4 },
   },
 
   editions: { hypedChips: 100, trendingMult: 15, viralXMult: 2 },

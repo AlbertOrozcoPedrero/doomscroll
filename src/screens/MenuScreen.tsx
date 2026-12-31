@@ -10,6 +10,7 @@ import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { HowToPlayScreen } from './HowToPlayScreen';
+import { MusicGamesScreen } from './MusicGamesScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { characterOf } from '../game/characters';
 import { SettingsScreen } from './SettingsScreen';
@@ -34,7 +35,7 @@ interface Props {
   onAbandon: () => void;
 }
 
-/** Title screen: Continue · New run · How to play, Gallery · Collection, Settings. */
+/** Title screen: Continue · New run · Music games · How to play, Gallery · Collection, Settings. */
 export function MenuScreen({ save, canContinue, starting = false, onContinue, onNewRun, onAbandon }: Props) {
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
@@ -48,6 +49,8 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
   const [collection, setCollection] = useState(false);
   // every picture in the game, by category and girl
   const [gallery, setGallery] = useState(false);
+  // a rhythm game for each girl
+  const [music, setMusic] = useState(false);
   const { height: H } = useWindowDimensions();
   // a sticker is in your hand (drawn over the buttons)
   const [holding, setHolding] = useState(false);
@@ -67,7 +70,7 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
       colors={['#1b1030', colors.bg, colors.bg]}
       style={[styles.root, { paddingTop: insets.top + (H < 740 ? 12 : 40), paddingBottom: insets.bottom + (H < 740 ? 12 : 28) }]}
     >
-      <MenuWall paused={picking || !!howTo || collection || gallery || settings} />
+      <MenuWall paused={picking || !!howTo || collection || gallery || music || settings} />
       <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
         <GameLogo size={46} layout="stacked" />
         <MenuStickers key={drawn.feed} ids={drawn.ids} onHold={setHolding} />
@@ -77,6 +80,7 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
       <View style={[styles.buttons, H < 740 && { gap: 8 }]}>
         {canContinue && <StickerButton label={tr('Continue')} sub={tr`Target ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
         <StickerButton kind={canContinue ? 'light' : 'main'} label={tr('New run')} onPress={newRun} testID="menu-new-run" />
+        <StickerButton kind="dark" icon="music" label={tr('Music games')} onPress={() => setMusic(true)} testID="menu-music" />
         <View style={styles.pair}>
           <StickerButton kind="dark" size="s" icon="info" label={tr('How to play')} onPress={() => setHowTo('menu')} style={{ flex: 1 }} testID="menu-how-to" />
           <StickerButton kind="dark" size="s" icon="camera" label={tr('Gallery')} onPress={() => setGallery(true)} style={{ flex: 1 }} testID="menu-gallery" />
@@ -116,6 +120,7 @@ export function MenuScreen({ save, canContinue, starting = false, onContinue, on
       />
 
       {collection && <CollectionScreen wins={save.meta.wins} b={runBalance(save)} onBack={() => setCollection(false)} />}
+      {music && <MusicGamesScreen b={runBalance(save)} best={save.meta.songs} onBack={() => setMusic(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
 
       {howTo && (

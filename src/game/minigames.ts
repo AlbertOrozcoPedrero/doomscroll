@@ -19,7 +19,7 @@ export interface MinigameDef {
   rules: (b: Balance) => string;
 }
 
-/** The fake ad games (docs/fake-ad-games.md): one per category, with our characters. Their screen is MinigamesScreen.tsx (off the main menu since 2026-12-30). */
+/** What a playable ad can open (switched off for now: balance playables.on). The songs played from the menu are in components/minigames/songs.ts. */
 export const MINIGAMES: MinigameDef[] = [
   {
     id: 'skipBeat',
@@ -28,31 +28,6 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'bolt',
     colors: ['#0c5a3b', '#5ee07a'],
     rules: () => tr('Tap anywhere, on the beat. Each scene shows you its rhythm first, then it’s your turn. The last part mixes them all, faster. Get an OK or better to win.'),
-  },
-  {
-    id: 'bath',
-    name: tr('Bath Time'),
-    icon: '🛁',
-    glyph: 'paw',
-    colors: ['#2487a8', '#9fe3f2'],
-    rules: (b) => tr`Scrub the mud off ${b.playables.bath.dogs} dogs in ${b.playables.bath.seconds} s. When a dog trembles, let go: it’s about to shake. Get soaked ${b.playables.bath.maxSoaked} times and you lose.`,
-  },
-  {
-    id: 'orderUp',
-    name: tr('Order Up!'),
-    icon: '☕',
-    glyph: 'cup',
-    colors: ['#8a1a4a', '#ff8fb0'],
-    rules: (b) =>
-      tr`Tap a dish on the counter to pick it up, tap a table to take it there. You can carry two. Serve ${b.playables.orderUp.goal} customers in ${b.playables.orderUp.seconds} s to win. If ${b.playables.orderUp.maxAngry} leave without their food, you lose.`,
-  },
-  {
-    id: 'boarding',
-    name: tr('Final Boarding'),
-    icon: '✈️',
-    glyph: 'plane',
-    colors: ['#2451b3', '#8cc4ff'],
-    rules: () => tr('Slide left and right: your followers follow you to the plane. Pick the better gate of each pair and keep them away from what’s in the way. Fill every seat to win.'),
   },
 ];
 

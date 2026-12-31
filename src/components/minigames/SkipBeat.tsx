@@ -1,24 +1,30 @@
 /**
- * Never Skip a Beat (after Rhythm Paradise): little scenes on one beat, and the only control is a tap anywhere.
- * Finn throws plates to Freya, Ren's class copies his moves, Kenji counts for Kaede's smash, Finn jumps rope, Nia poses
- * for the timer, Kenji hops over what rolls down his treadmill, and a remix of it all.
- * The song and the judging live in beatLogic.ts, the music is made from them (scripts/skip-beat-music.ts) and is the
- * clock (beatMusic.ts); this draws it. The beat is on the screen too, for a phone on silent.
+ * The rhythm games (after Rhythm Paradise): little scenes on one beat, and the only control is a tap anywhere. Which
+ * scenes, in which order: the song (songs.ts). The scenes of the whole gym are here (Finn throws plates to Freya, Ren's
+ * class copies his moves, Kenji counts for Kaede's smash, Finn jumps rope, Nia poses for the timer, Kenji hops over what
+ * rolls down his treadmill); Freya's own exercises in FreyaScenes.tsx.
+ * The judging lives in beatLogic.ts, the music is made from the song (scripts/skip-beat-music.ts) and is the clock
+ * (beatMusic.ts); this draws it. The tempo is on the screen too, and when to tap while you learn each scene (BeatLane.tsx).
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../../haptics';
 import { useFeel } from '../../state/feel';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Line, Path, Polygon, Rect, Stop } from 'react-native-svg';
-import { INK, OutlinedText } from '../AnimeText';
+import Svg, { Circle, Defs, LinearGradient, Line, Path, Polygon, Rect, Stop } from 'react-native-svg';
+import { FONT, INK, OutlinedText } from '../AnimeText';
 import { CHIBI } from '../characterArt.generated';
-import { Pic, preloadPics } from '../Pic';
-import { S, stickerSm } from '../Sticker';
-import { BeatConfig, beatScore, BeatScene, Hit, newPlay, newSong, passBeat, Phrase, phraseAt, songKey, tapBeat, Verdict, verdict } from './beatLogic';
-import { MUSIC_KEY, SKIP_BEAT_MUSIC } from './beatMusic.generated';
-import { BeatClock, beatClock } from './beatMusic';
+import { preloadPics } from '../Pic';
+import { S, StickerButton, stickerSm } from '../Sticker';
+import { Icon } from '../Icons';
+import { bounce, clamp, cueing, hop, Round, SceneProps, Verdicts, You, you } from './beatKit';
+import { BeatLane, TURN } from './BeatLane';
+import { beatScore, hearts, learning, newPlay, newSong, passBeat, phraseAt, Play, settle, skipPractice, Song, songKey, tapBeat, tryOf, Turn, turns, Verdict, verdict } from './beatLogic';
+import { BEAT_MUSIC } from './beatMusic.generated';
+import { BeatClock, beatClock, tapDelay } from './beatMusic';
 import { Actor, AdProps, Center, Hand, Poses, Say, Sign, sprite, TheEnd, useBoard } from './kit';
+import { Boxes, FREYA_PICS, GymRoom, Medball, Pushups, Shaker, Squat } from './FreyaScenes';
 import type { MinigameProps } from './registry';
+import { BeatScene, SongId, SONGS } from './songs';
 import { tr } from '../../i18n';
 
 const FREYA: Poses = {
@@ -93,18 +99,31 @@ const END: Record<Verdict, { src: number; label: string; color: string }> = {
   ok: { src: CHIBI.freya.win!, label: tr('OK'), color: '#7dff9a' },
   again: { src: CHIBI.freya.bust!, label: tr('Try again'), color: '#cfc6ef' },
 };
-const PICS = [...[FREYA, FINN, REN, RIN, NIA, KAEDE_CLASS, KAEDE, KENJI, JUMPER, RUNNER, MODEL].flatMap((p) => Object.values(p).map((x) => x.src)), ...Object.values(END).map((e) => e.src), ...PLATE, BALL];
+/** what each scene shows, to have it ready before the song starts */
+const picsIn = (...p: Poses[]) => p.flatMap((x) => Object.values(x).map((q) => q.src));
+const PICS: Record<BeatScene, number[]> = {
+  plates: [...picsIn(FREYA, FINN), ...PLATE],
+  copy: picsIn(REN, RIN, NIA, KAEDE_CLASS),
+  rematch: [...picsIn(KAEDE, KENJI), BALL],
+  rope: picsIn(JUMPER, RIN, NIA),
+  selfie: picsIn(MODEL),
+  tread: [...picsIn(RUNNER), ...PLATE],
+  ...FREYA_PICS,
+};
+const picsOf = (id: SongId) => [...new Set([...SONGS[id].scenes.flatMap((x) => PICS[x[0].scene]), ...Object.values(END).map((e) => e.src)])];
 
 /** seconds the verdict stays before the result */
 const END_S = 2.2;
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
-export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatConfig }) {
-  const cfg = config ?? b.playables.skipBeat;
-  const song = useMemo(() => newSong(cfg), [cfg]);
-  const play = useRef(newPlay());
+/** `speed`: times as fast, without its music (the tests') */
+export function SkipBeat({ b, onEnd, id = 'gym', speed = 1 }: Omit<MinigameProps, 'onEnd'> & { onEnd: (won: boolean, verdict: Verdict) => void; id?: SongId; speed?: number }) {
+  const cfg = b.playables.skipBeat;
+  const song = useMemo(() => newSong(id, speed), [id, speed]);
+  const play = useRef<Play>(null!);
+  play.current ??= newPlay(tapDelay.known);
+  const { height: H } = useWindowDimensions();
   // the music is made for the game's own song: another one plays without it
-  const music = songKey(song) === MUSIC_KEY && useFeel.getState().music ? SKIP_BEAT_MUSIC : null;
+  const music = songKey(song) === BEAT_MUSIC[id].key && useFeel.getState().music ? BEAT_MUSIC[id].file : null;
   const clock = useRef<BeatClock | null>(null);
   const [t, setT] = useState(0);
   const done = useRef(false);
@@ -116,10 +135,19 @@ export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatCo
     let alive = true;
     const loop = () => {
       const now = clock.current!.tick();
+      // one you let go by: you hear it and feel it, as a tap on nothing (which already said so for the note it spoiled)
+      const { hits, spoiled } = play.current;
+      const gone = song.notes.filter((n) => !hits[n.id]);
       passBeat(play.current, song, now, cfg);
-      setT(now);
+      if (gone.some((n) => hits[n.id]?.hit === 'miss' && !spoiled[n.id])) wrong();
+      tapDelay.known = play.current.delay;
+      // a try that went wrong: back to its start, the music too
+      const back = settle(play.current, song, now);
+      if (back !== null) clock.current!.seek(back);
+      setT(back ?? now);
       if (now > song.end + END_S) {
-        if (!done.current) end.current(verdict(beatScore(play.current, song, cfg), cfg) !== 'again');
+        const how = verdict(beatScore(play.current, song, cfg), cfg);
+        if (!done.current) end.current(how !== 'again', how);
         done.current = true;
         return;
       }
@@ -127,7 +155,7 @@ export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatCo
     };
     const away = AppState.addEventListener('change', (s) => s === 'active' && clock.current?.resume());
     // the clock starts once the pictures are there
-    preloadPics(PICS).then(() => {
+    preloadPics(picsOf(id)).then(() => {
       if (!alive) return;
       clock.current = beatClock(music);
       raf = requestAnimationFrame(loop);
@@ -139,98 +167,121 @@ export function SkipBeat({ b, onEnd, config }: MinigameProps & { config?: BeatCo
       clock.current?.stop();
       clock.current = null;
     };
-  }, [song, cfg, music]);
+  }, [song, cfg, music, id]);
 
   const tap = () => {
-    if (!clock.current || done.current) return;
+    if (!clock.current || done.current || clock.current.seeking()) return;
+    const before = play.current.strayAt;
     tapBeat(play.current, song, clock.current.now(), cfg);
-    haptic('tap', null); // (only its music)
+    // (only its music, unless you tapped on nothing)
+    if (play.current.strayAt !== before) wrong();
+    else haptic('tap', null);
+  };
+  const skip = () => {
+    const to = clock.current && skipPractice(play.current, song, clock.current.now());
+    if (to == null) return;
+    clock.current!.seek(to);
+    setT(to);
   };
   const over = t >= song.end;
   const v = verdict(beatScore(play.current, song, cfg), cfg);
   return (
     <View style={StyleSheet.absoluteFill} testID="skip-beat" onStartShouldSetResponder={() => true} onResponderGrant={tap}>
-      <Stage song={song} hits={play.current.hits} t={t} />
+      <Stage song={song} play={play.current} t={t} />
+      {song.phrases[phraseAt(song, t)].practice && (
+        <View style={{ position: 'absolute', right: 14, top: H * 0.315 }}>
+          <StickerButton size="s" kind="light" label={tr('Skip')} onPress={skip} testID="beat-skip" />
+        </View>
+      )}
       {over && <TheEnd {...END[v]} age={t - song.end} testID={`beat-${v}`} />}
     </View>
   );
 }
 
-type Hits = ReturnType<typeof newPlay>['hits'];
-interface SceneProps {
-  /** the phrase on now, and where we are in it, in beats */
-  p: Phrase;
-  at: number;
-  /** 1 on the beat, gone before the next one */
-  pop: number;
-  /** its notes: when (in beats) and what happened to them so far (`age`: beats since) */
-  notes: { beat: number; hit?: Hit; age: number }[];
-  /** the last thing that happened to you in this scene (beats ago) */
-  last?: { hit: Hit; age: number };
-  W: number;
-  H: number;
-  u: number;
-}
+/** A mistake: heard and felt */
+const wrong = () => haptic('error', 'buzz');
 
-/** The song at time `t` (also a still frame for the minigames screen) */
-export function Stage({ song, hits, t }: { song: ReturnType<typeof newSong>; hits: Hits; t: number }) {
+/** What each of Freya's exercises is and what you do in it, on screen while you learn it (in the song, only its name; in the remix, neither) */
+const TITLE: Partial<Record<BeatScene, { name: string; how: string }>> = {
+  plates: { name: tr('Plates'), how: tr('Tap when the plate reaches her') },
+  pushups: { name: tr('Push-ups'), how: tr('He says down. Tap to push her up') },
+  medball: { name: tr('Medicine ball'), how: tr('Tap when the ball reaches her') },
+  squat: { name: tr('Squats'), how: tr('He says down. Tap to stand her up') },
+  boxes: { name: tr('Box jumps'), how: tr('Finn jumps first. Copy his rhythm') },
+  shaker: { name: tr('Shaker'), how: tr('Shake three times, then flex') },
+};
+
+/** What each part says, big: whose turn it is */
+const SIGN: Partial<Record<Turn, string>> = { watch: tr('Watch'), practice: tr('Practice!'), song: tr('The song!'), yours: tr('Your turn!') };
+
+/** The song at time `t` */
+export function Stage({ song, play, t }: { song: Song; play: Play; t: number }) {
   const { width: W, height: H } = useWindowDimensions();
   const u = Math.min(W / 360, H / 700);
+  const { hits } = play;
   const i = phraseAt(song, t);
   const p = song.phrases[i];
   const at = (t - p.start) / p.beat;
   const pop = Math.exp(-(((at % 1) + 1) % 1) * 5);
   const mine = song.notes.filter((n) => n.phrase === i);
   const notes = mine.map((n) => ({ beat: (n.t - p.start) / p.beat, hit: hits[n.id]?.hit, age: hits[n.id] ? (t - hits[n.id].at) / p.beat : 0 }));
+  const slip = play.strayAt === undefined ? Infinity : (t - play.strayAt) / p.beat;
   let last: SceneProps['last'];
   for (const n of song.notes) if (hits[n.id] && song.phrases[n.phrase].scene === p.scene) last = { hit: hits[n.id].hit, age: (t - hits[n.id].at) / p.beat };
+  if (slip < (last?.age ?? Infinity)) last = { hit: 'miss', age: slip };
   const Scene = SCENE[p.scene];
-  const firstOfRemix = p.remix && !song.phrases[i - 1]?.remix;
-  const answering = p.scene === 'copy' ? at >= 3.6 : true;
+  const title = TITLE[p.scene];
+  const top = H * 0.075;
+  // what's going on, and for how many beats
+  const parts = useMemo(() => turns(song), [song]);
+  const now = parts.filter((x) => x.t <= t).pop();
+  const again = play.again === i;
+  const turn = now && SIGN[now.turn] ? { ...now, text: again && now.turn === 'practice' ? tr('Again!') : SIGN[now.turn]!, age: (t - Math.max(now.t, again ? p.start : 0)) / p.beat } : null;
+  const tries = hearts(play, song, i);
+  const yours = now?.turn === 'practice' || now?.turn === 'yours';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Scenery scene={p.scene} W={W} H={H} />
-      <Scene p={p} at={at} pop={pop} notes={notes} last={last} W={W} H={H} u={u} />
-      <Dots p={p} at={at} pop={pop} W={W} H={H} u={u} />
-      {at < 0 ? (
-        <Center y={H * 0.2}>
+      {/* whose turn it is (behind what they throw) */}
+      {turn && (
+        <Center y={H * 0.245}>
+          <View style={{ transform: [{ scale: 1 + 0.55 * Math.exp(-turn.age * 3.5) + (yours ? 0.05 * pop : 0) }] }} testID={`beat-${turn.turn}`}>
+            <Sign text={turn.text} color={turn.turn === 'song' ? S.pink : TURN[turn.turn]} size={(turn.turn === 'song' ? 42 : 34) * u} />
+          </View>
+        </Center>
+      )}
+      {tries && (
+        <Center y={H * 0.325}>
+          <View style={{ flexDirection: 'row', gap: 5 * u }} testID={`beat-hearts-${tries.got}`}>
+            {Array.from({ length: tries.of }, (_, k) => <Icon key={k} name="heart" size={27 * u} color={k < tries.got ? S.pink : S.dark} fill={k < tries.got ? S.pink : S.dark} outline="#fff" />)}
+          </View>
+        </Center>
+      )}
+      <Scene p={p} at={at} pop={pop} notes={notes} last={last} slip={slip} W={W} H={H} u={u} />
+      <BeatLane song={song} parts={parts} i={i} again={again} wrong={tryOf(play, song, i) === 'wrong'} play={play} t={t} demo={p.demo && at > -1 && now?.turn !== 'song'} pop={pop} W={W} H={H} u={u} />
+      {(title || p.remix) && (
+        <Center y={top}>
+          <Sign text={p.remix ? tr('All together!') : title!.name} color={S.gold} size={25 * u} />
+        </Center>
+      )}
+      {title && learning(song, i) && (
+        <Center y={top + 49 * u}>
+          <View style={[stickerSm, { backgroundColor: '#fff', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 3, maxWidth: 340 * u }]} testID="beat-how">
+            <Text style={{ fontFamily: FONT.black, color: INK, fontSize: 16.5 * u, lineHeight: 23 * u, textAlign: 'center' }}>{title.how}</Text>
+          </View>
+        </Center>
+      )}
+      {at < 0 && (
+        <Center y={H * 0.24}>
           <OutlinedText style={{ color: '#fff', fontSize: 96 * u * (1 + 0.25 * pop), lineHeight: 130 * u }} stroke={5}>
             {String(Math.min(4, Math.ceil(-at)))}
           </OutlinedText>
-        </Center>
-      ) : (
-        <Center y={H * 0.09}>
-          {firstOfRemix || (p.remix && at < 1.5) ? (
-            <Sign text={tr('REMIX!')} color={S.pink} size={26 * u * (1 + 0.12 * pop)} />
-          ) : p.demo || !answering ? (
-            <Sign text={tr('Watch')} color={S.dark} size={19 * u} />
-          ) : (
-            <Sign text={tr('Your turn!')} color={S.pink} size={19 * u * (1 + 0.1 * pop)} />
-          )}
         </Center>
       )}
     </View>
   );
 }
 
-/** How the one you play looks right now */
-function you(last: SceneProps['last'], pop: number, hold = 0.9) {
-  if (last && last.hit === 'miss' && last.age < 1.3) return { pose: 'miss', rot: 9 * Math.sin(last.age * 14) * Math.exp(-last.age * 3), sx: 1, sy: 1, lift: 0 };
-  if (last && last.hit !== 'miss' && last.age < hold) {
-    const e = Math.exp(-last.age * 6);
-    return { pose: 'hit', rot: last.hit === 'ok' ? 7 * Math.sin(last.age * 18) * e : 0, sx: 1 - 0.12 * e, sy: 1 + 0.16 * e, lift: 22 * Math.sin(clamp(last.age * 1.6) * Math.PI) };
-  }
-  return { pose: 'idle', rot: 0, sx: 1 + 0.045 * pop, sy: 1 - 0.06 * pop, lift: 0 };
-}
-const bounce = (pop: number) => ({ sx: 1 + 0.04 * pop, sy: 1 - 0.055 * pop });
-/** is this one giving a cue now? (it holds the pose for most of the beat) */
-const cueing = (p: Phrase, at: number) => p.calls.some((c) => at >= c && at < c + 0.7);
-
-/** A round thing of the gym, its middle at (x, y) (its sticker has room round it: `mid` is how far down its middle is) */
-function Round({ src, mid = 0.632, x, y, r, opacity = 1, rot = 0 }: { src: number; mid?: number; x: number; y: number; r: number; opacity?: number; rot?: number }) {
-  const size = r * 3.1;
-  return <Pic source={src} fit="contain" style={{ position: 'absolute', left: x - size / 2, top: y - size * mid, width: size, height: size, opacity, transformOrigin: `50% ${mid * 100}%`, transform: [{ rotate: `${rot}deg` }] }} />;
-}
 const Plate = ({ color, ...p }: { x: number; y: number; r: number; color: number; opacity?: number }) => <Round src={PLATE[color]} {...p} />;
 
 /** Finn throws, Freya catches over her head two beats later */
@@ -244,7 +295,8 @@ function Plates({ p, at, pop, notes, last, W, H, u }: SceneProps) {
   return (
     <>
       <Actor poses={FINN} pose={last?.hit === 'miss' && last.age < 0.9 && !cueing(p, at) ? 'oops' : cueing(p, at) ? 'cue' : p.calls.some((c) => at < c && at > c - 0.6) ? 'wind' : 'idle'} x={fx} y={floor} h={h} {...bounce(pop)} />
-      <Actor poses={FREYA} x={yx} y={floor} h={h} {...me} />
+      {/* (turned round: he's on her left) */}
+      <Actor poses={FREYA} x={yx} y={floor} h={h} {...me} flip />
       {notes.map((n, i) => {
         const from = n.beat - 2;
         if (at < from) return null;
@@ -252,22 +304,14 @@ function Plates({ p, at, pop, notes, last, W, H, u }: SceneProps) {
         const r = 30 * u;
         if (!n.hit) {
           const k = clamp((at - from) / 2);
-          return <Plate key={i} r={r} color={color} x={fx + 20 * u + (yx - fx - 20 * u) * k} y={floor - h * 0.75 + (top - floor + h * 0.75) * k - 4 * k * (1 - k) * 170 * u} />;
+          return <Plate key={i} r={r} color={color} x={fx + 20 * u + (yx - fx - 20 * u) * k} y={floor - h * 0.75 + (top - floor + h * 0.75) * k - 4 * k * (1 - k) * 125 * u} />;
         }
         if (n.hit === 'miss') return <Plate key={i} r={r} color={color} x={yx + n.age * 90 * u} y={top + 30 * u - 130 * u * n.age + 230 * u * n.age * n.age} opacity={clamp(2.4 - n.age)} />;
         return <Plate key={i} r={r} color={color} x={yx} y={top - me.lift} opacity={clamp((0.95 - n.age) * 6)} />;
       })}
       {p.calls.map((c) => <Say key={c} text={tr('hup!')} x={fx} y={floor - h - 52 * u} age={at - c} u={u} />)}
+      <You x={yx} y={floor} u={u} />
       <Verdicts notes={notes} good={tr('HA!')} x={yx} y={top - 92 * u} u={u} />
-    </>
-  );
-}
-
-/** What you say when it goes well (a bit off: smaller) or wrong */
-function Verdicts({ notes, good, x, y, u }: { notes: SceneProps['notes']; good: string; x: number; y: number; u: number }) {
-  return (
-    <>
-      {notes.map((n, i) => (n.hit ? <Say key={i} text={n.hit === 'perfect' ? good : n.hit === 'ok' ? tr('phew') : tr('OW!')} loud={n.hit === 'perfect'} x={x} y={y} age={n.age} u={u} /> : null))}
     </>
   );
 }
@@ -368,9 +412,6 @@ function Net({ x, floor, h, W, H, u }: { x: number; floor: number; h: number; W:
   }, [x, floor, h, W, H, u]);
 }
 
-/** A jump that's already off the floor when you tap */
-const hop = (last: SceneProps['last'], high: number) => (last && last.hit !== 'miss' && last.age < 0.62 ? high * Math.sin((0.22 + (last.age / 0.62) * 0.78) * Math.PI) : 0);
-
 /** Rin and Nia turn the rope; it's under Finn's feet on every note */
 function Rope({ p, at, pop, notes, last, W, H, u }: SceneProps) {
   const floor = H * 0.84;
@@ -400,7 +441,7 @@ function Rope({ p, at, pop, notes, last, W, H, u }: SceneProps) {
       <Actor poses={JUMPER} x={W / 2} y={floor} h={h} {...me} lift={hop(last, 46 * u)} />
       {front && rope}
       {p.calls.map((c) => <Say key={c} text={tr('faster!')} loud x={W / 2 + 84 * u} y={floor - 216 * u} age={at - c} u={u} />)}
-      <Verdicts notes={notes} good="hop!" x={W / 2} y={floor - h - 100 * u} u={u} />
+      <Verdicts notes={notes} good={tr('hop!')} x={W / 2} y={floor - h - 100 * u} u={u} />
     </>
   );
 }
@@ -471,32 +512,19 @@ function Tread({ p, at, pop, notes, last, W, H, u }: SceneProps) {
         const y = belt - r - (go < 0 ? 900 * u * go * go : 0) - (hit ? 120 * u * Math.sin(clamp(n.age) * Math.PI) : 0);
         return <Round key={i} src={PLATE[i % 2]} x={x} y={y} r={r} rot={go * 190} opacity={hit ? clamp(1.6 - n.age) : clamp((3.1 - go) * 4)} />;
       })}
-      <Verdicts notes={notes} good="hup!" x={kx - 20 * u} y={belt - h - 112 * u} u={u} />
+      <Verdicts notes={notes} good={tr('hup!')} x={kx - 20 * u} y={belt - h - 112 * u} u={u} />
     </>
   );
 }
 
-const SCENE: Record<BeatScene, (p: SceneProps) => ReactNode> = { plates: Plates, copy: Copy, rematch: Rematch, rope: Rope, selfie: Selfie, tread: Tread };
-
-/** The beat: four dots a bar. In the class they also show Ren's beats (pink; the beat we're on is gold), so you can read them back on your turn. */
-function Dots({ p, at, pop, W, H, u }: Pick<SceneProps, 'p' | 'at' | 'pop' | 'W' | 'H' | 'u'>) {
-  const now = ((Math.floor(at) % 4) + 4) % 4;
-  return (
-    <View style={{ position: 'absolute', left: 0, width: W, top: H * 0.92, flexDirection: 'row', justifyContent: 'center', gap: 15 * u }}>
-      {[0, 1, 2, 3].map((i) => {
-        const his = p.scene === 'copy' && p.calls.includes(i) && at >= i;
-        const d = 24 * u;
-        return <View key={i} style={[stickerSm, { width: d, height: d, borderRadius: d, backgroundColor: i === now ? S.gold : his ? S.pink : S.dark }, his && { borderColor: i === now ? S.pink : '#fff' }, { transform: [{ scale: i === now ? 1 + 0.35 * pop : 1 }] }]} />;
-      })}
-    </View>
-  );
-}
+const SCENE: Record<BeatScene, (p: SceneProps) => ReactNode> = { plates: Plates, copy: Copy, rematch: Rematch, rope: Rope, selfie: Selfie, tread: Tread, pushups: Pushups, medball: Medball, squat: Squat, boxes: Boxes, shaker: Shaker };
 
 /** The scenery: flat and simple, one colour a scene */
 function Scenery({ scene, W, H }: { scene: BeatScene; W: number; H: number }) {
   return useMemo(() => {
-    const floor = scene === 'plates' ? H * 0.76 : scene === 'selfie' ? H * 0.8 : scene === 'tread' ? H * 0.7 : H * 0.6;
-    const [a, b2, ground] = { plates: ['#ffe07a', '#ffc92e', '#139a5f'], copy: ['#b6f5c4', '#6fd18d', '#e8c48a'], rematch: ['#a6d4ff', '#5aa9ff', '#ff8a3d'], rope: ['#ffd3a6', '#ff9f6b', '#4fb3a5'], selfie: ['#d9c2ff', '#a98bff', '#7a5fd0'], tread: ['#bff3f0', '#66cfd6', '#8d80bd'] }[scene];
+    if (scene === 'plates' || scene === 'pushups' || scene === 'medball' || scene === 'squat' || scene === 'boxes' || scene === 'shaker') return <GymRoom scene={scene} W={W} H={H} />;
+    const floor = scene === 'selfie' ? H * 0.8 : scene === 'tread' ? H * 0.7 : H * 0.6;
+    const [a, b2, ground] = { copy: ['#b6f5c4', '#6fd18d', '#e8c48a'], rematch: ['#a6d4ff', '#5aa9ff', '#ff8a3d'], rope: ['#ffd3a6', '#ff9f6b', '#4fb3a5'], selfie: ['#d9c2ff', '#a98bff', '#7a5fd0'], tread: ['#bff3f0', '#66cfd6', '#8d80bd'] }[scene];
     return (
       <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
         <Defs>
@@ -506,14 +534,12 @@ function Scenery({ scene, W, H }: { scene: BeatScene; W: number; H: number }) {
           </LinearGradient>
         </Defs>
         <Rect width={W} height={H} fill={`url(#sky-${scene})`} />
-        {scene === 'plates' && <Polygon points={`0,0 ${W},0 0,${H * 0.7}`} fill="#fff" opacity={0.18} />}
         {scene === 'copy' && <Circle cx={W / 2} cy={H * 0.36} r={W * 0.42} fill="#fff" opacity={0.28} />}
         <Rect x={-5} y={floor} width={W + 10} height={H - floor + 5} fill={ground} stroke={INK} strokeWidth={4} />
         {scene === 'copy' && [0.68, 0.77, 0.89].map((y) => <Line key={y} x1={0} x2={W} y1={H * y} y2={H * y} stroke="#c79a5b" strokeWidth={3} />)}
         {scene === 'rematch' && <Line x1={0} x2={W} y1={H * 0.78} y2={H * 0.78} stroke="#fff" strokeWidth={6} />}
         {scene === 'rope' && <Circle cx={W * 0.78} cy={H * 0.24} r={W * 0.16} fill="#fff3c4" opacity={0.8} />}
         {scene === 'tread' && <Polygon points={`${W},0 ${W * 0.35},0 ${W},${H * 0.62}`} fill="#fff" opacity={0.2} />}
-        {scene === 'plates' && <Ellipse cx={W / 2} cy={H * 0.84} rx={W * 0.46} ry={H * 0.035} fill="#0c5a3b" opacity={0.45} />}
       </Svg>
     );
   }, [scene, W, H]);
@@ -523,7 +549,7 @@ function Scenery({ scene, W, H }: { scene: BeatScene; W: number; H: number }) {
 export function SkipBeatAd({ b, t, still }: AdProps) {
   const cfg = b.playables.skipBeat;
   const { W, H } = useBoard();
-  const song = useMemo(() => newSong(cfg), [cfg]);
+  const song = useMemo(() => newSong('gym'), []);
   const i = song.phrases.findIndex((p, k) => p.scene === 'plates' && !p.demo && song.notes.some((n) => n.phrase === k));
   const note = song.notes.find((n) => n.phrase === i)!;
   // a frame of it: Freya with the plate she caught
@@ -535,7 +561,7 @@ export function SkipBeatAd({ b, t, still }: AdProps) {
   } else passBeat(play, song, at, cfg);
   return (
     <>
-      <Stage song={song} hits={play.hits} t={at} />
+      <Stage song={song} play={play} t={at} />
       {!still && <Hand x={W / 2} y={H * 0.72} down={t % 0.5 < 0.16} />}
     </>
   );

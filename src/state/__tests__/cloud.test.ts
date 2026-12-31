@@ -84,7 +84,7 @@ it('a star won now, or on another phone, goes across by itself; the run in progr
 it('nonsense in the cloud is left out', () => {
   expect(readKept('{{')).toBeNull();
   expect(readKept(null)).toBeNull();
-  expect(readKept(JSON.stringify({ wins: { freya: 1, nobody: 3, hana: -1, mei: 'x', haru: 1e9 }, settings: { feed: 'cats', lang: 'xx', at: Date.now() * 2 } }))).toEqual({ wins: { freya: 1 }, beaten: {}, settings: { at: expect.any(Number) } });
+  expect(readKept(JSON.stringify({ wins: { freya: 1, nobody: 3, hana: -1, mei: 'x', haru: 1e9 }, settings: { feed: 'cats', lang: 'xx', at: Date.now() * 2 } }))).toEqual({ wins: { freya: 1 }, beaten: {}, songs: {}, settings: { at: expect.any(Number) } });
   expect(readKept(JSON.stringify({ settings: { at: Date.now() * 2 } }))!.settings.at).toBeLessThanOrEqual(Date.now());
 });
 

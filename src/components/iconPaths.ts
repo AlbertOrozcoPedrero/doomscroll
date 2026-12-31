@@ -6,7 +6,7 @@ import type { TypeId } from '../game/types';
 import type { BadKind } from '../game/deck';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'lock' | 'paw' | 'plane' | 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
+export type IconName = 'music' | 'lock' | 'paw' | 'plane' | 'heart' | 'heartBroken' | 'comment' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'moonPlus' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep' | 'lighthouse';
@@ -16,6 +16,7 @@ export const PATHS: Record<IconName, string> = {
   plane: 'M21 15.5 13.5 11V5a1.5 1.5 0 0 0-3 0v6L3 15.5v2l7.5-2.3v3.6l-2 1.5v1.5l3.5-1 3.5 1v-1.5l-2-1.5v-3.6l7.5 2.3z',
   heart:
     'M12 20.5s-7.6-4.6-9.6-9.3C1 7.9 3.1 4.4 6.7 4.4c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.6 0 5.7 3.5 4.3 6.8-2 4.7-9.6 9.3-9.6 9.3z',
+  comment: 'M12 4c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-1 0-2-.1-2.9-.4L4.5 20.5l1.2-3.6C4 15.6 3 13.6 3 11.3 3 7.2 7 4 12 4z',
   flag: 'M5.5 21V4.5M5.5 4.5c3-1.6 5.6 1.6 8.6 0 1.6-.8 3-1 4.4-.6v9.2c-1.4-.4-2.8-.2-4.4.6-3 1.6-5.6-1.6-8.6 0',
   bookmark: 'M6.5 3.5h11a1 1 0 0 1 1 1v16.2l-6.5-4.4-6.5 4.4V4.5a1 1 0 0 1 1-1z',
   share: 'M21.5 2.5 10.6 13.4M21.5 2.5l-6.8 19-4.1-8.1-8.1-4.1 19-6.8z',
@@ -43,6 +44,7 @@ export const PATHS: Record<IconName, string> = {
   // a finger tapping (with a little ripple above)
   tap: 'M10 13V6.5a1.5 1.5 0 0 1 3 0V12M13 11.2a1.5 1.5 0 0 1 3 0V12.5M16 12a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4-2l-2.6-3.6a1.5 1.5 0 0 1 2.4-1.8L10 16M7.2 6.5a4.3 4.3 0 0 1 8.6 0',
   // playable ads / minigames
+  music: 'M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   gamepad: 'M7.5 7.5h9a5 5 0 0 1 4.8 6.3l-.8 3a2.4 2.4 0 0 1-4 1L14.4 16H9.6l-2.1 1.8a2.4 2.4 0 0 1-4-1l-.8-3A5 5 0 0 1 7.5 7.5zM8 10.5v3.5M6.25 12.25h3.5M15.5 11.5h.01M17.5 13.5h.01',
   // the fake "All" category (your mum takes any post)
   lock: 'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',

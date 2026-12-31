@@ -70,3 +70,35 @@ For another character: change the id, the name and HER LOOK. A pink character (h
 **In the games since 2026-12-26:** ren, rin, kaede, nia, gym (Never Skip a Beat), silas (Bath Time), bianca, bruno and the café's lamp (Order Up!), priya, pranav, lena, lars, juno, jude, mateo, tourists and the airport's trolley, sign and plane (Final Boarding).
 
 All drawn (marisol's second try on 2026-12-26: a message without her character sheet attached).
+
+## Second sheets, for the music games (2026-12-31)
+Bath Time, Order Up! and Final Boarding are deleted; their sprites stay in `assets/sprites/` for the pets, food and travel songs (a sprite nobody `require`s isn't in the app).
+
+**freyagym** (`assets/sprites/freyagym/`, first try): push-up low and high, barbell standing and squatting, medicine ball held and thrown (facing right), tucked jump, shaker, flex. The message is Freya's own with nine new cells, her character sheet, her chibi sheet AND her first sprite sheet attached ("this is a SECOND sheet of the same girl"): `reports/chatgpt-relay/gymbuild.py`. Lying-down poses come out about 30 px of 480 higher than the standing ones: the scene moves them down.
+
+**finngym** (`assets/sprites/finngym/`): **FALLBACK, TO REPLACE as soon as the boys' pictures are finished** (2026-12-31, ChatGPT's picture limit was used up). Finn does Freya's exercises beside her, but the nine files are copies of his other drawings: `pushup-low`, `bar-squat`, `crouch` = finn/wind; `pushup-high`, `bar-stand`, `shaker-hold` = finn/stand; `jump` = finn/cheer; `shaker` = finn/point; `flex` = finn/flex. The message for the real sheet is ready: `finngym-sprites` in `reports/chatgpt-relay/msgs.json` (made by `finngymbuild.py`), in Finn's project, with finn, finnchibi, finnsprites and freyagymsprites attached. Then `sheet.py finngym 480 m pushup-low,pushup-high,bar-stand,bar-squat,jump,crouch,shaker,shaker-hold,flex` writes over the fallbacks; check his size and height in each scene of `FreyaScenes.tsx`, and delete this flag and the one there.
+
+One picture is all it needs. The message, in full:
+
+```
+fitness/finngym-sprites: a GAME SPRITE SHEET of Finn in chibi form, for a rhythm game. Four images are attached. 1: Finn's character sheet: WHO to draw (use its back view for how they look from behind). 2: Finn's chibi sheet: the same person in chibi form. 3: his finished first sprite sheet: this is a SECOND sheet of the same man, so copy his face, hair, stubble, clothes, line thickness, flat colours, proportions and size in the cell exactly. Do NOT repeat its poses. 4: the sheet of his gym partner, Freya, doing the same exercises: copy the POSES and the PROPS from it (the barbell, the green shaker), but every drawing is of Finn: never her face, hair or clothes.
+FORMAT: square 1:1. A 3×3 grid of 9 separate full-body drawings of Finn, each centred in its own cell with a wide empty gap around it. Nothing touches or crosses into another cell.
+SAME SIZE EVERYWHERE: identical proportions in all 9 (about 2.5 heads tall) and the same scale as Freya's. When standing, the feet are at the same height in the cell, near its bottom.
+CAMERA: the same in all 9: at the viewer's eye height, straight on. "From behind" means directly from behind: the back of the head and NO face at all.
+BACKGROUND: one flat pure MAGENTA (#FF00FF) everywhere, also in every gap (between hair strands, arms and body, legs). No floor, no shadow, no gradient, no grid lines, no frames. No magenta or pink anywhere else, and no magenta or pink light.
+READABLE WHEN TINY: shown about 80 pixels tall. Simple, clear silhouette, a clean dark outline, flat cel shading. Hair in a few big chunky shapes, no thin loose hairs.
+THE LOOK: blond messy half-up bun, light stubble, fitted green tank top, black joggers, white trainers, green wristband. Muscular.
+His hands are empty unless a line says what he holds. The same outfit in all 9.
+THE 9 DRAWINGS, row by row, left to right:
+1 side view, head to the RIGHT: a push-up, at the BOTTOM: body one straight line just above the ground, elbows bent, focused. Hands and toes on the ground. (Like drawing 1 of image 4.)
+2 side view, head to the RIGHT: the same push-up at the TOP: arms straight, body one straight line, a confident grin. Same size and place as drawing 1.
+3 from the front: standing tall with a barbell across his shoulders behind his neck, both hands on the bar, one big round yellow plate on each end. Confident. (Like drawing 3 of image 4.)
+4 from the front: the same barbell, at the bottom of a deep squat, knees out, effort. The barbell the same size as in drawing 3.
+5 from the front: in the air, a tucked jump: both knees up to his chest, fists up, feet well off the ground, having fun. (Like drawing 7 of image 4.)
+6 from the front: about to jump: knees bent, arms swung back, looking ahead, a grin. Feet on the ground.
+7 from the front: shaking a green protein shaker bottle beside his head with both hands, eyes shut, all energy. (Like drawing 8 of image 4.)
+8 from the front: holding the same green shaker bottle in one hand at chest height, the other fist on his hip, relaxed smile.
+9 from the front: flexing both biceps, winking, very proud.
+He is an adult in his 20s drawn in chibi style: cute, never childlike in outfit or behaviour. Tasteful. No text, letters, numbers, effects, speed lines or other people.
+Create the image now. After it, reply with ONE line only: fitness/finngym-sprites · done.
+```

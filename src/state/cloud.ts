@@ -1,11 +1,11 @@
 /**
- * What follows you to another phone: your stars (`meta.wins`), the difficulties you've beaten (`meta.beaten`) and settings (whose posts, language). Not the run.
+ * What follows you to another phone: your stars (`meta.wins`), the difficulties you've beaten (`meta.beaten`), your best in each music game (`meta.songs`) and settings (whose posts, language). Not the run.
  *
  *   iPhone   iCloud, with the player's own account: we never see it.
  *   Android  nothing to do here: Google's own backup brings the whole save back (allowBackup, on by default).
  *            Play Games' saves need an id from Play Console; its place is `openCloud`.
  *
- * Two phones never lose a star: of each character, the most wins and the highest difficulty either has. Settings: the last ones changed.
+ * Two phones never lose a star: of each character, the most wins, the highest difficulty and the best song either has. Settings: the last ones changed.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
@@ -21,9 +21,10 @@ const CLOUD_KEY = 'doomscroll.v1';
 const KEY = 'doomscroll/cloud/v1';
 const MAX_WINS = 100_000;
 const MAX_DIFFICULTY = 100;
+const MAX_SONG = 100;
 
 interface Settings { feed?: Feed; lang?: Lang; at: number }
-export interface Kept { wins: Record<string, number>; beaten: Record<string, number>; settings: Settings }
+export interface Kept { wins: Record<string, number>; beaten: Record<string, number>; songs: Record<string, number>; settings: Settings }
 
 export interface Cloud {
   read(): string | null;
@@ -52,12 +53,13 @@ const counts = (x: unknown, max: number): Record<string, number> =>
 /** What's in the cloud, only what makes sense (null: nothing, or it can't be read) */
 export function readKept(text: string | null): Kept | null {
   try {
-    const { wins, beaten, settings } = JSON.parse(text ?? 'null') as { wins?: unknown; beaten?: unknown; settings?: Partial<Record<keyof Settings, unknown>> };
+    const { wins, beaten, songs, settings } = JSON.parse(text ?? 'null') as { wins?: unknown; beaten?: unknown; songs?: unknown; settings?: Partial<Record<keyof Settings, unknown>> };
     const at = Number(settings?.at);
     return {
       wins: counts(wins, MAX_WINS),
       // (more than this version has: another phone's is newer, and it stays)
       beaten: counts(beaten, MAX_DIFFICULTY),
+      songs: counts(songs, MAX_SONG),
       settings: {
         ...(isFeed(settings?.feed) ? { feed: settings.feed } : {}),
         ...(LANGS.includes(settings?.lang as Lang) ? { lang: settings!.lang as Lang } : {}),
@@ -76,6 +78,7 @@ const most = (a: Record<string, number>, b: Record<string, number>) =>
 export const merge = (a: Kept, b: Kept): Kept => ({
   wins: most(a.wins, b.wins),
   beaten: most(a.beaten, b.beaten),
+  songs: most(a.songs, b.songs),
   settings: b.settings.at > a.settings.at ? b.settings : a.settings,
 });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -103,7 +106,7 @@ async function sync(cloud: Cloud): Promise<void> {
   const { save, kept } = useRunStore.getState();
   // (the guided run's save isn't yours: when it ends)
   if (!save || kept) return;
-  const here: Kept = { wins: save.meta.wins, beaten: save.meta.beaten, settings: await settingsHere(save.feed) };
+  const here: Kept = { wins: save.meta.wins, beaten: save.meta.beaten, songs: save.meta.songs, settings: await settingsHere(save.feed) };
   const there = readKept(cloud.read());
   const all = there ? merge(here, there) : sorted(here);
   if (!same(all.settings, here.settings)) {
@@ -114,22 +117,22 @@ async function sync(cloud: Cloud): Promise<void> {
   const { feed } = all.settings;
   useRunStore.getState().apply((s) => {
     // (as it is now: a run may have just been won)
-    const [wins, beaten] = [most(s.meta.wins, all.wins), most(s.meta.beaten, all.beaten)];
-    const news = !same(wins, most(s.meta.wins, {})) || !same(beaten, most(s.meta.beaten, {}));
+    const [wins, beaten, songs] = [most(s.meta.wins, all.wins), most(s.meta.beaten, all.beaten), most(s.meta.songs, all.songs)];
+    const news = !same(wins, most(s.meta.wins, {})) || !same(beaten, most(s.meta.beaten, {})) || !same(songs, most(s.meta.songs, {}));
     const taken = !same(all.settings, here.settings) && s.feed !== feed;
-    return !news && !taken ? s : { ...s, ...(taken ? { feed } : {}), meta: { ...s.meta, wins, beaten } };
+    return !news && !taken ? s : { ...s, ...(taken ? { feed } : {}), meta: { ...s.meta, wins, beaten, songs } };
   });
-  const empty = !Object.keys(all.wins).length && !all.settings.at;
+  const empty = !Object.keys(all.wins).length && !Object.keys(all.songs).length && !all.settings.at;
   if (!empty && !same(all, there && sorted(there))) cloud.write(JSON.stringify(all));
 }
 
-/** Once the save is loaded: now, when a star or a setting changes, and when another phone does. It returns how to stop */
+/** Once the save is loaded: now, when a star, a song or a setting changes, and when another phone does. It returns how to stop */
 export function watchCloud(cloud = openCloud()): () => void {
   if (!cloud) return () => {};
   // (listening first: that's what makes the iPhone bring the newest)
   const off = cloud.onChange(() => void syncCloud(cloud));
   const stop = useRunStore.subscribe((now, was) => {
-    if (now.save && (now.save.meta.wins !== was.save?.meta.wins || now.save.meta.beaten !== was.save?.meta.beaten || now.save.feed !== was.save?.feed)) void syncCloud(cloud);
+    if (now.save && (now.save.meta.wins !== was.save?.meta.wins || now.save.meta.beaten !== was.save?.meta.beaten || now.save.meta.songs !== was.save?.meta.songs || now.save.feed !== was.save?.feed)) void syncCloud(cloud);
   });
   void syncCloud(cloud);
   return () => {

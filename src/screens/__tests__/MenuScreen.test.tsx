@@ -7,7 +7,7 @@ import { drawStickers, TAP_MOODS } from '../../components/MenuStickers';
 import { CHARACTER_MAP, Feed } from '../../game/characters';
 import { MenuScreen } from '../MenuScreen';
 import { CollectionScreen } from '../CollectionScreen';
-import { MinigamesScreen } from '../MinigamesScreen';
+import { withSong } from '../MusicGamesScreen';
 import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
 import WALL from '../../../assets/menu/wall.json';
@@ -140,25 +140,31 @@ describe('main menu wall', () => {
   });
 });
 
-describe('practice minigames', () => {
-  it('The minigames screen: pick a game (its frame behind), Play runs it with the same rules', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    await render(<MinigamesScreen b={BASE} player={makeSave()} onBack={() => {}} />);
+describe('music games', () => {
+  it('from the menu: a tile for each girl, only the songs that are made can be played, and leaving one brings you back', async () => {
+    await render(menu());
     await flush();
-    expect(screen.getByTestId('minigames-screen')).toBeTruthy();
-    expect(screen.getByTestId('preview-skipBeat')).toBeTruthy();
-    for (const id of ['bath', 'orderUp', 'boarding']) {
-      await fireEvent.press(screen.getByTestId(`minigame-${id}`));
-      await act(async () => {
-        await new Promise((r) => setTimeout(r, 450)); // fade to black, swap, fade in
-      });
-      expect(screen.getByTestId(`preview-${id}`)).toBeTruthy();
-    }
-    await fireEvent.press(screen.getByTestId('play-minigame'));
-    expect(screen.getByTestId('minigame')).toBeTruthy();
-    expect(screen.getByText(/nothing at stake/)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('game-cancel'));
-    expect(screen.queryByTestId('minigame')).toBeNull();
+    await fireEvent.press(screen.getByTestId('menu-music'));
+    expect(screen.getAllByTestId(/^song-tile-/)).toHaveLength(16);
+    await fireEvent.press(screen.getByTestId('song-tile-kaede'));
+    expect(screen.queryByTestId('song')).toBeNull();
+    await fireEvent.press(screen.getByTestId('song-tile-freya'));
+    expect(screen.getByTestId('skip-beat')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('song-close'));
+    expect(screen.queryByTestId('song')).toBeNull();
+    await fireEvent.press(screen.getByTestId('song-tile-hana'));
+    expect(screen.getByTestId('falling-tiles')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('song-close'));
+    await fireEvent.press(screen.getByTestId('music-games-back'));
+    expect(screen.queryByTestId('music-games-screen')).toBeNull();
+  });
+
+  it('the best of each song only goes up', () => {
+    const { meta } = makeSave();
+    const ok = withSong(meta, 'freya', 'ok');
+    expect(ok.songs).toEqual({ freya: 1 });
+    expect(withSong(ok, 'freya', 'again')).toBe(ok);
+    expect(withSong(withSong(ok, 'freya', 'superb'), 'freya', 'ok').songs).toEqual({ freya: 2 });
   });
 });
 

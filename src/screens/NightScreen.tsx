@@ -969,7 +969,6 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         gameId={current?.playable?.game ?? ''}
         b={ctx.b}
         stakes={current?.playable ? { play: describePlayable(current.playable.play), lose: describePlayable(current.playable.lose) } : undefined}
-        player={save}
         onDone={onGameDone}
       />
       <PackModal

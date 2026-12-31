@@ -1041,6 +1041,7 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
       wins: counts ? { ...save.meta.wins, [who]: (save.meta.wins[who] ?? 0) + 1 } : save.meta.wins,
       beaten: firstWin ? { ...save.meta.beaten, [who]: difficultyOf(save) } : save.meta.beaten,
+      songs: save.meta.songs,
     },
     // you slept: the next night starts rested
     sleepPct: 0,
