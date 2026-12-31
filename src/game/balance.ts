@@ -27,6 +27,22 @@ export interface BossRules {
   belowFull?: number;
   /** this many more bad posts in tonight's feed */
   moreBad?: number;
+  /** each hand takes this much clout */
+  hitCost?: number;
+  /** a kind of hand, another after each one, takes all your clout (NightState.taxed) */
+  taxed?: true;
+  /** after each hand, this many of the next good posts are skipped, with your skips */
+  autoSkip?: number;
+  /** your friends are off until you've made this many hands */
+  offline?: number;
+  /** objects can't be used */
+  noObjects?: true;
+  /** posts liked in this many targets before tonight's can't be liked */
+  noRelike?: number;
+  /** hands of another kind than tonight's first × this */
+  notFirst?: number;
+  /** after each hand, this many of the next good posts are liked for you */
+  autoLike?: number;
 }
 
 /** What a difficulty changes, on top of the ones before it (difficulty.ts) */
@@ -123,6 +139,20 @@ export interface Balance {
     repost: number;
     /** Bedtime: this many hands fewer */
     fewerHands: number;
+    /** Paywall: clout each hand takes */
+    hitCost: number;
+    /** Autoplay: good posts it skips for you after each hand */
+    autoSkip: number;
+    /** Airplane Mode: hands your friends are off for */
+    offline: number;
+    /** Old News: how many targets back a like still counts */
+    noRelike: number;
+    /** Echo Chamber: hands of another kind than the first × this */
+    notFirst: number;
+    /** Unrealistic Standards: the target × this */
+    target: number;
+    /** Butterfingers: posts it likes for you after each hand */
+    autoLike: number;
   };
   /** Tonight's boss's rules for how hands score (never in BASE: a boss puts them in for its night) */
   tonight?: BossRules;
@@ -366,7 +396,7 @@ export const BASE: Balance = {
 
   run: { rounds: 8 },
 
-  bosses: { firstHand: 0.5, moreBad: 4, skips: 0.5, lowEffort: 0.5, ghosted: 1, repost: 0.25, fewerHands: 1 },
+  bosses: { firstHand: 0.5, moreBad: 4, skips: 0.5, lowEffort: 0.5, ghosted: 1, repost: 0.25, fewerHands: 1, hitCost: 2, autoSkip: 2, offline: 2, noRelike: 1, notFirst: 0.5, target: 2, autoLike: 2 },
 
   events: { maxActionsPerEvent: 8, maxActionsPerNight: 400, logSize: 40 },
 

@@ -4,10 +4,10 @@
  */
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BOSS_MAP, bossText } from '../game/bosses';
+import { BOSS_MAP, BossPick, bossText } from '../game/bosses';
 import { getBalance } from '../game/balance';
 import { layersNamed } from '../game/deck';
-import { BossId, TypeId } from '../game/types';
+import { BossId } from '../game/types';
 import { friendOf } from '../game/friends';
 import { FONT } from './AnimeText';
 import { RichText } from './Chips';
@@ -70,11 +70,11 @@ export function ItemTip({ id, ...tip }: { id: string; title: string; text?: stri
   return <Tip {...tip} pic={<ItemPic id={id} size={TIP_PIC} radius={friendOf(id) ? TIP_PIC / 2 : 11} />} />;
 }
 
-export const BOSS_COLOR = { minor: '#c46e18', major: '#be302d' } as const;
-const BOSS_NOTE = { minor: '#ffb066', major: '#ff8f8f' } as const;
+export const BOSS_COLOR = { minor: '#c46e18', major: '#be302d', final: '#8425b8' } as const;
+const BOSS_NOTE = { minor: '#ffb066', major: '#ff8f8f', final: '#e0a3ff' } as const;
 
 /** A boss: what it does */
-export function BossTip({ id, note, banned, children }: { id: BossId; note: string; /** the category it has banned tonight */ banned?: TypeId; children?: ReactNode }) {
+export function BossTip({ id, note, picked, children }: { id: BossId; note: string; /** what it has picked for tonight */ picked?: BossPick; children?: ReactNode }) {
   const boss = BOSS_MAP[id];
   return (
     <Tip
@@ -86,7 +86,7 @@ export function BossTip({ id, note, banned, children }: { id: BossId; note: stri
       title={boss.name}
       note={note}
       noteColor={BOSS_NOTE[boss.tier]}
-      text={bossText(id, banned)}
+      text={bossText(id, picked)}
     >
       {children}
     </Tip>

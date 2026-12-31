@@ -156,7 +156,8 @@ function BossCard({ save, id, onTip, onChange }: { save: SaveData; id: BossId; o
       <View style={[styles.bossPic, styles.pic]}>
         <BossPic id={id} size={STORE_PIC - 6} />
       </View>
-      <Text style={styles.handle} numberOfLines={1}>{boss.name}</Text>
+      {/* (a long name gets smaller: the web doesn't do it by itself) */}
+      <Text style={[styles.handle, boss.name.length > 15 && { fontSize: boss.name.length > 21 ? 9.5 : 11, marginHorizontal: -6 }]} numberOfLines={1}>{boss.name}</Text>
       <View style={{ flex: 1 }} />
       {canChangeBoss(save) ? (
         <StickerButton kind="dark" size="xs" onPress={onChange} disabled={save.clout < changeBossCost(save)} style={styles.cardBtn} testID="change-boss" accessibilityLabel={tr`Change the boss, ${boss.name}`}>
@@ -535,7 +536,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </Popover>
 
       <Popover anchor={boss ? bossTip : null} onClose={() => setBossTip(null)} prefer="below" testID="boss-tip">
-        {boss && <BossTip id={boss} banned={ctxFromSave(save).b.tonight?.banned} note={tr('Boss')} />}
+        {boss && <BossTip id={boss} picked={{ banned: ctxFromSave(save).b.tonight?.banned }} note={tr('Boss')} />}
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + FEED_BOTTOM }]}>

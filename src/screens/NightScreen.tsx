@@ -496,7 +496,9 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
 
   const current = night.posts[night.index];
   // what's on tonight (boss, buffs…): either side of your hand
-  const activeTile = useMemo(() => <ActiveTile night={night} width={W} places={ctx.b.hand.size} />, [night, W, ctx]);
+  // (what a boss does after a hit, the clout it takes and the next one it picks, shows once that hit has landed)
+  const [bossShown, setBossShown] = useState({ lost: night.lost ?? 0, taxed: night.taxed });
+  const activeTile = useMemo(() => <ActiveTile night={{ ...night, taxed: bossShown.taxed }} width={W} places={ctx.b.hand.size} />, [night, bossShown.taxed, W, ctx]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
     () => ({
@@ -533,13 +535,14 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // Rage bait's lock on the like button: was it on the post before this one too
   const rageAt = useRef({ index: night.index, now: false, before: false });
   if (rageAt.current.index !== night.index) rageAt.current = { index: night.index, now: false, before: rageAt.current.now };
-  if (night.noLikes && current && isInteractive(current)) rageAt.current.now = true;
+  const old = !!current?.old && !current.skipped;
+  if ((night.noLikes || old) && current && isInteractive(current)) rageAt.current.now = true;
   const rageBefore = rageAt.current.before;
   const counts = useMemo(
     // likes left: the places still open in tonight's hands (an Ad in your hand takes one too)
-    () => ({ scrolls: skipsLeft(ctx, night), likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore ? { rage: { n: night.noLikes ?? 0, was: rageBefore } } : {}) }),
+    () => ({ scrolls: skipsLeft(ctx, night), likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore || old ? { rage: { n: night.noLikes ?? 0, was: rageBefore, ...(old ? { old } : {}) } } : {}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.noLikes, night.sleepiness, night.index, rageBefore, ctx],
+    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.noLikes, night.sleepiness, night.index, rageBefore, old, ctx],
   );
   // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
   const handValue = useMemo(() => (ctx.b.hand.showValue ? potNow(ctx, night) : null), [ctx, night]);
@@ -699,12 +702,18 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // ones queued and any the store has just scored that aren't queued yet (they join the queue after this render).
   const unqueued = handsSeen.current === null ? 0 : Math.max(0, (night.hands?.length ?? 0) - handsSeen.current);
   const handsPending = handQ.length + unqueued;
+  const lostToPlay = (night.lost ?? 0) - bossShown.lost;
+  useEffect(() => {
+    if (handsPending) return;
+    if (lostToPlay > 0) pushFloat(-lostToPlay, undefined, tr`−${lostToPlay} 👑 clout`);
+    setBossShown((b) => (b.lost === (night.lost ?? 0) && b.taxed === night.taxed ? b : { lost: night.lost ?? 0, taxed: night.taxed }));
+  }, [handsPending, lostToPlay, night.lost, night.taxed, pushFloat]);
   // #motivation's clout is yours as its hand scores, but it shows once it has flown there
   const paidOfHead = useRef<{ hand: HandScore | undefined; n: number }>({ hand: undefined, n: 0 });
   if (paidOfHead.current.hand !== handQ[0]) paidOfHead.current = { hand: handQ[0], n: 0 };
   const cloutToPlay = [...handQ, ...(night.hands ?? []).slice(handsSeen.current ?? Infinity)].reduce((a, h) => a + (h.clout ?? 0), 0) - paidOfHead.current.n;
   const sealsIn = (n: number) => Math.max(0, n - sealsBefore);
-  const cloutShown = save.clout - (sealsIn(night.sealBank ?? 0) - sealsIn((night.sealBank ?? 0) - sealsAway - cloutToPlay));
+  const cloutShown = save.clout - (sealsIn(night.sealBank ?? 0) - sealsIn((night.sealBank ?? 0) - sealsAway - cloutToPlay)) + lostToPlay;
   // the target is beaten: once its hand has landed, your friends that pay do, while your character says well done and stays; then the night is handed on, and an arrow asks you to scroll (FeedScreen)
   const [wellDone, setWellDone] = useState<'said' | 'go' | null>(null);
   useEffect(() => {

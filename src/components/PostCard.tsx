@@ -30,7 +30,7 @@ export interface Counts {
   /** saves left tonight */
   saves: number;
   /** Rage bait: how many good posts you still can't like (0: it's just over), and whether it held the post before this one too */
-  rage?: { n: number; was: boolean };
+  rage?: { n: number; was: boolean; /** a boss locks this one (Old News) */ old?: boolean };
   /** posts saved now */
   saved: number;
 }
@@ -290,10 +290,10 @@ function PostCardBase(p: Props) {
   );
 }
 
-/** Can this post be liked now: once, with likes left, and not while Rage bait locks it (`locked`: its lock shakes when you try) */
+/** Can this post be liked now: once, with likes left, and not while Rage bait or a boss locks it (`locked`: its lock shakes when you try) */
 function likeState(post: Post, counts: Counts) {
   const likeable = isInteractive(post) && !post.liked && !post.skipped && counts.likes > 0;
-  const locked = likeable && !!counts.rage?.n;
+  const locked = likeable && (!!counts.rage?.n || !!counts.rage?.old);
   return { locked, canLike: likeable && !locked };
 }
 
@@ -334,8 +334,8 @@ export function PostRail(p: RailProps) {
         {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
         {/* (a bad post can't be liked: it's there, off; Rage bait's own has the lock and its number from the start) */}
         <View>
-          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} haptic={locked ? null : undefined} label={tr('Like')} testID="like-button" />
-          {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={p.tries} />}
+          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging || locked} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} haptic={locked ? null : undefined} label={tr('Like')} testID="like-button" />
+          {counts.rage && <LikeLock on={!!counts.rage.n || !!counts.rage.old} was={counts.rage.was} tries={p.tries} />}
         </View>
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (

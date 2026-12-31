@@ -52,11 +52,12 @@ export interface NightBuff {
   seenAdd?: number;
 }
 
-/** Major bosses, then minor (easier) ones */
-export type MajorBossId = 'shadowban' | 'nofilter' | 'ghosted' | 'repost' | 'flopera' | 'earlynight';
-export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort' | 'buffering';
-export type BossId = MajorBossId | MinorBossId;
-export type BossTier = 'minor' | 'major';
+/** Major bosses, then minor (easier) ones, then the ones only the run's last target can have */
+export type MajorBossId = 'shadowban' | 'nofilter' | 'ghosted' | 'repost' | 'flopera' | 'earlynight' | 'demonetized' | 'oldnews' | 'echochamber';
+export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort' | 'buffering' | 'paywall' | 'autoplay' | 'airplane';
+export type FinalBossId = 'standards' | 'butterfingers';
+export type BossId = MajorBossId | MinorBossId | FinalBossId;
+export type BossTier = 'minor' | 'major' | 'final';
 
 export interface Channel {
   id: string;
@@ -91,6 +92,8 @@ export interface DeckCard {
   /** How many times you've liked it this run, and scrolled it away (a skip: not saved, not a bad post) */
   likes?: number;
   scrolls?: number;
+  /** The day you last liked it (Old News) */
+  likedOn?: number;
 }
 
 /**
@@ -114,6 +117,8 @@ export type FilterId = 'bw' | 'goldhour' | 'sparkle' | 'doodles' | 'glitch' | 'i
 
 export interface Post {
   id: string;
+  /** Old News: you liked it lately, so you can't now */
+  old?: true;
   index: number;
   channelId: string;
   user: string;
@@ -346,7 +351,7 @@ export interface SaveData {
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
   /** clout hands and bad posts have paid into `clout` on this day (engine.ts paySeals): a night played again doesn't pay it twice */
-  sealPaid?: { day: number; clout: number };
+  sealPaid?: { day: number; clout: number; /** what a boss has taken (NightState.lost) */ lost?: number };
   lastPayout?: { night: number; likes: number; interest: number; filters?: number; friends?: number; total: number; /** a boss's friend (engine.ts bossFind); clout: there was no room, it paid this */ found?: { friend: string; clout: number }; /** what your friends did after the night (friends.ts): one left, brought an object, a kind of hand gained a level */ news?: FriendNews[] };
   lifetimeDopamine: number;
   upgrades: Upgrades;
@@ -406,6 +411,12 @@ export interface NightState {
   boss: BossId | null;
   /** The category tonight's boss has banned (it scores nothing) */
   banned?: TypeId;
+  /** Demonetized: the kind of hit that takes all your clout now (another after each hit) */
+  taxed?: import('./hands').HandId;
+  /** Clout tonight's boss has taken (engine.ts paySeals) */
+  lost?: number;
+  /** Butterfingers: how many of the next good posts it likes for you */
+  grabs?: number;
   typeLiked: Partial<Record<TypeId, number>>;
   /** Run changes earned tonight (category / feed levels): already active, saved when the night is banked */
   runDelta: RunDelta;
@@ -490,6 +501,8 @@ export interface NightResult {
   deck?: DeckCard[];
   /** Clout tonight's hands and bad posts paid: in your clout since then (engine.ts paySeals) */
   sealBank?: number;
+  /** Clout the boss took: out of your clout since then */
+  lost?: number;
   /** Hands you didn't use (each pays clout) */
   handsLeft?: number;
   /** Clout filters gave tonight (Sparkle) */

@@ -66,7 +66,7 @@ export function RoundTarget({ save, day }: { save: SaveData; day: number }) {
           </>
         )}
       </View>
-      {boss && <RichText text={bossText(boss, banned)} size={13} color="#fff" />}
+      {boss && <RichText text={bossText(boss, { banned })} size={13} color="#fff" />}
       {done && <Stamp wait={day === save.day - 1 ? STAMP_WAIT : null} testID={`round-stamp-${day}`} />}
     </View>
   );

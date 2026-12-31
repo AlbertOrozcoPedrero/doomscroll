@@ -15,9 +15,9 @@ export const NIGHTS_PER_ROUND = 3;
 export const totalNights = (save: Pick<SaveData, 'test' | 'character' | 'difficulty'>) => runBalance(save).run.rounds * NIGHTS_PER_ROUND;
 export const roundOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_ROUND) + 1;
 export const isBossNight = (day: number) => day % NIGHTS_PER_ROUND === 0;
-const isMajor = (round: number) => round % 2 === 0 || round >= BASE.run.rounds;
-/** The bosses take turns, a minor one, then a major one (the run's last is always major); null: no boss */
-export const bossTier = (day: number): BossTier | null => (!isBossNight(day) ? null : isMajor(roundOf(day)) ? 'major' : 'minor');
+const tierOf = (round: number): BossTier => (round >= BASE.run.rounds ? 'final' : round % 2 === 0 ? 'major' : 'minor');
+/** The bosses take turns, a minor one, then a major one, and the run's last is a final one; null: no boss */
+export const bossTier = (day: number): BossTier | null => (isBossNight(day) ? tierOf(roundOf(day)) : null);
 
 export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'> & Pick<Partial<SaveData>, 'blocked'>, day: number): BossId | null {
   const tier = bossTier(day);
@@ -29,7 +29,7 @@ export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'> & Pick<Partia
   const blocked = (save.blocked?.bosses ?? []).filter((id, i, l) => all.includes(id) && l.lastIndexOf(id) === i);
   const order = [...all.filter((id) => !blocked.includes(id)), ...blocked];
   // how many of this tier came before it
-  const before = Array.from({ length: roundOf(day) - 1 }, (_, i) => i + 1).filter((r) => isMajor(r) === (tier === 'major')).length;
+  const before = Array.from({ length: roundOf(day) - 1 }, (_, i) => i + 1).filter((r) => tierOf(r) === tier).length;
   return order[before % order.length];
 }
 

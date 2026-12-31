@@ -82,6 +82,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   bosses: [
     { id: 'minor', label: tr('Minor bosses') },
     { id: 'major', label: tr('Major bosses') },
+    { id: 'final', label: tr('Final bosses') },
   ],
   layers: [
     { id: 'rarity', label: tr('Rarities') },

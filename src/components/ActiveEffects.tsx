@@ -8,6 +8,7 @@ import { Pressable } from './Pressable';
 import { RichText } from './Chips';
 import { BossPic } from './BossPic';
 import { Icon } from './Icons';
+import { HAND_NAMES } from '../game/hands';
 import { BOSS_MAP, bossText } from '../game/bosses';
 import { describeBuff } from '../game/run';
 import { TYPES } from '../game/content';
@@ -29,7 +30,7 @@ export function activeEffects(night: NightState): { tonight: ActiveEffect[]; run
   const tonight: ActiveEffect[] = [];
   if (night.boss) {
     const b = BOSS_MAP[night.boss];
-    tonight.push({ source: tr`${b.icon} ${b.name} · boss`, text: bossText(b.id, night.banned), short: `${b.icon} ${b.name}` });
+    tonight.push({ source: tr`${b.icon} ${b.name} · boss`, text: bossText(b.id, night), short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
   // levels earned tonight (events): already active, kept for the rest of the run
@@ -54,6 +55,8 @@ const styles = StyleSheet.create({
   button: { position: 'absolute', top: 0, height: THUMB_H, borderRadius: THUMB_R, ...stickerSm },
   // (cut to the button's corners, inside its border)
   buttonInner: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: THUMB_R - 2 },
+  // (Demonetized: the hit to avoid now)
+  picked: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 1, backgroundColor: 'rgba(0,0,0,0.78)', color: '#fff', fontFamily: FONT.black, fontSize: 9, lineHeight: 10.5, textAlign: 'center' },
   count: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   countText: { color: '#111', fontWeight: '900', fontSize: 11 },
   itemText: { flexDirection: 'row', gap: 6, paddingLeft: 12 },
@@ -78,8 +81,8 @@ export function ActiveTile({ night, width, places }: { night: NightState; width:
   return (
     <View style={{ height: THUMB_H }} pointerEvents="box-none">
       {boss && (
-        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={tr`Boss: ${boss.name}`} face={<BossPic id={boss.id} size={THUMB_H} radius={0} />}>
-          <BossTip id={boss.id} banned={night.banned} note={tr('Boss')} />
+        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={tr`Boss: ${boss.name}`} face={<><BossPic id={boss.id} size={THUMB_H} radius={0} />{night.taxed && <Text style={styles.picked} numberOfLines={2} testID="boss-picked">{HAND_NAMES[night.taxed]}</Text>}</>}>
+          <BossTip id={boss.id} picked={night} note={tr('Boss')} />
         </SquareTip>
       )}
       {(effects.length > 0 || run.length > 0) && (

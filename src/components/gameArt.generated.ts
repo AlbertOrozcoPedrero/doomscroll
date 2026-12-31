@@ -26,12 +26,17 @@ export const BOSS_ART: Record<string, number> = {
   repost: require('../../assets/bosses/repost.webp'),
   flopera: require('../../assets/bosses/flopera.webp'),
   earlynight: require('../../assets/bosses/earlynight.webp'),
+  demonetized: require('../../assets/bosses/demonetized.webp'),
+  oldnews: require('../../assets/bosses/oldnews.webp'),
   badsignal: require('../../assets/bosses/badsignal.webp'),
   coldstart: require('../../assets/bosses/coldstart.webp'),
   adbreak: require('../../assets/bosses/adbreak.webp'),
   sorethumb: require('../../assets/bosses/sorethumb.webp'),
   loweffort: require('../../assets/bosses/loweffort.webp'),
   buffering: require('../../assets/bosses/buffering.webp'),
+  paywall: require('../../assets/bosses/paywall.webp'),
+  autoplay: require('../../assets/bosses/autoplay.webp'),
+  airplane: require('../../assets/bosses/airplane.webp'),
 };
 /** the vouchers */
 export const VOUCHER_ART: Record<string, number> = {

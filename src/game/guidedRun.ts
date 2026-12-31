@@ -6,13 +6,14 @@
  *
  * It's a save of its own: it never touches the player's run, stats or stars. Its steps and messages: src/state/guide.ts.
  */
+import { BOSSES } from './bosses';
 import { badOf, BadKind, deckOrder, startingDeck } from './deck';
 import { newSave } from './economy';
 import { pinDeckArt } from './postArt';
 import { nightSeed } from './rng';
 import type { DeckCard, SaveData, TypeId } from './types';
 
-/** Its boss is Low Effort, its Algorithm pack has the Penta's level, and the two orders below fit in one feed. Another seed breaks them: guidedRun.test.ts */
+/** Its Algorithm pack has the Penta's level, and the two orders below fit in one feed. Another seed breaks them: guidedRun.test.ts */
 export const GUIDED_SEED = 21;
 /** The second target of the round: a shop after it, then the boss */
 export const GUIDED_DAY = 2;
@@ -56,10 +57,14 @@ export function guidedDeck(seed: number): DeckCard[] | null {
   return placed.map((c) => c ?? pool.shift()!);
 }
 
+/** Its boss, whatever the seed's own is: the lesson is about it (guide.ts) */
+export const GUIDED_BOSS = 'loweffort';
+const others = BOSSES.filter((b) => b.tier === 'minor' && b.id !== GUIDED_BOSS).map((b) => b.id);
+
 /** The guided run as it starts. No character: Freya on screen, with nobody's ability */
 export function guidedSave(): SaveData {
   const s = newSave(GUIDED_SEED);
-  return { ...s, day: GUIDED_DAY, clout: GUIDED_CLOUT, targets: GUIDED_TARGETS, firstNightDone: true, deck: pinDeckArt(guidedDeck(GUIDED_SEED)!, GUIDED_SEED) };
+  return { ...s, day: GUIDED_DAY, clout: GUIDED_CLOUT, targets: GUIDED_TARGETS, blocked: { bosses: others, round: 0 }, firstNightDone: true, deck: pinDeckArt(guidedDeck(GUIDED_SEED)!, GUIDED_SEED) };
 }
 
 /** Its shop: one friend, one object and an Algorithm pack, all three within what it has by then */

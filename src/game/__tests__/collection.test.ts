@@ -43,7 +43,7 @@ describe('collection', () => {
   });
 
   it('bosses: Saturday bosses, then Sunday bosses', () => {
-    expect(viewCollection(all, { ...base, tab: 'bosses' }).map((s) => s.key)).toEqual(['minor', 'major']);
+    expect(viewCollection(all, { ...base, tab: 'bosses' }).map((s) => s.key)).toEqual(['minor', 'major', 'final']);
   });
 
   it('only friends and objects have a rarity to sort by', () => {

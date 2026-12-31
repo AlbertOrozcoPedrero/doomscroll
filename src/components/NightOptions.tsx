@@ -78,7 +78,7 @@ function Bosses({ save, night }: { save: SaveData; night?: NightState }) {
                 <Text style={styles.bossName} numberOfLines={2}>{boss.name}</Text>
                 <Text style={[styles.bossState, done && styles.bossDone]}>{done ? tr('✓ Beaten') : now ? tr('Now') : tr('Next')}</Text>
               </View>
-              <RichText text={bossText(id, now ? night?.banned : undefined)} size={13} color="#fff" />
+              <RichText text={bossText(id, now && night ? night : undefined)} size={13} color="#fff" />
             </View>
           </View>
         );

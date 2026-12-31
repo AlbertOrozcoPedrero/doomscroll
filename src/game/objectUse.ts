@@ -16,7 +16,9 @@ import { tr } from '../i18n';
 /** A copy of a card: it needs a name of its own (and gets a picture of its own: postArt.ts restickDeck); the rest is the original's, its likes and scrolls too. A bad post's number says which kind it is (deck.ts badOf): its copy is the same kind */
 export function copyCard(deck: DeckCard[], card: DeckCard, taken: DeckCard[] = []): DeckCard {
   const has = new Set([...deck, ...taken].map((c) => c.id));
-  const copy = (k: number) => ({ ...card, id: `${card.type}-x${k}` });
+  // (a new post: you haven't liked it yet)
+  const { likedOn: _, ...same } = card;
+  const copy = (k: number) => ({ ...same, id: `${card.type}-x${k}` });
   let k = 1;
   while (has.has(copy(k).id) || badOf(copy(k)) !== badOf(card)) k++;
   return copy(k);

@@ -1,12 +1,13 @@
 /**
  * Bosses: each one bends a rule of the hands for a night (redone 2026-12-26), every third night. Minor (easier) and major
- * ones take turns (run.ts bossTier), drawn in a random (seeded) order, no repeats.
+ * ones take turns (run.ts bossTier), and the run's last target has one of its own (final). Drawn in a random (seeded) order, no repeats.
  */
 import { Balance, BASE, BossRules } from './balance';
 import { SUITS } from './deck';
+import { HAND_NAMES } from './hands';
 import type { Hooks } from './hooks';
 import { rngFor } from './rng';
-import { BossId, BossTier, SaveData, TypeId } from './types';
+import { BossId, BossTier, NightState, SaveData, TypeId } from './types';
 import { tr } from '../i18n';
 
 /**
@@ -18,6 +19,8 @@ export interface BossEffect {
   balance?: (b: Balance) => Balance;
   /** Your hits' levels don't count */
   noLevels?: boolean;
+  /** The target × this (engine.ts nightTarget) */
+  target?: number;
   /** Hooks, run after the location's */
   hooks?: Hooks;
 }
@@ -60,6 +63,12 @@ export const BOSSES: BossDef[] = [
     effect: () => ({ noLevels: true }) },
   { id: 'earlynight', tier: 'major', name: tr('Bedtime'), icon: '🌙', description: tr`I take away ${X.fewerHands * BASE.hand.size} of your [like:Likes]`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
+  { id: 'demonetized', tier: 'major', name: tr('Demonetized'), icon: '💸', description: tr('I pick a hit: if you make it, I take all your 👑 clout. After each hit, I pick another'),
+    effect: () => rules({ taxed: true }) },
+  { id: 'oldnews', tier: 'major', name: tr('Old News'), icon: '🗞', description: X.noRelike === 1 ? tr("I don't let you like the posts you [like:Liked] on the last target") : tr`I don't let you like the posts you [like:Liked] on the last ${X.noRelike} targets`,
+    effect: (b) => rules({ noRelike: b.bosses.noRelike }) },
+  { id: 'echochamber', tier: 'major', name: tr('Echo Chamber'), icon: '📣', description: tr`Keep repeating your first hit: I cut the score of any other kind to ${part(X.notFirst)}`,
+    effect: (b) => rules({ notFirst: b.bosses.notFirst }) },
   // Minor
   { id: 'badsignal', tier: 'minor', name: tr('Bad Signal'), icon: '📵', description: tr('I take away your [save:Saves], and you [foresee:Foresee] nothing'),
     effect: () => ({ balance: (t) => ({ ...t, start: { ...t.start, saves: 0 }, foresee: { ...t.foresee, max: 0 } }) }) },
@@ -73,18 +82,31 @@ export const BOSSES: BossDef[] = [
     effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },
   { id: 'buffering', tier: 'minor', name: tr('Buffering'), icon: '⏳', description: tr('I only let you [foresee:Foresee] the category of the next posts, not their rarity, filter or hashtag'),
     effect: () => ({ balance: (t) => ({ ...t, foresee: { ...t.foresee, layers: false } }) }) },
+  { id: 'paywall', tier: 'minor', name: tr('Paywall'), icon: '🔒', description: tr`I charge you ${X.hitCost} 👑 clout for each hit you make`,
+    effect: (b) => rules({ hitCost: b.bosses.hitCost }) },
+  { id: 'autoplay', tier: 'minor', name: tr('Autoplay'), icon: '⏩', description: tr`After each hit, I skip the next ${X.autoSkip} posts, and it costs you the [skip:Skips]`,
+    effect: (b) => rules({ autoSkip: b.bosses.autoSkip }) },
+  { id: 'airplane', tier: 'minor', name: tr('Airplane Mode'), icon: '✈️', description: X.offline === 1 ? tr("I don't let you use objects, and I switch off your friends until you make your first hit") : tr`I don't let you use objects, and I switch off your friends until you make ${X.offline} hits`,
+    effect: (b) => rules({ noObjects: true, offline: b.bosses.offline }) },
+  // The run's last target
+  { id: 'standards', tier: 'final', name: tr('Unrealistic Standards'), icon: '💅', description: tr`I multiply the target by ${X.target}`,
+    effect: (b) => ({ target: b.bosses.target }) },
+  { id: 'butterfingers', tier: 'final', name: tr('Butterfingers'), icon: '🧈', description: X.autoLike === 1 ? tr('After each hit, I like the next post for you') : tr`After each hit, I like the next ${X.autoLike} posts for you`,
+    effect: (b) => rules({ autoLike: b.bosses.autoLike }) },
 ];
 /** Tonight's boss effect (none without a boss) */
 export const bossEffect = (id: BossId | null, b: Balance, save: SaveData): BossEffect => (id ? BOSS_MAP[id].effect(b, save) : {});
 
 export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Record<BossId, BossDef>;
 
-/** What tonight's boss does, with the category it has banned */
-export const bossText = (id: BossId, banned?: TypeId) => `${BOSS_MAP[id].description}${banned ? `: [type:${banned}]` : ''}`;
+/** What it has picked for tonight: a category (Shadowban), a hit (Demonetized) */
+export type BossPick = Pick<NightState, 'banned' | 'taxed'>;
+/** What tonight's boss does, with what it has picked */
+export const bossText = (id: BossId, { banned, taxed }: BossPick = {}) => `${BOSS_MAP[id].description}${banned ? `: [type:${banned}]` : taxed ? tr`. Now: ${HAND_NAMES[taxed]}` : ''}`;
 
 /** Random boss order for a run (each boss of that tier once). */
 export function bossOrderFor(seed: number, tier: BossTier = 'major'): BossId[] {
-  const rng = rngFor(seed, tier === 'major' ? 'bosses' : 'minor-bosses');
+  const rng = rngFor(seed, tier === 'major' ? 'bosses' : `${tier}-bosses`);
   const ids = BOSSES.filter((b) => b.tier === tier).map((b) => b.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -93,5 +115,5 @@ export function bossOrderFor(seed: number, tier: BossTier = 'major'): BossId[] {
   return ids;
 }
 
-/** Banner / card colour: minor orange, major red */
-export const BOSS_TIER_COLOR: Record<BossTier, string> = { minor: '#f08a24', major: '#e53935' };
+/** Banner / card colour: minor orange, major red, final violet */
+export const BOSS_TIER_COLOR: Record<BossTier, string> = { minor: '#f08a24', major: '#e53935', final: '#9b2fd0' };

@@ -35,10 +35,10 @@ function saveFor(seed: number, day: number): SaveData {
   return { ...s, firstNightDone: true, day, deck: decorated(seed) };
 }
 
-/** a seed whose `day` (3 or 6) has this boss */
+/** a seed whose `day` (3, 6 or 24) has this boss */
 function bossSave(id: BossId): SaveData {
   for (let seed = 1; seed < 500; seed++)
-    for (const day of [3, 6]) if (bossFor(newSave(seed), day) === id) return saveFor(seed, day);
+    for (const day of [3, 6, 24]) if (bossFor(newSave(seed), day) === id) return saveFor(seed, day);
   throw new Error(`no seed for ${id}`);
 }
 

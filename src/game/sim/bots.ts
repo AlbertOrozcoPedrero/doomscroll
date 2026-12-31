@@ -560,6 +560,8 @@ type Skill = { kind: 'expert'; tries: number; slips?: number } | { kind: 'thumb'
 
 function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotOpts): NightState {
   let n = night;
+  // (Old News: it can't be liked)
+  if (cur(n).old) return n;
   const pet = o.theme?.kind === 'main' || o.theme?.kind === 'type' ? SUITS.indexOf(mainSuit(save)) : undefined;
   for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && undecided(cur(n)) && n.handsLeft > 0; guard++) {
     const skill = o.skill;

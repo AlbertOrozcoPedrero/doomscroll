@@ -301,6 +301,7 @@ export function bossFactor(b: Balance, id: HandId, done: HandId[]): number {
   let x = 1;
   if (r.firstHand !== undefined && !done.length) x *= r.firstHand;
   if (r.repeat !== undefined && done.includes(id)) x *= r.repeat;
+  if (r.notFirst !== undefined && done.length && id !== done[0]) x *= r.notFirst;
   if (r.belowFull !== undefined && HAND_IDS.indexOf(id) < HAND_IDS.indexOf('full')) x *= r.belowFull;
   return x;
 }

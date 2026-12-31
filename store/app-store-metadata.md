@@ -36,7 +36,7 @@ HOW IT WORKS
 BREAK THE ALGORITHM
 • 80 friends, each with their own trick. Find the ones that work together and watch the numbers climb.
 • 39 objects that change your posts: filters, hashtags, rarities, or a quiet delete.
-• 12 bosses with rules made to ruin your plan.
+• 20 bosses with rules made to ruin your plan.
 • 8 rounds, 24 targets, and a different feed every run.
 
 PICK WHO YOU ARE
@@ -76,7 +76,7 @@ CÓMO FUNCIONA
 ROMPE EL ALGORITMO
 • 80 amigos, cada uno con su truco. Encuentra los que funcionan juntos y mira cómo suben los números.
 • 39 objetos que cambian tus posts: filtros, hashtags, rarezas o un borrado discreto.
-• 12 jefes con reglas pensadas para fastidiarte el plan.
+• 20 jefes con reglas pensadas para fastidiarte el plan.
 • 8 rondas, 24 objetivos y un feed distinto en cada partida.
 
 ELIGE QUIÉN ERES

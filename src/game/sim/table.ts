@@ -6,7 +6,7 @@
  * are left in the feed (in an order it makes up). __tests__/simTable.test.ts checks its scores against the real ones.
  */
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
-import { Ctx, friendsNow, handFacts, savesLeft, skipsLeft, upcomingPosts } from '../engine';
+import { Ctx, friendsNow, handFacts, isOld, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
 import { bossFactor, cardSteps, ChainPost, HandId, handTotal, mostMade } from '../hands';
@@ -28,6 +28,8 @@ export interface Card {
   duet: boolean;
   /** it has a rarity, a filter or a hashtag */
   layered?: boolean;
+  /** it can't be liked (Old News) */
+  old?: true;
   /** clout liking it pays (rule.thirdlike) */
   pay?: number;
   /** how much better than a plain post it is (0: plain) */
@@ -167,6 +169,9 @@ export interface Table {
   skipped: number;
   /** the posts rule.clean has taken out since then, and how many of them had a layer */
   gone?: { posts: number; layered: number };
+  /** the kind of hand that takes your clout now (Demonetized), and the next good posts the boss likes for you (Butterfingers) */
+  taxed?: HandId;
+  grabs?: number;
   /** Rage bait: good posts left that can't be liked */
   rage: number;
   hands: number;
@@ -206,12 +211,31 @@ const put = (ctx: Ctx, t: Table, c: Card) => {
   t.clout += w.clout;
   t.hand = [];
   t.hands--;
+  const boss = ctx.b.tonight;
+  if (!boss) return;
+  t.clout -= boss.hitCost ?? 0;
+  if (t.taxed) (t.clout -= t.taxed === w.id ? ctx.purse.clout : 0), (t.taxed = undefined);
+  if (boss.autoLike) t.grabs = boss.autoLike;
+  // (Autoplay: they never come)
+  for (let k = 0, j = t.at; k < (boss.autoSkip ?? 0) && t.skips > 0 && j < t.feed.length; )
+    if (typeof t.feed[j] === 'string') j++;
+    else {
+      t.feed.splice(j, 1);
+      t.skips--;
+      t.skipped++;
+      k++;
+    }
 };
 
 /** Past the bad posts, up to the next good one. False: no more hands or posts */
 function toGood(ctx: Ctx, t: Table, rng: Rng): boolean {
-  while (t.hands > 0 && t.at < t.feed.length && typeof t.feed[t.at] === 'string') {
+  while (t.hands > 0 && t.at < t.feed.length && (typeof t.feed[t.at] === 'string' || (t.grabs && !t.rage && !(t.feed[t.at] as Card).old))) {
     const bad = t.feed[t.at++];
+    if (typeof bad !== 'string') {
+      t.grabs!--;
+      put(ctx, t, bad);
+      continue;
+    }
     t.bad++;
     for (const p of badPays(ctx.friends)) t.clout += p.clout;
     if (bad === 'ad') put(ctx, t, DEAD);
@@ -274,6 +298,7 @@ export function thumb(t: Table, s: Thumb): Move {
     if (fits && (s.blind || x.mx <= 1 || t.hand.length >= 3)) return { kind: 'back', i };
   }
   const free = t.skips > 0;
+  if (c.old) return { kind: 'skip' };
   // Rage bait: it can't be liked, so save it if it's worth it, else scroll on
   if (t.rage) return { kind: t.saves > 0 && (c.wild || counts[c.t] > 0 || (!s.blind && c.plus >= GREAT)) ? 'save' : 'skip' };
   const fits = c.wild || counts[c.t] > 0 || cats < s.cats;
@@ -308,6 +333,7 @@ const asLiked = (c: Pick<DeckCard, 'likes' | 'scrolls'> | undefined) => (c ? { l
 const COUNTS: string[] = ['likes', 'firstlike', 'liked5', 'skipped3', 'thirdlike'];
 const countsMatter = (friends: FriendDef[]) => friends.some((f) => COUNTS.includes(f.target.id));
 
+const oldCard = (c: Card): Card => ({ ...c, old: true });
 /** A deck's cards for this night: what each would score. `lucky`: the same with Sparkle's luck (the others: the same card) */
 function deckItems(ctx: Ctx, deck: DeckCard[], night: Parameters<typeof seenOf>[2]) {
   // (a post's own counts, only if a friend minds them)
@@ -315,12 +341,13 @@ function deckItems(ctx: Ctx, deck: DeckCard[], night: Parameters<typeof seenOf>[
   const cache = new Map<string, { item: Item; lucky?: Card; p: number }>();
   return deck.map((c) => {
     const bad = badOf(c);
-    const key = bad ?? `${c.type}|${c.rarity}|${c.filter}|${c.seal}|${c.bonus ?? 0}${counts ? `|${c.likes ?? 0}|${c.scrolls ?? 0}` : ''}`;
+    const old = isOld(ctx, { day: ctx.day }, c);
+    const key: string = bad ?? `${old ? 'old|' : ''}${c.type}|${c.rarity}|${c.filter}|${c.seal}|${c.bonus ?? 0}${counts ? `|${c.likes ?? 0}|${c.scrolls ?? 0}` : ''}`;
     let x = cache.get(key);
     if (!x) {
       const raw = { type: c.type, rarity: c.rarity, filter: c.filter, seal: c.seal, seen: bad ? 0 : seenOf(ctx, c.type, night, c.bonus), ...asLiked(c) };
-      const luck = c.filter ? FILTERS[c.filter].luck?.(ctx.b) : undefined;
-      x = bad ? { item: bad, p: 0 } : { item: cardOf(ctx, raw), ...(luck ? { lucky: cardOf(ctx, raw, true) } : {}), p: luck?.multChance ?? 0 };
+      const luck = c.filter && !old ? FILTERS[c.filter].luck?.(ctx.b) : undefined;
+      x = bad ? { item: bad, p: 0 } : { item: old ? oldCard(cardOf(ctx, raw)) : cardOf(ctx, raw), ...(luck ? { lucky: cardOf(ctx, raw, true) } : {}), p: luck?.multChance ?? 0 };
       cache.set(key, x);
     }
     return { id: c.id, ...x };
@@ -348,6 +375,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   ctx = { ...ctx, friends: friendsNow(ctx, n), run: { ...ctx.run, thin, joined, layered } };
   const b = ctx.b;
   const on = n.posts[n.index];
+  if (on.old) return { kind: 'skip' };
   const own = countsMatter(ctx.friends) ? new Map([...(n.deck ?? []), ...(n.added ?? [])].map((c) => [c.id, c])) : undefined;
   const raw = (p: Post): Raw => ({ type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward, ...asLiked(own?.get(p.card ?? '')) });
   const now: Table = {
@@ -358,6 +386,8 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     saves: savesLeft(ctx, n),
     skips: skipsLeft(ctx, n),
     skipped: n.skipped ?? 0,
+    ...(n.taxed ? { taxed: n.taxed } : {}),
+    ...(n.grabs ? { grabs: n.grabs } : {}),
     rage: n.noLikes ?? 0,
     hands: n.handsLeft,
     done: (n.hands ?? []).map((h) => h.id),
@@ -376,7 +406,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   const cards = deckItems(ctx, n.deck ?? [], n);
   const coming = upcomingPosts(ctx, n);
   const byId = new Map(cards.map((c) => [c.id, c.item]));
-  const seen = coming.map((p): Item => p.bad ?? (p.seen ? cardOf(ctx, raw(p), !!p.sparkled?.mult) : byId.get(p.card ?? '') ?? cardOf(ctx, raw(p))));
+  const seen: Item[] = coming.map((p): Item => p.bad ?? (p.old ? oldCard(cardOf(ctx, raw(p))) : p.seen ? cardOf(ctx, raw(p), !!p.sparkled?.mult) : byId.get(p.card ?? '') ?? cardOf(ctx, raw(p))));
   const gone = dealtThisPass(n);
   for (const p of coming) if (p.card) gone.add(p.card);
   const left = cards.filter((c) => !gone.has(c.id));
