@@ -1,6 +1,6 @@
 /**
- * Hands (hands.ts): every like puts the post in your hand; 5 make a hand, which scores as dopamine × Rush, its kind's
- * Rush first. In a night: skips, forced likes, saves, putting back, and what bad posts do.
+ * Hands (hands.ts): every like puts the post in your hand; 5 make a hand, which scores as dopamine × Rush, its
+ * kind's own first. In a night: skips, forced likes, saves, putting back, and what bad posts do.
  */
 import { BASE } from '../balance';
 import { OBJECT_MAP, objectForSkip } from '../objects';
@@ -21,12 +21,12 @@ const score = (seq: string) => scorePot(b, { posts: pot(seq) }, 0);
 
 describe('kinds of hand', () => {
   it.each([
-    ['PPFFT', 'twoPair', 20, 2],
-    ['PPPFT', 'triple', 15, 3],
-    ['PPPFF', 'full', 25, 5],
-    ['PPPPF', 'four', 20, 6],
-    ['PPPPP', 'five', 25, 8],
-    ['PPFTG', 'none', 0, 1],
+    ['PPFFT', 'twoPair', 10 + 20, 2],
+    ['PPPFT', 'triple', 15 + 15, 3],
+    ['PPPFF', 'full', 20 + 25, 5],
+    ['PPPPF', 'four', 25 + 20, 6],
+    ['PPPPP', 'five', 30 + 25, 8],
+    ['PPFTG', 'none', 5, 1],
   ] as [string, HandId, number, number][])('%s is %s: %d dopamine × %d Rush', (seq, id, points, mult) => {
     expect(score(seq)).toMatchObject({ id, points, mult, total: points * mult });
   });
@@ -45,16 +45,17 @@ describe('kinds of hand', () => {
   });
 
   it('a dead card (an Ad) takes a place, pays nothing and matches nothing', () => {
-    expect(score('PPPPx')).toMatchObject({ id: 'four', points: 20, liked: [true, true, true, true, false] });
+    expect(score('PPPPx')).toMatchObject({ id: 'four', points: 25 + 20, liked: [true, true, true, true, false] });
     expect(score('PPxxW').id).toBe('triple');
-    expect(score('xxxxx')).toMatchObject({ id: 'none', total: 0 });
+    expect(score('xxxxx')).toMatchObject({ id: 'none', total: 5 });
   });
 });
 
 describe('layers', () => {
-  it('the kind\'s Rush is the first card\'s first step', () => {
+  it('the kind\'s dopamine and Rush are the first card\'s first steps', () => {
     const h = score('PPPFF');
-    expect(h.cards[0][0]).toMatchObject({ to: 'mult', op: 'add', value: 4, by: { kind: 'hand', id: 'full' } });
+    expect(h.cards[0][0]).toMatchObject({ to: 'chips', op: 'add', value: 20, by: { kind: 'hand', id: 'full' } });
+    expect(h.cards[0][1]).toMatchObject({ to: 'mult', op: 'add', value: 4, by: { kind: 'hand', id: 'full' } });
     expect(h.cards.slice(1).flat().some((st) => st.by.kind === 'hand')).toBe(false);
     expect([h.types, h.runSizes]).toEqual([['pets', 'food'], [3, 2]]);
   });
@@ -62,17 +63,17 @@ describe('layers', () => {
   it('only the posts that make the kind score: no dopamine, layers or friends from the others', () => {
     const odd = P('odd', 'food', { rarity: 'viral', seal: 'motivation', filter: 'goldhour' });
     const h = scorePot(b, { posts: [...pot('PPP'), odd, P('last', 'pets')] }, 0, undefined, [FRIEND_MAP['food.seen.4']]);
-    expect(h).toMatchObject({ id: 'four', points: 20, mult: 6, scored: [true, true, true, false, true] });
+    expect(h).toMatchObject({ id: 'four', points: 25 + 20, mult: 6, scored: [true, true, true, false, true] });
     expect(h.cards[3]).toEqual([]);
     expect(h.clout).toBeUndefined();
     expect(score('PPFTG').scored).toEqual(Array(5).fill(false));
     // a Black & White post scores as what it stands for
-    expect(score('PPWFT')).toMatchObject({ id: 'triple', points: 15, scored: [true, true, true, false, false] });
+    expect(score('PPWFT')).toMatchObject({ id: 'triple', points: 15 + 15, scored: [true, true, true, false, false] });
   });
 
   it('rarities: Hyped +dopamine, Trending +Rush, Viral ×Rush on the Rush built so far (so later is better)', () => {
     const one = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o), ...pot('PP')] }, 0);
-    expect(one({ rarity: 'rare' }).points).toBe(15 + b.editions.hypedChips);
+    expect(one({ rarity: 'rare' }).points).toBe(15 + 15 + b.editions.hypedChips);
     expect(one({ rarity: 'trending' }).mult).toBe(3 + b.editions.trendingMult);
     const [v, t] = [P('v', 'pets', { rarity: 'viral' }), P('t', 'pets', { rarity: 'trending' })];
     expect(scorePot(b, { posts: [...pot('PPP'), t, v] }, 0).mult).toBe((8 + b.editions.trendingMult) * 2);
@@ -88,13 +89,13 @@ describe('layers', () => {
 
   it('friends fire after the card\'s own steps', () => {
     const h = scorePot(b, { posts: pot('PPP') }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
-    expect(h.points).toBe(27);
+    expect(h.points).toBe(15 + 27);
     expect(h.cards[1].map((s) => s.by.kind)).toEqual(['seen', 'friend']);
   });
 
   it('#relatable scores twice: its dopamine, its layers and its friends', () => {
     const h = scorePot(b, { posts: [P('a', 'pets', { seal: 'relatable', rarity: 'trending' }), ...pot('PP')] }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
-    expect(h).toMatchObject({ points: 4 * (5 + 4), mult: 3 + 2 * b.editions.trendingMult });
+    expect(h).toMatchObject({ points: 15 + 4 * (5 + 4), mult: 3 + 2 * b.editions.trendingMult });
   });
 
   it('#motivation pays clout per post of its category in the hand, if they match', () => {
@@ -106,7 +107,7 @@ describe('layers', () => {
   });
 
   it('a post with negative Seen adds nothing (never takes 🧠 away)', () => {
-    expect(scorePot(b, { posts: [P('a', 'pets', { seen: -3 })] }, 0).total).toBe(0);
+    expect(scorePot(b, { posts: [P('a', 'pets', { seen: -3 })] }, 0).total).toBe(5);
   });
 });
 
@@ -149,15 +150,15 @@ describe('a hand in a night', () => {
     const { n, events } = play(five, 'LLLLL');
     expect(n.pot).toBeUndefined();
     expect(n.hands).toHaveLength(1);
-    expect(n.hands![0]).toMatchObject({ id: 'full', total: 125, postIds: ['s0', 's1', 's2', 's3', 's4'] });
-    expect(n.earned).toBe(125);
+    expect(n.hands![0]).toMatchObject({ id: 'full', total: 225, postIds: ['s0', 's1', 's2', 's3', 's4'] });
+    expect(n.earned).toBe(225);
     expect(n.handsLeft).toBe(BASE.start.hands - 1);
-    expect(events).toEqual(['full 25x5=125']);
+    expect(events).toEqual(['full 45x5=225']);
   });
 
   it('the last hand ends the night; so does reaching the target', () => {
     expect(play(five, 'LLLLL', { handsLeft: 1 }).n).toMatchObject({ ended: 'hands', handsLeft: 0 });
-    expect(play(five, 'LLLLL', { target: 125 }).n).toMatchObject({ ended: 'target', handsLeft: BASE.start.hands - 1 });
+    expect(play(five, 'LLLLL', { target: 225 }).n).toMatchObject({ ended: 'target', handsLeft: BASE.start.hands - 1 });
   });
 
   it('a #duet post scores like any other; scrolling past it (not liking or saving it) gives a random object, if there\'s room', () => {
@@ -356,7 +357,7 @@ describe('bad posts: 4 kinds × 2', () => {
 
   it('an Ad takes a place in the hand; in the last place, the hand scores with it', () => {
     expect(ids(play(['pets', 'ad'], 'L').n)).toEqual(['s0', 's1']);
-    expect(play(['pets', 'pets', 'pets', 'pets', 'ad'], 'LLLL').n.hands![0]).toMatchObject({ id: 'four', total: 20 * 6 });
+    expect(play(['pets', 'pets', 'pets', 'pets', 'ad'], 'LLLL').n.hands![0]).toMatchObject({ id: 'four', total: (25 + 20) * 6 });
   });
 
   it('Your ex takes a random liked post out of your hand; its place is open again', () => {

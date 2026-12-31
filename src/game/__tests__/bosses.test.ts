@@ -61,8 +61,8 @@ describe('what each boss does', () => {
   it('Shadowban: the category you liked most since the last boss scores nothing, a Black & White post still does', () => {
     const x = night('shadowban', { weekLiked: { food: 9, pets: 4 } });
     expect(x.n.banned).toBe('food');
-    expect(worthOf(x, FULL)).toMatchObject({ id: 'full', points: 15, mult: 5 });
-    expect(worthOf(x, [...FULL.slice(0, 4), P('5', 'food', { wild: true })]).points).toBe(20);
+    expect(worthOf(x, FULL)).toMatchObject({ id: 'full', points: 20 + 15, mult: 5 });
+    expect(worthOf(x, [...FULL.slice(0, 4), P('5', 'food', { wild: true })]).points).toBe(25 + 20);
     expect(night('shadowban', { weekLiked: {} }).n.banned).toBeDefined();
   });
 
@@ -75,8 +75,8 @@ describe('what each boss does', () => {
   it('Ghosted: your last friend is off, and one more after each hand', () => {
     const x = night('ghosted', { friends: ['pets.seen.4', 'food.seen.4'] });
     expect(friendsOff(x.ctx, x.n)).toBe(1);
-    expect(worthOf(x, FULL).points).toBe(25 + 3 * 4);
-    expect(worthOf(x, FULL, ['none']).points).toBe(25);
+    expect(worthOf(x, FULL).points).toBe(45 + 3 * 4);
+    expect(worthOf(x, FULL, ['none']).points).toBe(45);
   });
 
   it('Repost Police: a kind you already made tonight scores a quarter', () => {

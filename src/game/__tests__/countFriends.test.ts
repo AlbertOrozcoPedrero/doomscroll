@@ -22,16 +22,16 @@ const card = (n: Pick<NightState, 'deck'>, id: string) => n.deck!.find((c) => c.
 
 describe('scoring', () => {
   it('+2 Dopamine for each like the post has had', () => {
-    expect(score(penta({ likes: 1 }), 'likes.seen.2').points).toBe(25 + 5 * 2);
+    expect(score(penta({ likes: 1 }), 'likes.seen.2').points).toBe(55 + 5 * 2);
     const h = score(penta({ likes: 4 }), 'likes.seen.2');
-    expect(h.points).toBe(25 + 5 * 8);
+    expect(h.points).toBe(55 + 5 * 8);
     // (what the animation shows)
     expect(h.cards[0].at(-1)!.by).toMatchObject({ hit: { add: 8, delta: 8 } });
   });
 
   it('first likes only', () => {
-    expect(score(penta(), 'firstlike.seen.5').points).toBe(25 + 25);
-    expect(score(penta({ likes: 2 }), 'firstlike.seen.5').points).toBe(25);
+    expect(score(penta(), 'firstlike.seen.5').points).toBe(55 + 25);
+    expect(score(penta({ likes: 2 }), 'firstlike.seen.5').points).toBe(55);
   });
 
   it('5 likes and 3 skips are enough, one fewer is not', () => {
@@ -57,8 +57,8 @@ describe('in a night', () => {
   };
 
   it('the like that puts a post in the hit counts', () => {
-    expect(hit(saveWith(['likes.seen.2'], { likes: 2 })).n.hands![0].points).toBe(25 + 5 * 6);
-    expect(hit(saveWith(['firstlike.seen.5'])).n.hands![0].points).toBe(25 + 25);
+    expect(hit(saveWith(['likes.seen.2'], { likes: 2 })).n.hands![0].points).toBe(55 + 5 * 6);
+    expect(hit(saveWith(['firstlike.seen.5'])).n.hands![0].points).toBe(55 + 25);
   });
 
   it('the skips of the posts that got ×1.5 go back to 0, once they score', () => {

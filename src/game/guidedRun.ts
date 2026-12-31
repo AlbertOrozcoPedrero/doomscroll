@@ -23,7 +23,7 @@ export const GUIDED_OBJECT = 'make.pets';
 /** What to take from its pack: the Penta's level */
 export const GUIDED_LEVEL = 'level.penta';
 
-/** Its own targets, low enough for one hit each: a Triple-Double's 125, and the boss's Penta (600) */
+/** Its own targets, low enough for one hit each: a Triple-Double's 225, and the boss's Penta (900) */
 export const GUIDED_TARGETS = [100, 120, 500];
 
 type Want = TypeId | BadKind;

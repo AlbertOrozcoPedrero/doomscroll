@@ -66,7 +66,7 @@ module.exports = {
     await step(23); await press('object-0'); await press('use-object-0');
     await step(24); await likes(3);
     await step(25);
-    check('the Penta scores 600', (await page.locator(sel('guide-text')).innerText()).includes('600'));
+    check('the Penta scores 900', (await page.locator(sel('guide-text')).innerText()).includes('900'));
     await tap('guide-tap');
     await waitFor('guide-end');
     check('nothing of it was stored', await same());

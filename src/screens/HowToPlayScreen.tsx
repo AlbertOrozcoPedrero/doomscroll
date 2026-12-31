@@ -97,22 +97,29 @@ const HITS: [HandId, [TypeId, number][]][] = [
   ['four', [['pets', 4]]],
   ['five', [['pets', 5]]],
 ];
-const Hits = () => (
+const Hits = ({ w }: { w: number }) => (
   <View style={st.card} testID="how-to-hits">
     {HITS.map(([id, runs]) => (
-      <View key={id} style={st.hit}>
-        <Text style={st.hitName}>{HAND_NAMES[id]}</Text>
-        <HandChips runs={runs.map(([type, n]) => ({ type, posts: Array.from({ length: n }, () => ({ type })) }))} size={22} />
+      <View key={id} style={[st.hit, w < 360 && { gap: 6 }]}>
+        <Text style={[st.hitName, w < 360 && { fontSize: 13 }]}>{HAND_NAMES[id]}</Text>
+        <HandChips runs={runs.map(([type, n]) => ({ type, posts: Array.from({ length: n }, () => ({ type })) }))} size={w < 360 ? 16 : 22} />
+        <Text style={[st.num, st.hitNum, { backgroundColor: SCORE_BLUE }]}>{B.hand.dopamine[id]}</Text>
         <Text style={[st.num, st.hitNum, { backgroundColor: SCORE_RED }]}>×{B.hand.rush[id]}</Text>
       </View>
     ))}
   </View>
 );
 
+/** what the example's hit adds up to */
+const POINTS = B.hand.dopamine.full + EXAMPLE.length * DOPAMINE;
+
 const Score = ({ w }: { w: number }) => {
-  const points = EXAMPLE.length * DOPAMINE;
   return (
     <View style={{ gap: 18, alignItems: 'center' }}>
+      <View style={st.sum}>
+        <Text style={[st.p, { color: HIT_WORD, fontFamily: FONT.black }]}>{HAND_NAMES.full}</Text>
+        <Text style={[st.num, { backgroundColor: SCORE_BLUE }]}>+{B.hand.dopamine.full}</Text>
+      </View>
       <View style={{ flexDirection: 'row', gap: 9 }}>
         {EXAMPLE.map((t, i) => (
           <View key={i} style={{ alignItems: 'center', gap: 7 }}>
@@ -122,11 +129,11 @@ const Score = ({ w }: { w: number }) => {
         ))}
       </View>
       <View style={st.sum}>
-        <Text style={[st.num, st.big, { backgroundColor: SCORE_BLUE }]}>{points}</Text>
+        <Text style={[st.num, st.big, { backgroundColor: SCORE_BLUE }]}>{POINTS}</Text>
         <OutlinedText style={st.op}>×</OutlinedText>
         <Text style={[st.num, st.big, { backgroundColor: SCORE_RED }]}>{B.hand.rush.full}</Text>
         <OutlinedText style={st.op}>=</OutlinedText>
-        <OutlinedText style={st.total}>{points * B.hand.rush.full}</OutlinedText>
+        <OutlinedText style={st.total}>{POINTS * B.hand.rush.full}</OutlinedText>
       </View>
     </View>
   );
@@ -192,10 +199,10 @@ function Page({ i, w }: { i: number; w: number }) {
     case 2:
       return (
         <>
-          <Hits />
+          <Hits w={w} />
           <Title>{tr`${B.hand.size} likes make a hit`}</Title>
-          <P>{tr('Like posts of the same category: Fitness, Pets, Food or Travel. The better they match, the more Rush the hit starts with.')}</P>
-          <P>{tr("Only the posts that match score. With no match, it's a Plain hit: nothing.")}</P>
+          <P>{tr('Like posts of the same category: Fitness, Pets, Food or Travel. The better they match, the more Dopamine and Rush the hit starts with.')}</P>
+          <P>{tr`Only the posts that match score. With no match, it's a Plain hit: only ${B.hand.dopamine.none} Dopamine.`}</P>
         </>
       );
     case 3:
@@ -203,8 +210,8 @@ function Page({ i, w }: { i: number; w: number }) {
         <>
           <Score w={Math.min(60, (w - 40 - 36) / 5)} />
           <Title>{tr('Dopamine × Rush')}</Title>
-          <P>{tr('Each post that scores adds its Dopamine. Then the total is multiplied by the Rush.')}</P>
-          <P>{tr`${EXAMPLE.length} posts of ${DOPAMINE} Dopamine in a Triple-Double: ${EXAMPLE.length * DOPAMINE} × ${B.hand.rush.full} = ${EXAMPLE.length * DOPAMINE * B.hand.rush.full}.`}</P>
+          <P>{tr('A hit starts with its own Dopamine, and each post that scores adds more. Then the total is multiplied by the Rush.')}</P>
+          <P>{tr`A Triple-Double starts with ${B.hand.dopamine.full}, and its ${EXAMPLE.length} posts give ${DOPAMINE} each: ${POINTS} × ${B.hand.rush.full} = ${POINTS * B.hand.rush.full}.`}</P>
         </>
       );
     case 4:

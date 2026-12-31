@@ -44,12 +44,26 @@ describe('Your feed sheet at night', () => {
     expect(tabs).toEqual(['opt-tab-bosses', 'opt-tab-effects']);
   });
 
-  it('posts already scrolled by this pass are greyed out, the rest are not', async () => {
+  it("it opens on what remains: only the posts still to come, and the counts are theirs", async () => {
     const save = makeSave();
     const store = makeNightStore(save, {}, { overlay: 'feed' });
     await show(save, store);
+    const { deck } = store.getState().night;
+    const seen = dealtThisPass(store.getState().night);
+    expect(seen.size).toBeGreaterThan(0);
+    for (const c of deck!) expect(!!screen.queryByTestId(`night-feed-view-card-${c.id}`)).toBe(!seen.has(c.id));
+    expect(screen.getByTestId('night-feed-view-sub').props.children).toBe(`${deck!.length - seen.size} of ${deck!.length} posts left`);
+    for (const t of ['pets', 'fitness', 'food', 'travel'] as const) expect(screen.getByTestId(`night-feed-view-count-${t}`)).toHaveTextContent(String(deck!.filter((c) => c.type === t && !seen.has(c.id)).length));
+  });
+
+  it('the whole feed: posts already scrolled by this pass are greyed out, the rest are not', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, {}, { overlay: 'feed' });
+    await show(save, store);
+    await fireEvent.press(screen.getByTestId('night-feed-view-which-whole'));
     const night = store.getState().night;
     const seen = dealtThisPass(night);
+    expect(screen.getByTestId('night-feed-view-sub').props.children).toBe(`${night.deck!.length} posts`);
     const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`night-feed-view-card-${id}`).props.style).opacity;
     for (const c of night.deck!) expect(opacity(c.id)).toBe(seen.has(c.id) ? 0.35 : 1);
   });
@@ -138,6 +152,7 @@ describe('Your feed: one grid, counts that filter, kept pictures', () => {
     const deck = edit(edit(save.deck, ['fitness-3'], { rarity: 'viral', pic: 'freya-2' }), ['fitness-1'], { seal: 'duet' });
     const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
+    await fireEvent.press(screen.getByTestId('night-feed-view-which-whole'));
     const fitness = deck.filter((c) => c.type === 'fitness').length;
     // the order in the grid: the icon, then the posts with a layer (in the feed's order), then the plain ones
     const ids = screen.getAllByTestId(/^night-feed-view-(fitness$|card-fitness-\d+$)/).map((v) => v.props.testID);

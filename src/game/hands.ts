@@ -3,16 +3,16 @@
  *
  *   - A hand's kind is how many of its posts share a category (handOf): Two pair, Triple, Full, Four of a kind, Five of
  *     a kind. Anything less is "No hand". Black & White is wild: it counts as whatever makes the best hand.
- *   - It scores dopamine × Rush: Rush starts at the kind's (balance.hand.rush), then its posts score one by one, in
+ *   - It scores dopamine × Rush: both start at the kind's (balance.hand.dopamine and rush), then its posts score one by one, in
  *     the order you liked them: a post's dopamine (its Seen), its rarity (Hyped +dopamine, Trending +Rush, Viral ×Rush),
  *     its filter (Sparkle's luck +Rush, Gold Hour ×Rush), then your friends that fit it, left to right.
  *     Only the posts that make the kind score (Albert, 2026-12-26): the 5th post of a Four of a kind, or any post of a
- *     "No hand", gives nothing and no friend fires on it. Order matters: a Viral post doubles the Rush built so far.
+ *     "No hand", gives nothing and no friend fires on it (the hand still has its kind's start). Order matters: a Viral post doubles the Rush built so far.
  *   - Hashtags: #relatable scores 1 extra time. #motivation pays
  *     clout for each post of its category in the hand, if it's part of the kind.
  *   - A boss can change this for its night (balance.tonight): a category that scores nothing, no layers, a hand × something.
  *   - After the last post, the friends that look at the hand or the night fire, left to right (friends.ts handEffect).
- *   - A kind you levelled up (save.handLevels) starts with more: its Rush, and dopamine (balance.hand.dopamine).
+ *   - A kind you levelled up (save.handLevels) starts with more dopamine and Rush (balance.hand.perLevel).
  *   - A dead card (an Ad) takes a place and gives nothing.
  *   - A hand still open when the night ends is lost.
  * Pure and deterministic. Numbers: balance.hand, balance.editions, balance.filters, balance.seals.
@@ -296,7 +296,7 @@ export function bossFactor(b: Balance, id: HandId, done: HandId[]): number {
 }
 
 /**
- * Scores a hand: 0 dopamine × 1 Rush, then the kind's Rush, then card by card in the order liked, each step on the
+ * Scores a hand: 0 dopamine × 1 Rush, then the kind's own dopamine and Rush, then card by card in the order liked, each step on the
  * dopamine or the Rush (cardSteps). `friends`: your bar, in order. Works on a hand that isn't
  * full yet too: what it would be worth as it is. `facts`: the night as it scores, for the friends that look at it.
  * `done`: the kinds you made tonight before it, for the bosses that mind.

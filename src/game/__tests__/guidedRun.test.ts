@@ -45,7 +45,7 @@ function firstTarget(): SaveData {
   n = putBack(ctx, n, 0);
   expect(on(n)).toBe('food');
   like();
-  expect(n.hands).toMatchObject([{ id: 'full', points: 25, mult: 5, total: 125 }]);
+  expect(n.hands).toMatchObject([{ id: 'full', points: 45, mult: 5, total: 225 }]);
   expect(n.ended).toBe('target');
   expect(save.clout).toBe(GUIDED_CLOUT);
   return guidedShop(applyResult(save, finishNight(ctx, n)));
@@ -84,6 +84,6 @@ it('the shop, then the boss: a Penta beats it', () => {
     n = likeCurrent(n, ctx);
     if (!n.ended) n = nextPost(ctx, n);
   }
-  expect(n.hands).toMatchObject([{ id: 'five', points: 60, mult: 10, total: 600 }]);
+  expect(n.hands).toMatchObject([{ id: 'five', points: 90, mult: 10, total: 900 }]);
   expect(n.ended).toBe('target');
 });

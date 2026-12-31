@@ -121,7 +121,7 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
   }
   for (const id of HAND_IDS) {
     const l = b.hand.perLevel[id];
-    const description = tr`${HAND_TEXTS[id]}. Starts at ×${b.hand.rush[id]} Rush, each level adds +${l.dopamine} Dopamine and +${l.rush} Rush`;
+    const description = tr`${HAND_TEXTS[id]}. Starts at ${b.hand.dopamine[id]} Dopamine × ${b.hand.rush[id]} Rush, each level adds +${l.dopamine} Dopamine and +${l.rush} Rush`;
     out.push({ id: `hand:${id}`, tab: 'hands', name: HAND_NAMES[id], description, group: 'hand', types: [], values: [], look: { kind: 'hand', id } });
   }
   // the girl and the boy of a pair share theirs

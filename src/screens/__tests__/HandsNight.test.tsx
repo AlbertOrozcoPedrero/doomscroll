@@ -72,10 +72,10 @@ describe('the hand strip', () => {
     await likeAll(store, ['pets', 'food', 'pets']);
     expect(cards()).toEqual(['hand-card-p1', 'hand-card-p2', 'hand-card-p3']);
     expect(screen.queryByTestId('hand-name')).toBeNull();
-    expect(screen.getByTestId('hand-total')).toHaveTextContent('0');
+    expect(screen.getByTestId('hand-total')).toHaveTextContent('5');
     await likeAll(store, ['food']);
     expect(screen.getByTestId('hand-name')).toHaveTextContent('Double-Double');
-    expect(screen.getByTestId('hand-total')).toHaveTextContent('16 × 2 = 32');
+    expect(screen.getByTestId('hand-total')).toHaveTextContent('26 × 2 = 52');
   });
 
   it('only the cards: what it is worth is switched off for now (balance.hand.showValue)', async () => {
@@ -377,7 +377,7 @@ describe('the scoring moment', () => {
     await show(save, store);
     await likeAll(store, FULL);
     const h = store.getState().night.hands![0];
-    expect(h).toMatchObject({ id: 'full', points: 20, mult: 5, total: 100 });
+    expect(h).toMatchObject({ id: 'full', points: 40, mult: 5, total: 200 });
     // (a beat, then the strips are on)
     await act(async () => void jest.advanceTimersByTime(120));
     expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
@@ -389,7 +389,7 @@ describe('the scoring moment', () => {
     }
     expect(early).toBe(false);
     expect(screen.queryByTestId('hand-score-layer')).toBeNull();
-    expect(textOf('hud-earned')).toBe('100');
+    expect(textOf('hud-earned')).toBe('200');
   });
 
   it('the last hand ends the night: its moment plays before the summary', async () => {

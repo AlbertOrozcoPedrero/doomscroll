@@ -306,7 +306,7 @@ export const BASE: Balance = {
   hand: {
     size: 5,
     rush: { none: 1, twoPair: 2, triple: 3, full: 5, four: 6, five: 8 },
-    dopamine: { none: 0, twoPair: 0, triple: 0, full: 0, four: 0, five: 0 },
+    dopamine: { none: 5, twoPair: 10, triple: 15, full: 20, four: 25, five: 30 },
     perLevel: {
       none: { dopamine: 25, rush: 1 }, twoPair: { dopamine: 20, rush: 1 }, triple: { dopamine: 15, rush: 1 },
       full: { dopamine: 10, rush: 1 }, four: { dopamine: 12, rush: 2 }, five: { dopamine: 15, rush: 2 },

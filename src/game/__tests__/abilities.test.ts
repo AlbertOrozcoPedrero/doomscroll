@@ -75,10 +75,10 @@ describe('fitness', () => {
   it('nia & niko: dopamine and Rush become their average; targets double', () => {
     const s = as('nia');
     const posts = [1, 2, 3, 4, 5].map((i) => ({ id: `${i}`, type: 'pets' as const, seen: 20 }));
-    // 100 dopamine × 8 Rush → 54 × 54
-    expect(scorePot(BASE, { posts }, 0).total).toBe(800);
+    // 130 dopamine × 8 Rush → 69 × 69
+    expect(scorePot(BASE, { posts }, 0).total).toBe(130 * 8);
     const h = scorePot(ctxFromSave(s).b, { posts }, 0);
-    expect(h).toMatchObject({ points: 100, mult: 8, even: 54, total: 54 * 54 });
+    expect(h).toMatchObject({ points: 130, mult: 8, even: 69, total: 69 * 69 });
     expect(targets('nia')).toBe(NIA_TARGETS);
   });
 });

@@ -21,18 +21,21 @@ import { IconName, TypeIcon } from './Icons';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
 import { PostStats } from './PostStats';
-import { S } from './Sticker';
+import { S, Segment } from './Sticker';
 import { tr } from '../i18n';
 
 /**
  * Your feed: the counts on top (tap one: only that category; again: all), then one grid. Each category starts with
  * an empty cell holding its icon in its colour, then its posts: the ones that kept their own picture first, then
- * the rest (at full colour; only posts already scrolled past this time are dimmed). Tap a post: what it is and what it gives (a popover). `seen`: posts scrolled by this
- * pass, greyed out.
+ * the rest. Tap a post: what it is and what it gives (a popover). `seen`: posts scrolled by this pass (during a target).
+ * Then there are two views: what remains (the first one: only the posts still to come, and the counts are theirs), and the
+ * whole feed, with the ones scrolled by greyed out.
  */
 export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save: SaveData; seen?: Set<string>; testID?: string }) {
   const [open, setOpen] = useState<{ card: DeckCard; anchor: Anchor } | null>(null);
   const [only, setOnly] = useState<Section | null>(null);
+  const [whole, setWhole] = useState(false);
+  const left = !!seen && !whole;
   // (starts at the sheet's width, the screen less its 16 + 16 padding: no jump once it's measured)
   const { width: W } = useWindowDimensions();
   const [width, setWidth] = useState(W - 32);
@@ -40,40 +43,46 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
   // (posts with a layer first, then the plain ones)
   const groups = feedSections(deck).map((g) => ({ ...g, cards: [...g.cards.filter((c) => !isPlain(c)), ...g.cards.filter(isPlain)] }));
   const shown = groups.filter((g) => !only || g.type === only);
+  // (a category with none left keeps its count, at 0)
+  const still = (cards: DeckCard[]) => (left ? cards.filter((c) => !seen.has(c.id)) : cards);
   const total = deck.length;
   const one = only ? groups.find((g) => g.type === only) : undefined;
-  const sub = one ? tr`${sectionLabel(one.type)} · ${one.cards.length} posts` : tr`${total} posts`;
+  const sub = one
+    ? left ? tr`${sectionLabel(one.type)} · ${still(one.cards).length} of ${one.cards.length} posts left` : tr`${sectionLabel(one.type)} · ${one.cards.length} posts`
+    : left ? tr`${still(deck).length} of ${total} posts left` : tr`${total} posts`;
   return (
     <View style={{ gap: 12 }} testID={testID}>
+      {seen && <View style={{ alignItems: 'flex-start' }}><Segment options={[{ id: 'left', label: tr('Remaining') }, { id: 'whole', label: tr('Whole feed') }]} value={whole ? 'whole' : 'left'} onChange={(v) => (setOpen(null), setWhole(v === 'whole'))} testID={testID && `${testID}-which`} /></View>}
       <Text style={styles.sub} testID={testID ? `${testID}-sub` : undefined}>{sub}</Text>
       {/* the counts: tap one to show only that category, tap it again for all */}
       <View style={styles.counts}>
         {groups.map((g) => {
           const on = only === g.type;
           const color = sectionColor(g.type);
+          const n = still(g.cards).length;
           return (
             <Pressable
               key={g.type}
               onPress={() => setOnly((o) => (o === g.type ? null : g.type))}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={tr`${sectionLabel(g.type)}: ${g.cards.length} posts`}
+              accessibilityLabel={left ? tr`${sectionLabel(g.type)}: ${n} posts left` : tr`${sectionLabel(g.type)}: ${n} posts`}
               style={[styles.count, { borderColor: on ? color : 'transparent', opacity: !only || on ? 1 : 0.45 }]}
               testID={testID ? `${testID}-count-${g.type}` : undefined}
             >
               <SectionIcon type={g.type} size={18} color={color} strokeWidth={2.2} />
-              <Text style={styles.countN}>{g.cards.length}</Text>
+              <Text style={styles.countN}>{n}</Text>
             </Pressable>
           );
         })}
       </View>
       {/* one grid: each category starts with its icon */}
       <View style={styles.grid} onLayout={(e) => e.nativeEvent.layout.width > 0 && setWidth(Math.round(e.nativeEvent.layout.width))}>
-        {shown.map((g) => [
+        {shown.filter((g) => still(g.cards).length).map((g) => [
           <View key={`head-${g.type}`} style={[styles.head, { width: cell, height: cell * 1.25 }]} accessibilityRole="header" accessibilityLabel={sectionLabel(g.type)} testID={testID ? `${testID}-${g.type}` : undefined}>
             <SectionIcon type={g.type} size={Math.round(cell * 0.42)} color={sectionColor(g.type)} strokeWidth={2} />
           </View>,
-          ...g.cards.map((c) => (
+          ...still(g.cards).map((c) => (
             <FeedPost key={c.id} card={c} face={faceOf(save, c)} size={cell} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
           )),
         ])}
