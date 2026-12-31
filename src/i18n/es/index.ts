@@ -327,6 +327,7 @@ export const ES: Record<string, string> = {
   'Hydration has never been this SMART!': '¡Hidratarse nunca fue tan INTELIGENTE!',
   'FREE GIFT with every order!!*': '¡¡REGALO con cada pedido!!*',
   'Abs in 3 minutes a day! (results may vary)': '¡Abdominales en 3 minutos al día! (los resultados pueden variar)',
+  'we heard you say you were hungry 👂': 'te hemos oído decir que tenías hambre 👂',
   'It picks up EVERYTHING!': '¡Lo recoge TODO!',
   'Your ex': 'Tu ex',
   'I take a random [like:Like] out of your hit': 'Quito un [like:Like] al azar de tu hit',

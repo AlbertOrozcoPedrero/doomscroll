@@ -12,10 +12,10 @@ export const ART_IDS: Partial<Record<TypeId, string[]>> = {
 
 /** Each bad post kind's pictures by id (<who>-<n>, assets/posts/bad/<kind>/: deck.ts BAD_POSTS[kind].who); a kind not listed has none yet */
 export const BAD_PIC_IDS: Partial<Record<BadKind, string[]>> = {
-  ad: ['tiffani-1', 'tiffani-2', 'tiffani-3', 'tiffani-4', 'tiffani-5', 'tiffani-6', 'tiffani-7', 'tiffani-8'],
+  ad: ['tiffani-1', 'tiffani-2', 'tiffani-3', 'tiffani-4', 'tiffani-5', 'tiffani-6', 'tiffani-8', 'tiffani-9'],
   clickbait: ['mimi-1', 'mimi-2', 'mimi-3', 'mimi-4', 'mimi-5', 'mimi-6', 'mimi-7', 'mimi-8'],
   ex: ['elle-1', 'elle-2', 'elle-3', 'elle-4', 'elle-5', 'elle-6', 'elle-7', 'elle-8'],
-  ragebait: ['roxy-1', 'roxy-2', 'roxy-3', 'roxy-4', 'roxy-5', 'roxy-6', 'roxy-7', 'roxy-8'],
+  ragebait: ['roxy-1', 'roxy-2', 'roxy-3', 'roxy-4', 'roxy-6', 'roxy-8', 'roxy-9', 'roxy-10'],
 };
 
 /** The boys' pictures made so far (<boy>-<n>, assets/posts/boys/) */

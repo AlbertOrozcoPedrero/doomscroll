@@ -730,6 +730,7 @@ Personality: relentlessly upbeat, never stops selling, the smile never moves eve
 How flirty: not flirty: salesy (a wink and a thumbs-up at the product).
 Sheet expressions: frozen TV smile, wink with thumbs-up, urgent "act now!" face.
 Pictures: 01 presenting a grey mattress floating in a beam of studio light, sparkles, thumbs-up ("This mattress will fix your life"); 02 an urgent face beside a giant ringing alarm clock and a huge blank price tag, shopping bags flying ("90% OFF (ends in 00:59)"); 03 sitting on a pile of cash with a glowing laptop, the same frozen smile ("Learn to code in 7 days!!"); 04 demonstrating a ridiculous kitchen gadget that is exploding into flour and batter behind her, the smile never moves ("But wait, there's MORE").
+Picture 9 (2026-12-31, redrawn after the review): 9 = instead of 7, a new scene: inside your fridge at night, offering a glowing silver sandwich.
 
 CHARACTER CARD: bad/clickbait (Clickbait, @TopTenFacts)
 Name: Mimi
@@ -752,6 +753,7 @@ How flirty: smug-teasing (a smirk that dares you to comment).
 Sheet expressions: smug grin, bubble-gum bubble, innocent "what?" shrug.
 Pictures: 01 squeezing ketchup onto a pineapple pizza, eye contact, smirking ("pineapple AND ketchup. cope 🍍"); 02 doing bicep curls in the squat rack while a queue of angry lifters waits behind her ("curls in the squat rack. it's my gym too"); 03 a big selfie in a museum, her head blocking a famous portrait while the crowd behind her fumes ("i didn't come for the painting"); 04 pouring milk into an empty bowl first, cereal second, overflowing, smug ("milk first. fight me 🥛").
 Picture 8 (2026-12-31, new): 8 = blocking the escalator.
+Pictures 9-10 (2026-12-31, redrawn after the review): 9 = 5, seen from the screen, a foot on each of two seats in front, people complaining behind her; 10 = 7, from across the table, true sizes.
 
 ---
 
