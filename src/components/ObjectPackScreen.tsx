@@ -19,7 +19,8 @@
  * An Algorithm pack has no posts: your kinds of hand and their levels are there instead; the ones the object in your hand levels up light up.
  * (A Friend pack and a Feed pack have a screen of their own: PackStories.)
  *
- * Opening: a parcel opens in the middle and its objects jump out into the fan (BoxOpen), then the posts fly up from the bottom
+ * Opening: a parcel opens in the middle and its objects jump out into the fan (BoxOpen), or a dark web pack's chat sends them
+ * (DealOpen), then the posts fly up from the bottom
  * in order; the other packs: once the packet has burnt, the posts, then the fan comes up.
  *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
@@ -27,6 +28,7 @@
  */
 import { FONT } from './AnimeText';
 import { BoxOpen, BoxOpenProps } from './BoxOpen';
+import { DealOpen } from './DealOpen';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { haptic } from '../haptics';
@@ -51,7 +53,7 @@ import { endFx, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
 import { PACK_OPEN_MS } from './FxLayer';
 import { HandLevel, HandLevelList } from './HandLevels';
 import { C, ShopBar } from './FriendShop';
-import { PARCEL_H } from './PackOffer';
+import { DARK, DEAL_H, PARCEL_H, ScanLines } from './PackOffer';
 import { OBJECT_ART } from './friendArt.generated';
 
 import { Finger, NAME_H, PackObject } from './PackObject';
@@ -260,6 +262,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const max = o ? maxPosts(o, b) : mostPosts(b);
   const why = picked === null ? tr('Pick an object') : applyPackWhy(save, picked, sel);
   const hands = packKind(pack) === 'hands';
+  const dark = packKind(pack) === 'dark';
   // what the last object without posts did ("Full +1 level")
   const [result, setResult] = useState<string | null>(null);
   const was = useRef<SaveData | null>(null);
@@ -297,8 +300,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const postH = Math.max(70, Math.min(POST_H, areaH ? (areaH - 6 - GAP * (rows - 1)) / rows : POST_H));
 
   // the pack opening: its posts fly up from the bottom in order, then the fan comes up (0 → 1 each)
-  // (a parcel just bought: its objects come out of it instead, `landed`: the ones that have)
-  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack === 'objects') : undefined));
+  // (a parcel or a chat just bought: its objects come out of it instead, `landed`: the ones that have)
+  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack !== 'hands' && e.pack === packKind(pack)) : undefined));
   const [box, setBox] = useState<Omit<BoxOpenProps, 'onOut' | 'onLand' | 'onDone'> | null>(null);
   const [landed, setLanded] = useState<number[]>([]);
   const screenRef = useRef<ViewRef>(null);
@@ -324,7 +327,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         const middle = { x: screen.w / 2, y: screen.h * 0.49 };
         setBox({
           count: opening.count,
-          from: { x: from.x - screen.x + from.w / 2, y: from.y - screen.y + PARCEL_H / 2 },
+          from: { x: from.x - screen.x + from.w / 2, y: from.y - screen.y + (dark ? DEAL_H : PARCEL_H) / 2 },
           middle,
           objects: objs.map((x) => x.id),
           cardW,
@@ -531,8 +534,10 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (levelled >= 0) list.current?.scrollTo?.({ y: Math.max(0, (levelled - 2) * LEVEL_ROW), animated: true });
   }, [levelled]);
 
+  const Opening = dark ? DealOpen : BoxOpen;
   return (
-    <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
+    <LinearGradient colors={dark ? [DARK.bar, DARK.bg, DARK.bg] : [C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
+      {dark && <ScanLines />}
       {opening && <View ref={screenRef} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none" />}
       {/* your bar, exactly where it is in the shop */}
       <View style={styles.bar}>
@@ -641,7 +646,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           })
         )}
       </View>
-      {box && <BoxOpen {...box} onOut={() => startPosts.current()} onLand={(i) => setLanded((l) => [...l, i])} onDone={() => setBox(null)} />}
+      {box && <Opening {...box} onOut={() => startPosts.current()} onLand={(i) => setLanded((l) => [...l, i])} onDone={() => setBox(null)} />}
     </LinearGradient>
   );
 }

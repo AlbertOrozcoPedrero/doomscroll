@@ -6,8 +6,8 @@
  *   carousel  every one of them, small, with its layers: the one on screen is bigger and lit
  *   bottom    its words (a post's: as in the feed), and the button that takes it
  *
- * A friend pack opens with the offer's faces flying to the carousel and turning into the friends (FacesIn), on black; then
- * the rest comes in.
+ * It opens with the offer's blurred faces or posts flying to the carousel and turning into the friends or the posts
+ * (FacesIn), on black; then the rest comes in.
  *
  * A tap on the screen's right or a swipe left: the next one; on its left, or a swipe right: the one before; on one of the
  * carousel: that one. One you take leaves the screen (a post falls into your feed, a friend's face flies into your bar) and
@@ -26,7 +26,6 @@ import { FONT } from './AnimeText';
 import { FacesIn, FacesInProps } from './FacesIn';
 import { FeedLook } from './FeedLook';
 import { ShopBar, useOwn } from './FriendShop';
-import { PACK_OPEN_MS } from './FxLayer';
 import { packPicsIn } from './ObjectPackScreen';
 import { PackPic } from './ShopPics';
 import { S, sticker, StickerButton } from './Sticker';
@@ -36,7 +35,7 @@ const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the one you take leaves in this long; the last one: then the pack closes, once it's had time to land */
 const LEAVE_MS = 420;
 const CLOSE_MS = 500;
-/** a friend pack: once its faces are the friends, the rest comes in in this long */
+/** once the offer's faces are the friends (its posts, the posts), the rest comes in in this long */
 const SHOW_MS = 320;
 const RING = 36;
 /** a card of the carousel: the one on screen, and how much smaller the rest are */
@@ -118,11 +117,11 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   const sub = left <= 0 ? taken : pack.used.length ? tr`${left} more to ${verb.toLowerCase()}` : tr`${verb} ${picks} of these ${what}`;
 
   const [at, setAt] = useState(() => Math.max(0, items.findIndex((_, i) => !pack.used.includes(i))));
-  // its packet burns first, and its pictures are there before the first one is
+  // its pictures are there before the first one is
   const [ready, setReady] = useState(!ANIMATE);
-  // a friend pack just bought: the offer's faces turn into the carousel first (`landed`: the ones that have)
-  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack === 'friends') : undefined));
-  const [flight, setFlight] = useState<Pick<FacesInProps, 'seed' | 'from' | 'to'> | null>(null);
+  // just bought: the offer's faces or posts turn into the carousel first (`landed`: the ones that have)
+  const [opening] = useState(() => (ANIMATE ? useFx.getState().list.find((e) => e.kind === 'pack' && e.pack === kind) : undefined));
+  const [flight, setFlight] = useState<Pick<FacesInProps, 'kind' | 'seed' | 'from' | 'to'> | null>(null);
   const [landed, setLanded] = useState<number[]>([]);
   const root = useRef<React.ComponentRef<typeof View>>(null);
   const carousel = useRef<React.ComponentRef<typeof View>>(null);
@@ -131,10 +130,11 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
     let here = true;
     void Promise.all([opening.from, rectOf(root), rectOf(carousel)]).then(([from, screen, row]) => {
       if (!here) return;
-      // (no telling where they are: the friends are just there)
+      // (no telling where they are: they're just there)
       if (!from || !screen || !row) return setLanded(items.map((_, i) => i));
       const spots = places(items.length, [], 0);
       setFlight({
+        kind: kind === 'posts' ? 'posts' : 'friends',
         seed: opening.seed,
         from: { x: from.x - screen.x, y: from.y - screen.y },
         to: items.map((_, i) => ({ x: row.x - screen.x + row.w / 2 + spots.get(i)!, y: row.y - screen.y + CARD_TOP + CARD_H / 2, scale: i === 0 ? 1 : SMALL })),
@@ -158,8 +158,7 @@ export function PackStories({ save, items, verb, what, taken, leaves, room = Inf
   useEffect(() => {
     if (!ANIMATE) return;
     let here = true;
-    const wait = !opening && useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
-    void packPicsIn(items.map((x) => x.look.art), wait).then(() => here && setReady(true));
+    void packPicsIn(items.map((x) => x.look.art), 0).then(() => here && setReady(true));
     return () => void (here = false);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

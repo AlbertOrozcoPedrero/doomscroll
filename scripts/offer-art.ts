@@ -5,11 +5,13 @@
  *   assets/packs/parcel-{open,front,tape}.webp  the same picture, for its opening (BoxOpen)
  *   assets/characters/blur/<id>.webp  the characters' faces, too blurred to know who: the ones asking to follow you in the
  *                                     friend pack (they're nobody in particular, and never the friends inside)
+ *   assets/posts-blur/<id>.webp       a post of each character, too blurred to know which: the pile of the feed pack (random ones,
+ *                                     never the posts inside: PackOffer's offerSeed)
  * then writes src/components/offerArt.generated.ts.
  *
  *   npx tsx scripts/offer-art.ts
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { PLAYABLE } from '../src/game/characters';
 
@@ -121,7 +123,16 @@ async function parcel() {
   };
 }
 
+/** A post of this character's: the first of theirs that's drawn */
+function postOf(id: string): string {
+  for (let n = 1; n < 60; n++)
+    for (const dir of ['fitness', 'pets', 'food', 'travel', 'boys']) if (existsSync(`originals/posts/${dir}/${id}-${n}.webp`)) return `originals/posts/${dir}/${id}-${n}.webp`;
+  throw new Error(`no post of ${id}`);
+}
+
 async function main() {
+  mkdirSync('assets/posts-blur', { recursive: true });
+  await Promise.all(PLAYABLE.map((c) => sharp(postOf(c.id)).resize(120, 156, { fit: 'cover' }).blur(8).webp({ quality: 80 }).toFile(`assets/posts-blur/${c.id}.webp`)));
   mkdirSync('assets/characters/blur', { recursive: true });
   const size = await parcel();
   await Promise.all(PLAYABLE.map((c) => sharp(`assets/characters/tile/${c.id}.webp`).extract({ left: 10, top: 20, width: 180, height: 180 }).resize(96, 96).blur(5.5).webp({ quality: 80 }).toFile(`assets/characters/blur/${c.id}.webp`)));
@@ -138,6 +149,10 @@ export const PARCEL_TAPE_AT = ${size.tape};
 /** the characters' faces, too blurred to know who */
 export const BLURRED: number[] = [
 ${PLAYABLE.map((c) => `  require('../../assets/characters/blur/${c.id}.webp'),`).join('\n')}
+];
+/** a post of each character's, too blurred to know which */
+export const BLURRED_POSTS: { who: string; art: number }[] = [
+${PLAYABLE.map((c) => `  { who: '${c.id}', art: require('../../assets/posts-blur/${c.id}.webp') },`).join('\n')}
 ];
 `);
 }

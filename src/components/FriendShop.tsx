@@ -8,7 +8,8 @@
  *    When the next batch of posts has a boss, its card comes first, in its own colour, BOSS where the others have their button.
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (an object pack is a
- *    parcel, a friend pack is friend requests: PackOffer; the others, foil packets):
+ *    parcel, a friend pack is friend requests, a feed pack a pile of blurred posts, a dark web pack a chat: PackOffer; an
+ *    Algorithm pack, a foil packet):
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row.
  *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere
  */
@@ -35,7 +36,7 @@ import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useFx } from '../state/f
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
-import { facesSeed, Parcel, Requests } from './PackOffer';
+import { Deal, offerSeed, Parcel, PostPile, Requests } from './PackOffer';
 import { PackPic, VoucherPic } from './ShopPics';
 import { GuideSpot } from './GuideSpot';
 import { useGuideSpot } from '../state/guide';
@@ -232,13 +233,15 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   );
 }
 
-/** A pack (not an object: it never goes to your bar), "1/3" (`children`: its button; `seed`: facesSeed): a parcel, friend requests or a foil packet with its kind's picture */
+/** A pack (not an object: it never goes to your bar), "1/3" (`children`: its button; `seed`: offerSeed): a parcel, friend requests, a pile of posts, a chat or a foil packet with its kind's picture */
 export function PackFace({ kind: k, count, seed, children }: { kind: ObjectPackKind; count: string; seed: string; children?: React.ReactNode }) {
   const kind = PACK_KINDS[k];
   // (their button is under them: they're no card)
   const under = children && <View style={styles.under}>{children}</View>;
   if (k === 'objects') return <Parcel count={count}>{under}</Parcel>;
   if (k === 'friends') return <Requests count={count} seed={seed}>{under}</Requests>;
+  if (k === 'posts') return <PostPile count={count} seed={seed}>{under}</PostPile>;
+  if (k === 'dark') return <Deal count={count}>{under}</Deal>;
   return (
     <View style={[styles.card, styles.packCard]}>
       <View style={StyleSheet.absoluteFill}>
@@ -262,11 +265,12 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   const o = save.shop!.objectPacks!.find((x) => x.id === offerId)!;
   const s = packSize(o.size, runBalance(save));
   const why = buyObjectPackWhy(save, o.id);
+  const seed = useMemo(() => offerSeed(save, o), [save.seed, save.day, save.deck, o.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const kind = PACK_KINDS[packKind(o)];
   useGuideSpot(`pack-${packKind(o)}`, ref);
   return (
     <View ref={ref} collapsable={false} style={{ height: CARD_H }} testID={`object-pack-offer-${o.size}`}>
-      <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`} seed={facesSeed(save, o.id)}>
+      <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`} seed={seed}>
       <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} sound={null} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={tr`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
         <Text style={styles.cardBtnText}>{packKind(o) === 'friends' ? tr('See') : tr('Open')}</Text>
         <Clout size={15} />

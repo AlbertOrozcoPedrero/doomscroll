@@ -3,7 +3,7 @@ import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
 import { useRunStore } from '../state/runStore';
 import { FriendShop } from '../components/FriendShop';
-import { facesSeed } from '../components/PackOffer';
+import { offerSeed } from '../components/PackOffer';
 import { FeedPackScreen } from '../components/FeedPackScreen';
 import { FriendPackScreen } from '../components/FriendPackScreen';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
@@ -50,7 +50,7 @@ export function HomeScreen({ save, onStart }: Props) {
         const p = useRunStore.getState().save?.objectPack;
         if (!p) return;
         const s = packSize(p.size, runBalance(save));
-        playFx({ kind: 'pack', seed: facesSeed(save, p.id), pack: packKind(p), count: `${s.picks}/${s.objects}`, from: at });
+        playFx({ kind: 'pack', seed: offerSeed(save, p), pack: packKind(p), count: `${s.picks}/${s.objects}`, from: at });
       }}
       onBuyVoucher={(id) => run().buyVoucher(id)}
       onMoveFriend={(from, to) => run().moveFriend(from, to)}

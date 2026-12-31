@@ -1,11 +1,11 @@
 /**
  * A friend pack opening: its blurred faces come off the offer (PackOffer), without its text box, and each flies to its
  * place in the carousel of the open pack (PackStories), going from round to a card's shape on the way. There it flashes
- * white, and what's under the flash is the friend.
+ * white, and what's under the flash is the friend. A feed pack's blurred posts do the same (`kind`), straightening up on the way.
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { FACE_SPOTS, requestFaces } from './PackOffer';
+import { offerPics, offerSpots, POST_R } from './PackOffer';
 import { Pic } from './Pic';
 import { stickerSm } from './Sticker';
 
@@ -17,7 +17,8 @@ const FLASH_MS = 90;
 const FADE_MS = 240;
 
 export interface FacesInProps {
-  /** which faces (facesSeed) */
+  kind?: 'friends' | 'posts';
+  /** which faces or posts (offerSeed) */
   seed: string;
   /** where the offer's top left corner was */
   from: { x: number; y: number };
@@ -30,10 +31,12 @@ export interface FacesInProps {
 }
 
 /** (in the order of the cards: left to right, so no two cross) */
-export function FacesIn({ seed, from, to, card, onLand, onDone }: FacesInProps) {
+export function FacesIn({ kind = 'friends', seed, from, to, card, onLand, onDone }: FacesInProps) {
+  const spots = offerSpots(kind);
   const faces = useMemo(() => {
-    const art = requestFaces(seed, to.length);
-    const order = art.map((_, i) => i).sort((a, b) => FACE_SPOTS[a][0] + FACE_SPOTS[a][2] / 2 - (FACE_SPOTS[b][0] + FACE_SPOTS[b][2] / 2));
+    const art = offerPics(kind, seed, to.length);
+    const mid = (i: number) => spots[i].x + spots[i].w / 2;
+    const order = art.map((_, i) => i).sort((a, b) => mid(a) - mid(b));
     // (drawn as on the offer: the ones behind first)
     return order.map((spot, i) => ({ i, spot, art: art[spot] })).sort((a, b) => b.spot - a.spot);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -41,12 +44,14 @@ export function FacesIn({ seed, from, to, card, onLand, onDone }: FacesInProps) 
   return (
     <View style={[StyleSheet.absoluteFill, { zIndex: 5 }]} pointerEvents="none" testID="faces-in">
       {faces.map(({ i, spot, art }) => {
-        const [x, y, size] = FACE_SPOTS[spot];
+        const { x, y, w, h, turn } = spots[spot];
+        const scale = w / card.w;
         return (
           <Flying
             key={i}
             art={art}
-            from={{ x: from.x + x + size / 2, y: from.y + y + size / 2, scale: size / card.w }}
+            from={{ x: from.x + x + w / 2, y: from.y + y + h / 2, scale }}
+            start={{ h: h / scale, r: kind === 'posts' ? POST_R / scale : card.w / 2, turn }}
             to={to[i]}
             card={card}
             wait={i * APART_MS}
@@ -60,7 +65,7 @@ export function FacesIn({ seed, from, to, card, onLand, onDone }: FacesInProps) 
 }
 
 type At = { x: number; y: number; scale: number };
-function Flying({ art, from, to, card, wait, onLand, onDone }: { art: number; from: At; to: At; card: FacesInProps['card']; wait: number; onLand: () => void; onDone: () => void }) {
+function Flying({ art, from, start, to, card, wait, onLand, onDone }: { art: number; from: At; /** its shape on the offer, in the card's size */ start: { h: number; r: number; turn: number }; to: At; card: FacesInProps['card']; wait: number; onLand: () => void; onDone: () => void }) {
   // (`shape` can't run natively: it's on a view of its own)
   const [pop, fly, shape, flash, fade] = useMemo(() => [0, 0, 0, 0, 1].map((v) => new Animated.Value(v)), []);
   useEffect(() => {
@@ -99,9 +104,9 @@ function Flying({ art, from, to, card, wait, onLand, onDone }: { art: number; fr
   const settle = fly.interpolate({ inputRange: [0, 1], outputRange: [1, 1 / 1.1] });
   return (
     <Animated.View
-      style={{ position: 'absolute', left: -card.w / 2, top: -card.h / 2, width: card.w, height: card.h, alignItems: 'center', justifyContent: 'center', opacity: fade, transform: [{ translateX: along(from.x, to.x, Easing.inOut(Easing.cubic)) }, { translateY: along(from.y, to.y, Easing.inOut(Easing.back(1.6))) }, { scale }, { scale: settle }] }}
+      style={{ position: 'absolute', left: -card.w / 2, top: -card.h / 2, width: card.w, height: card.h, alignItems: 'center', justifyContent: 'center', opacity: fade, transform: [{ translateX: along(from.x, to.x, Easing.inOut(Easing.cubic)) }, { translateY: along(from.y, to.y, Easing.inOut(Easing.back(1.6))) }, { rotate: fly.interpolate({ inputRange: [0, 0.8, 1], outputRange: [`${start.turn}deg`, '0deg', '0deg'] }) }, { scale }, { scale: settle }] }}
     >
-      <Animated.View style={[styles.face, { width: card.w, height: shape.interpolate({ inputRange: [0, 1], outputRange: [card.w, card.h] }), borderRadius: shape.interpolate({ inputRange: [0, 1], outputRange: [card.w / 2, card.r] }) }]}>
+      <Animated.View style={[styles.face, { width: card.w, height: shape.interpolate({ inputRange: [0, 1], outputRange: [start.h, card.h] }), borderRadius: shape.interpolate({ inputRange: [0, 1], outputRange: [start.r, card.r] }) }]}>
         <Pic source={art} style={{ width: '100%', height: '100%' }} testID="flying-face" />
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: flash }]} />
       </Animated.View>

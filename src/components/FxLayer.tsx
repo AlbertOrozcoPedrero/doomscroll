@@ -60,8 +60,8 @@ export function FxLayer() {
             case 'use': return <Use key={e.key} e={e} {...size} />;
             case 'sell': return <Sell key={e.key} e={e} {...size} />;
             case 'get': return <Get key={e.key} e={e} {...size} />;
-            // (a friend pack's faces and a parcel open in their own screens: PackStories, ObjectPackScreen)
-            case 'pack': return e.pack === 'friends' || e.pack === 'objects' ? null : <PackOpen key={e.key} e={e} {...size} />;
+            // (the others aren't packets: they open in their own screens, PackStories and ObjectPackScreen)
+            case 'pack': return e.pack !== 'hands' ? null : <PackOpen key={e.key} e={e} {...size} />;
             case 'voucher': return <Voucher key={e.key} e={e} {...size} />;
             case 'clout': return <Paid key={e.key} e={e} {...size} />;
             case 'posts': return <Posts key={e.key} e={e} />;
