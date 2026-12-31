@@ -212,7 +212,7 @@ User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the othe
 - **her captions**: `src/game/girlCaptions.ts` GIRL_CAPTIONS, one per picture in picture order (index i = `<girl>-<i+1>`), each matching what that picture shows, in her voice (short, casual, mostly lowercase, flirty only as far as her tone allows). A picture redone with a new scene gets a new caption;
 - **her captions in Spanish**: `src/i18n/es/girlCaptions.ts`, same order, same voice (a boy's: `src/i18n/es/boyCaptions.ts`)
 - her account: `src/game/girls.ts` GIFT_GIRLS (id, name, handle, category); the feed shows `@<handle>` on her posts;
-- her face: the cut-out and GIRL_CUT (the face steps below): it's her avatar on her posts;
+- her face, her avatar on her posts: her selection portrait trimmed to the face, the same cut for every girl and boy (`npx tsx scripts/character-art.ts` → `assets/characters/face/`);
 - behind what a batch paid (`src/screens/PayoutScreen.tsx`) and behind the round's three targets (`src/screens/RoundScreen.tsx`): a random picture of any girl in GIFT_GIRLS or her boy (`src/components/randomPic.ts`), so hers show up there on their own;
 - How to play (`src/screens/HowToPlayScreen.tsx`): its example posts are Hana's and Lulu's first pictures (retire one of those: change it there), and page 6 lists the bad-post girls (or boys, by the feed setting) from BAD_POSTS on its own;
 - your saved posts at night (`src/components/SavedPosts.tsx`, opened by holding the save button): they show the post's own picture, so hers show up on their own;
@@ -227,11 +227,6 @@ User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the othe
 - **the fake ad games** (2026-12-25, `docs/fake-ad-games.md`): Never Skip a Beat always has the same people (`src/components/minigames/SkipBeat.tsx`). In Bath Time, Order Up! and Final Boarding a new pets, food or travel girl is in by herself: she's the star if you play as her, a customer in the café, a follower to the plane, all with her chibis (`kit.tsx` starOf and extras). Sprites (`scripts/sprites-prompt.md`) are extra;
 A new bad-post girl (Part 4) is different: her pictures go in her kind's folder, `assets/posts/bad/<kind>/<who>-<n>`, with `who` and her captions in `deck.ts` BAD_POSTS[kind]; then `--index` and `shrink-art.ts`. She isn't in GIFT_GIRLS, but she **is in the main menu's Gallery**, under Ads (`GalleryScreen.tsx` galleryGroups reads BAD_POSTS and BAD_PIC_IDS, so after `--index` her pictures show up there by themselves, her name from `who`, her kind as her line under it). Every bad-post picture generated goes in the gallery: check it's there. Her pictures also show in Your feed (`src/components/DeckCards.tsx` faceOf: the grid and a tapped post, the same picture as that night), by themselves.
 `src/game/__tests__/postArt.test.ts` fails if a picture in the game has no girl in GIFT_GIRLS or no caption. If a new screen or list of girls is added, or the girls get something new (a new kind of line, a new picture use), add it to this list.
-
-Face steps:
-1. `scripts/girl-cutouts.ts`: her front pose box on her sheet, then `npx tsx scripts/girl-cutouts.ts` → assets/girls/<id>.png, then `npx tsx scripts/shrink-art.ts` (orange pet sheets need `fromEdge`, plus `holes` for gaps between her legs).
-2. `src/game/girls.ts` GIFT_GIRLS: id, name, handle, category.
-3. `src/components/GirlFace.tsx` GIRL_CUT: the cut-out, its aspect and her face centre and width.
 
 #### Freya squat, take 2: closer, from above, more dynamic
 Take 1 (freya-squat-gym-*) ran in order, but her head broke the headroom and the shot felt static. Sent as a follow-up in the same chat:

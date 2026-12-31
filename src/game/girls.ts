@@ -2,8 +2,8 @@
 import type { TypeId } from './types';
 
 /**
- * The girls: each works for a category (the posts she's in). Their cut-outs are
- * assets/girls/<id>.png (scripts/girl-cutouts.ts). Add a girl here as her pictures are made.
+ * The girls: each works for a category (the posts she's in). Their avatars are
+ * assets/characters/face/<id>.webp (scripts/character-art.ts). Add a girl here as her pictures are made.
  */
 export const GIFT_GIRLS = [
   { id: 'freya', name: 'Freya', handle: 'freya.lifts', category: 'fitness' },
