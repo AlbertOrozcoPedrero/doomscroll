@@ -6,6 +6,7 @@ import { StyleSheet } from 'react-native';
 import { dealtThisPass, startingDeck } from '../../game/deck';
 import { feedSections } from '../../components/DeckCards';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
+import { postValues } from '../../game/shop';
 import { DeckCard, SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
@@ -165,6 +166,24 @@ describe('Your feed: one grid, counts that filter, kept pictures', () => {
     // again: all
     await fireEvent.press(screen.getByTestId('night-feed-view-count-fitness'));
     expect(screen.getByTestId('night-feed-view-pets')).toBeTruthy();
+  });
+});
+
+describe('Your feed: the numbers on each post', () => {
+  it('its dopamine, its scrolls and its likes; a bad post has none', async () => {
+    const save = makeSave();
+    const bad = save.deck.find((c) => c.type === 'ads') ?? { id: 'ads-0', type: 'ads' as const, rarity: 'common' as const };
+    const deck = edit([...save.deck.filter((c) => c.type !== 'ads'), bad], ['pets-0'], { bonus: 20, scrolls: 3, likes: 2 });
+    await show(save, makeNightStore(save, { deck }, { overlay: 'feed' }));
+    await fireEvent.press(screen.getByTestId('night-feed-view-which-whole'));
+    const gives = postValues(save, deck.find((c) => c.id === 'pets-0')!).seen[0];
+    expect(gives).toBe(postValues(save, deck.find((c) => c.id === 'pets-1')!).seen[0] + 20);
+    const line = (id: string) => screen.getByTestId(`night-feed-view-card-${id}-stats`);
+    expect(line('pets-0')).toHaveTextContent(`${gives}32`);
+    expect(line('pets-1')).toHaveTextContent(`${gives - 20}00`);
+    expect(screen.getByTestId('night-feed-view-card-pets-0-tap').props.accessibilityLabel).toBe(`Pets post, ${gives} Dopamine, Scrolled away 3 times, Liked 2 times`);
+    expect(screen.getByTestId(`night-feed-view-card-${bad.id}`)).toBeTruthy();
+    expect(screen.queryByTestId(`night-feed-view-card-${bad.id}-stats`)).toBeNull();
   });
 });
 

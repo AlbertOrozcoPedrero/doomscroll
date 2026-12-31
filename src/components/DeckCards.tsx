@@ -4,7 +4,7 @@
  * (players never see the word "deck": it's "your feed" on screen).
  */
 import { FONT } from './AnimeText';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { TYPE_MAP } from '../game/content';
@@ -20,14 +20,14 @@ import { colors } from '../theme';
 import { IconName, TypeIcon } from './Icons';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
-import { PostStats } from './PostStats';
+import { PostStats, PostStatsStack, statsLabel } from './PostStats';
 import { S, Segment } from './Sticker';
 import { tr } from '../i18n';
 
 /**
  * Your feed: the counts on top (tap one: only that category; again: all), then one grid. Each category starts with
  * an empty cell holding its icon in its colour, then its posts: the ones that kept their own picture first, then
- * the rest. Tap a post: what it is and what it gives (a popover). `seen`: posts scrolled by this pass (during a target).
+ * the rest. At the top left of each post, its dopamine and how many times you've scrolled it away and liked it (a bad post: nothing). Tap a post: what it is and what it gives (a popover). `seen`: posts scrolled by this pass (during a target).
  * Then there are two views: what remains (the first one: only the posts still to come, and the counts are theirs), and the
  * whole feed, with the ones scrolled by greyed out.
  */
@@ -83,7 +83,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
             <SectionIcon type={g.type} size={Math.round(cell * 0.42)} color={sectionColor(g.type)} strokeWidth={2} />
           </View>,
           ...still(g.cards).map((c) => (
-            <FeedPost key={c.id} card={c} face={faceOf(save, c)} size={cell} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
+            <FeedPost key={c.id} save={save} card={c} face={faceOf(save, c)} size={cell} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
           )),
         ])}
       </View>
@@ -136,10 +136,11 @@ function faceOf(save: SaveData, card: DeckCard): FaceCard {
 }
 
 /** A post in the grid: its kept picture (with its filter, edition ring, seal) or its category tile (plain: faded) */
-function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard; face: FaceCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor) => void; testID?: string }) {
+function FeedPost({ save, card, face, size, dim, on, onTap, testID }: { save: SaveData; card: DeckCard; face: FaceCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor) => void; testID?: string }) {
   const ref = useRef<ViewRef>(null);
   const t = TYPE_MAP[card.type];
   const h = Math.round(size * 1.25);
+  const dopamine = useMemo(() => range(postValues(save, card).seen), [save, card]);
   // picked: it grows in place (and shrinks back when let go), with a shadow under it; no ring
   const grow = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
@@ -148,15 +149,18 @@ function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard
   const scale = grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   return (
     // (its tooltip opens next to it)
-    <Pressable ref={ref} collapsable={false} onPress={() => tapAnchor(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : tr`${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
+    <Pressable ref={ref} collapsable={false} onPress={() => tapAnchor(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : `${tr`${t.label} post`}, ${statsLabel(dopamine, card.scrolls, card.likes)}`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
       <Animated.View pointerEvents="none" style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
       <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }} testID={testID}>
         <PostFace card={face} width={size} height={h} testID={testID} />
+        {!face.bad && <PostStatsStack dopamine={dopamine} scrolls={card.scrolls} likes={card.likes} testID={testID && `${testID}-stats`} />}
       </View>
       </Animated.View>
     </Pressable>
   );
 }
+
+const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
 
 /** the post in its tooltip */
 const INFO_W = 72;
@@ -169,7 +173,6 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
   const face: FaceCard = post ?? faceOf(save, card);
   const luck = post?.sparkled;
   const lucky = [luck?.mult ? tr`+${runBalance(save).filters.sparkleMult} Rush` : '', luck?.clout ? `+${luck.clout} 👑` : ''].filter(Boolean);
-  const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
   return (
     <View style={{ flexDirection: 'row', gap: 12 }} testID={`post-info-${card.id}`}>
       <View style={styles.infoFace}>

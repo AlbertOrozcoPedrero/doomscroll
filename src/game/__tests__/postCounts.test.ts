@@ -1,6 +1,6 @@
 /** Every post of your feed counts how many times you've liked it and scrolled it away this run (DeckCard.likes / scrolls) */
 import { startingDeck } from '../deck';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, toggleSave } from '../engine';
+import { applyObject, applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, toggleSave } from '../engine';
 import { copyCard } from '../objectUse';
 import { NightState } from '../types';
 import { makeSave } from '../../../test/fixtures';
@@ -40,8 +40,18 @@ it('they stay for the whole run, and add up', () => {
   expect(card(m, a)).toMatchObject({ scrolls: 2 });
 });
 
-it('a copy starts from nothing', () => {
-  const c = copyCard(save.deck, { ...save.deck[0], likes: 4, scrolls: 2 });
-  expect(c).not.toHaveProperty('likes');
-  expect(c).not.toHaveProperty('scrolls');
+it('a copy keeps the likes and scrolls of the original, then counts its own', () => {
+  const counted = { ...save, deck: save.deck.map((c) => ({ ...c, likes: 4, scrolls: 2 })) };
+  expect(copyCard(counted.deck, counted.deck[0])).toMatchObject({ likes: 4, scrolls: 2 });
+  // one made with an object, during a target
+  const x = ctxFromSave(counted);
+  let n = startNight(counted, 3, x);
+  const a = on(n);
+  n = nextPost(x, applyObject(x, n, 'copy.1'));
+  const b = on(n);
+  expect(b).not.toBe(a);
+  n = nextPost(x, n);
+  const find = (id: string) => [...n.deck!, ...(n.added ?? [])].find((c) => c.id === id);
+  expect(find(b)).toMatchObject({ likes: 4, scrolls: 3 });
+  expect(find(a)).toMatchObject({ likes: 4, scrolls: 3 });
 });
