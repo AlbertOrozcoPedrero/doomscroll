@@ -41,7 +41,8 @@ const toFeed = async (t: T) => {
   await t.pause(1200);
   await t.tap('to-shop');
   for (let i = 0; i < 80 && !(await t.has('like-button')); i++) {
-    for (const id of ['stage-skip', 'play-night']) if (await t.has(id)) await t.page.locator(sel(id)).first().click({ timeout: 800 }).catch(() => {});
+    // (not while a page slides in: the browser would scroll to its button, and the next page ends up out of place)
+    for (const id of ['stage-skip', 'play-night']) if (!(await t.has('page-next')) && (await t.has(id))) await t.page.locator(sel(id)).first().click({ timeout: 800 }).catch(() => {});
     await t.pause(250);
   }
   await t.pause(1800);
@@ -75,6 +76,8 @@ async function shoot(browser: any, lang: string, s: Shot) {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 62, bottom: 34, left: 0, right: 0 } }).catch((e: Error) => console.log('no safe area:', e.message));
   await page.goto(`http://localhost:${PORT}/`);
+  // (the browser's box around the focused button: phones don't have it)
+  await page.addStyleTag({ content: '*{outline:none!important}' });
   const t: T = {
     page,
     wait: (id) => page.locator(sel(id)).first().waitFor({ state: 'attached', timeout: 20000 }),

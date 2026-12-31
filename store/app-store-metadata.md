@@ -133,7 +133,7 @@ Read each question as it is: Apple changes them. For this build:
 - Mature or suggestive themes: **Yes, infrequent** at least: flirty anime characters, no nudity. Look at the gallery with Apple's definition in hand; if it feels like "frequent", say so (that gives 16+).
 - Sexual content or nudity: **No**
 - Profanity or crude humour: **Infrequent**
-- Alcohol, tobacco or drugs: check the pictures and captions before saying No
+- Alcohol, tobacco or drugs: **Yes** to alcohol. Ama is a bartender: cocktails, shots and champagne in most of her posts.
 - Gambling, simulated gambling: **No**
 - Loot boxes: **No** paid ones: packs are random, but bought only with clout, which can't be bought with money.
 - In-app purchases aren't part of the rating.
@@ -157,4 +157,4 @@ The five `store-*.png` are from the old game: don't upload them.
 >
 > In-app purchase: one non-consumable, "premium", unlocks 24 more playable characters. To find it: New run → tap a character with a lock → Get Premium. Also in Settings → Premium, with Restore purchases under it.
 >
-> Data sent to our server, only if the player chooses to: likes and dislikes of the gallery's pictures, with a scrambled device id so each phone votes once, and feedback written in Settings. Random packs are bought only with the game's own currency, which can't be bought.
+> Data sent to our server: what's done in each run, by itself, to balance the game (nothing kept with it says whose it is), and the game's own errors, to fix them (the same); and, only if the player chooses to, likes and dislikes of the gallery's pictures, with a scrambled device id so each phone votes once, and feedback written in Settings. Random packs are bought only with the game's own currency, which can't be bought.
