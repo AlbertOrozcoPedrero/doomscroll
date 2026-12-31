@@ -59,7 +59,7 @@ module.exports = {
     await step(16); await press('add-pets.seen.4');
     await step(17); await press('buy-make.pets');
     await step(18); await press('open-pack-op3-0-0');
-    await step(19); await press('pack-object-0'); await press('pack-use'); await press('pack-done');
+    await step(19); await press('pack-object-0'); await press('pack-use');
     await step(20); await press('to-shop');
     await step(21); await press('play-night');
     await step(22); await likes(2);

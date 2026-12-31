@@ -251,7 +251,7 @@ function doObject(save: SaveData, o: ObjectDef, postIds: string[], ...key: (stri
   return { save: { ...save, deck }, changed };
 }
 
-/** USE one of the pack's objects (or follow one of its friends): the posts change; the object is spent; the pack stays open (for its next pick) */
+/** USE one of the pack's objects (or follow one of its friends): the posts change; the object is spent; the pack stays open for its next pick (none left: its screen closes it in a moment) */
 export function applyPack(save: SaveData, index: number, postIds: string[]): SaveData {
   if (applyPackWhy(save, index, postIds)) return save;
   const p = save.objectPack!;
@@ -279,7 +279,7 @@ export function applyOwned(save: SaveData, index: number, postIds: string[]): Sa
   return !save.objectPack ? r.save : { ...r.save, objectPack: { ...save.objectPack, changed: r.changed } };
 }
 
-/** Done or Skip: the pack closes (what you didn't use is lost) */
+/** All used, or Skip: the pack closes (what you didn't use is lost) */
 export const closeObjectPack = (save: SaveData): SaveData => (save.objectPack ? { ...save, objectPack: null } : save);
 
 /** What an object does in a pack, in token text: "Pick up to 3 posts: they become [type:food] posts for the rest of the run" */

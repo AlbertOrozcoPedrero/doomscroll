@@ -156,10 +156,12 @@ describe('the shop', () => {
       await fireEvent.press(screen.getByTestId('pack-use'));
       expect(save().deck!.find((c) => c.id === posts[0])!.rarity).toBe('viral');
     }
-    // nothing left to pick: the pack stays open (it never closes by itself); Done, in the fan's place, closes it
+    // nothing left to pick: a moment to see what it did, and the pack closes by itself
     expect(screen.getByTestId('object-pack')).toBeTruthy();
     expect(screen.queryByTestId('pack-use')).toBeNull();
-    await fireEvent.press(screen.getByTestId('pack-done'));
+    await settle(900);
+    expect(screen.getByTestId('object-pack')).toBeTruthy();
+    await settle(400);
     expect(save().objectPack).toBeNull();
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
     // opened: it left the row

@@ -1,4 +1,4 @@
-/** The shop (FriendShop), and over it the pack you opened, until you're done or skip it. */
+/** The shop (FriendShop), and over it the pack you opened, until it closes (all used) or you skip it. */
 import { runBalance } from '../game/runBalance';
 import { SaveData } from '../game/types';
 import { useRunStore } from '../state/runStore';
@@ -17,7 +17,7 @@ interface Props {
 
 export function HomeScreen({ save, onStart }: Props) {
   const run = useRunStore.getState;
-  // an object pack you opened: over the shop until you're done or skip it
+  // an object pack you opened: over the shop until it closes or you skip it
   if (save.objectPack) {
     const kind = packKind(save.objectPack);
     const PackScreen = kind === 'friends' ? FriendPackScreen : kind === 'posts' ? FeedPackScreen : ObjectPackScreen;

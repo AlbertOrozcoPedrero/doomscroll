@@ -10,8 +10,8 @@
  * Tap an object: what it does, under the posts, with a Use button for the posts lit (a screen reader can't drag).
  * With a pick left the pack stays open; a used object leaves the fan. Using one, the object burns while the change plays on each post, one after another: its old look goes
  * away (RevealLayer, Skia) and shows its new look underneath: a category or a delete burns (a deleted post to
- * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. The pack
- * never closes by itself: with no pick left, a Done button takes the fan's place. Skip always closes it.
+ * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. With no
+ * pick left the fan goes, and once the last change has played and you've had a moment to see it, the pack closes by itself. Skip always closes it.
  *
  * Your bar (ShopBar): your own objects go onto the posts the same way (on the ones you tapped), or tap one for its tooltip and "Use on this post" / "Use on these N posts":
  * it spends itself, not the pack's picks. Friends and objects can be sold here too (drag onto Sell).
@@ -92,6 +92,8 @@ const REVEAL_MS = 750;
 const COVER_MS = 80;
 /** the new looks' pictures: waited for this long at most */
 const PICS_MS = 1500;
+/** the last pick has played: what it did stays on screen this long, then the pack closes */
+const CLOSE_MS = 1200;
 const after = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** A pack opening: what's in it comes in after `wait` ms, once its pictures are there */
 export const packPicsIn = (pics: (number | undefined)[], wait: number) => Promise.all([after(wait), Promise.race([preloadPics(pics), after(PICS_MS)])]);
@@ -281,8 +283,21 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     const cards = c && (save.deck ?? []).filter((x) => !c.had.has(x.id));
     if (!c || !cards?.length) return;
     copying.current = null;
+    // (none yet: the pack waits for them before it closes)
+    setCopies({ from: c.from, cards: [] });
     void Promise.race([preloadPics(cards.map((x) => faceArt(faceOf(save, x), save.feed))), after(PICS_MS)]).then(() => setCopies({ from: c.from, cards }));
   }, [save]);
+
+  // nothing left to pick, and nothing still playing or in your hand: a moment to see it, and it closes
+  const burning = useFx((s) => s.list.some((e) => e.kind === 'use'));
+  const finished = done && !busy && !copies && !burning && !held;
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!finished) return;
+    const t = setTimeout(() => close.current(), CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [finished]);
 
   // a used object leaves the fan (its index in the pack stays its id)
   const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i));
@@ -619,11 +634,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         ) : null}
       </View>
 
-      {/* the pack's objects, at your thumb (all used: Done, in their place) */}
+      {/* the pack's objects, at your thumb (all used: none) */}
       <View ref={fan} collapsable={false} style={{ height: cardH + (objs.length > 3 ? 38 : 24), marginLeft: FAN_LEFT, zIndex: 5, justifyContent: 'flex-end' }}>
-        {done ? (
-          <GuideSpot id="pack-done"><StickerButton label={tr('Done')} onPress={onClose} testID="pack-done" /></GuideSpot>
-        ) : (
+        {!done &&
           shown.map(({ x, i }, k) => {
             const m = maxPosts(x, b);
             // can't take the posts lit (too many, or they all have it), or can't be used now
@@ -647,8 +660,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
                 testID={`pack-drag-${i}`}
               />
             );
-          })
-        )}
+          })}
       </View>
       <View style={[styles.feed, { bottom: insets.bottom + FEED_BOTTOM }]}><FeedButton save={save} /></View>
       {boxed && (hands ? <TuneOpen save={save} {...boxed} /> : <Opening {...boxed} />)}

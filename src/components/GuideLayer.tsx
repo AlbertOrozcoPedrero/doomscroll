@@ -88,7 +88,7 @@ export function GuideLayer({ sheet }: { sheet?: boolean }) {
         shut && !sheet && <Dark style={[StyleSheet.absoluteFill, styles.clear]} shut />
       )}
       {ready && now.tap && <Pressable style={StyleSheet.absoluteFill} onPress={() => guideDid('tap')} accessibilityRole="button" accessibilityLabel={tr('Next')} testID="guide-tap" />}
-      {ready && lit?.id !== (now.quiet ?? '') && <Bubble key={step} step={step} text={now.text()} tap={now.tap} place={place} />}
+      {ready && <Bubble key={step} step={step} text={now.text()} tap={now.tap} place={place} />}
     </View>
   );
 }

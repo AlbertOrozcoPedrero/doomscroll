@@ -79,6 +79,24 @@ it('one it cannot change: it says why and stays', async () => {
   expect(screen.getByTestId('pack-cant')).toHaveTextContent('Not on a bad post');
 });
 
+it('with a pick left it stays open; after the last one it closes by itself, once', async () => {
+  jest.useFakeTimers();
+  try {
+    const onClose = jest.fn();
+    const one = applyPack({ ...opened('hands', ['level.tripledouble', 'level.triple', 'level.plain'], []), objectPack: { ...opened('hands', ['level.tripledouble', 'level.triple', 'level.plain'], []).objectPack!, size: '2of5' } }, 0, []);
+    const view = await render(<ObjectPackScreen save={one} onUse={jest.fn()} onClose={onClose} />);
+    await act(async () => void jest.advanceTimersByTime(5000));
+    expect(onClose).not.toHaveBeenCalled();
+    await view.rerender(<ObjectPackScreen save={applyPack(one, 1, [])} onUse={jest.fn()} onClose={onClose} />);
+    await act(async () => void jest.advanceTimersByTime(1000));
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => void jest.advanceTimersByTime(5000));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it('more posts: all the ones you tapped change; one more than the object takes lets the first go', async () => {
   const onUse = jest.fn();
   await render(<ObjectPackScreen save={opened('objects', ['make.sparkle', 'make.food', 'find.friend'], good)} onUse={onUse} onClose={jest.fn()} />);
