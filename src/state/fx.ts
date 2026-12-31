@@ -26,7 +26,7 @@ export type FxEvent =
   | { kind: 'get'; id: string; from: Later<Spot>; lift?: boolean; to: { kind: BarKind; i: number } }
   /** A pack opened: its own screen draws it (FacesIn, BoxOpen, DealOpen, TuneOpen) */
   | { kind: 'pack'; /** (PackOffer's offerSeed) */ seed: string; pack: ObjectPackKind; count: string; from: Later<Rect> }
-  /** A voucher bought: it snaps in two along its dashed line and both pieces burn, the next one under them */
+  /** A voucher bought: it pops up and burns where it is */
   | { kind: 'voucher'; id: string; step: number; text: string; from: Later<Rect> }
   /** Clout a post or a friend pays: its +X pops up where it is and bursts into crowns, which fly to your clout (`landed`: the first is there). `now`: what pays it already says how
    *  much (Collect): the crowns burst straight out of it, with no +X */

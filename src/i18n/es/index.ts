@@ -405,7 +405,7 @@ export const ES: Record<string, string> = {
   'All Ads and Rage baits leave your feed': 'Todos los Anuncios y Rage baits salen de tu feed',
   'All your exes and Clickbaits leave your feed': 'Todos tus ex y los Clickbaits salen de tu feed',
   'Analytics': 'Estadísticas',
-  'Algorithm always has your most made hit (not Plain hit)': 'El Algoritmo siempre ofrece tu hit más hecho (no el simple)',
+  'Algorithm always has your most made hit (not Plain hit)': 'Algoritmo siempre trae tu hit más hecho (no el simple)',
   'Your most made hit (not Plain hit) gives ×{0} Rush': 'Tu hit más hecho (no el simple) da ×{0} Subidón',
   'Block Button': 'Botón Bloquear',
   'Change the next boss for {0} 👑 clout, once a round': 'Cambia el jefe por {0} de 👑 fama, una vez por ronda',

@@ -6,8 +6,8 @@
  *  - "Suggested for you" (Balatro's two card slots): two cards, each a friend (a big face, its border its rarity colour,
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
  *    When the next batch of posts has a boss, its card comes first, in its own colour, BOSS where the others have their button.
- *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: a
- *    subscription and what it does; one a round, a new one after its boss), then two packs (an object pack is a
+ *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a subscription's
+ *    plan, with a band in its own colour, and what it gives; one a round, a new one after its boss), then two packs (an object pack is a
  *    parcel, a friend pack is friend requests, a feed pack a pile of blurred posts, a dark web pack a chat, an
  *    Algorithm pack its settings: PackOffer):
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row.
@@ -197,27 +197,23 @@ const VOUCHER_COLOR: Record<UpgradeId, string> = {
   likes: '#ff9dbb', coffee: '#c9b3ff', foresee: '#8fdcff', vip: S.gold, scout: '#9ff0b4',
   saves: '#ffb3a0', cards: '#ffa8e2', promo: '#d6f07a', wallet: '#ffc46b', block: '#ff9a94', adfree: '#a9f0e4', wifi: '#a5c4ff', analytics: '#dcb0ff',
 };
-const VOUCHER_PIC = 38;
-/** A voucher (a subscription): a ticket the size of a card, in its colour: what this step does, and its stub (`children`: the button on it) */
+const VOUCHER_PIC = 42;
+/** A voucher: a subscription's plan, as an app sells it: its app icon over a band in its colour, its name (and PLUS), what this step gives, and `children` (the button) at the bottom */
 export function VoucherFace({ id, step, text, children }: { id: string; step: number; text: string; children?: React.ReactNode }) {
   const u = UPGRADE_MAP[id as UpgradeId];
   return (
-    <View style={[styles.card, { backgroundColor: VOUCHER_COLOR[u.id] }]}>
-      <Text style={styles.voucherWord}>{tr('SUBSCRIPTION')}</Text>
+    <View style={[styles.card, styles.voucher]}>
+      <View style={[styles.voucherBand, { backgroundColor: VOUCHER_COLOR[u.id] }]} />
+      <Text style={styles.voucherWord} numberOfLines={1}>{tr('SUBSCRIPTION')}</Text>
       <View>
         <VoucherPic id={u.id} size={VOUCHER_PIC} radius={12} style={styles.voucherPic} />
         {step > 1 && <Text style={styles.voucherPlus}>{tr('PLUS')}</Text>}
       </View>
       <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
-      <RichText text={text} size={11} lineHeight={13.5} color="#2a1650" buttonColor="#00705f" center testID="voucher-text" />
-      <View style={{ flex: 1 }} />
-      {/* its stub: a dashed line between two notches */}
-      <View style={styles.stub}>
-        <View style={styles.stubLine} />
-        <View style={[styles.notch, { left: -11 }]} />
-        <View style={[styles.notch, { right: -11 }]} />
-        {children ?? <View style={styles.stubBlank} />}
+      <View style={styles.voucherText}>
+        <RichText text={text} size={11.5} lineHeight={14} color="#3a2a5c" buttonColor="#00705f" center testID="voucher-text" />
       </View>
+      {children ?? <View style={styles.voucherBlank} />}
     </View>
   );
 }
@@ -227,7 +223,7 @@ const nextStep = (save: SaveData, id: string) => {
   return { step, text: UPGRADE_MAP[id as UpgradeId].describe(runBalance(save), step) };
 };
 
-/** The voucher on offer, with Buy on its stub */
+/** The voucher on offer, with Buy */
 function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at: Rect | null) => void }) {
   const ref = useRef<ViewRef>(null);
   const o = currentVoucher(save);
@@ -376,7 +372,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const [bossTip, setBossTip] = useState<Anchor | null>(null);
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
-  // what you just bought flies from its card into its place in your bar (the voucher: it tears), once it's really yours
+  // what you just bought flies from its card into its place in your bar (the voucher: it burns), once it's really yours
   const bought = useRef<{ kind: 'friend' | 'object'; at: Rect | null } | { kind: 'voucher'; id: string; step: number; text: string; at: Rect | null } | null>(null);
   const had = useRef(save);
   useLayoutEffect(() => {
@@ -571,8 +567,6 @@ const styles = StyleSheet.create({
   // (web: a finger pulls it, it doesn't pick the text)
   pullArea: { flex: 1, overflow: 'hidden', userSelect: 'none' },
   pull: { ...sticker, position: 'absolute', top: 0, alignSelf: 'center', height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 19, backgroundColor: S.dark },
-  stubBlank: { height: 36 },
-
 
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, zIndex: 10 },
   status: { marginHorizontal: 2, marginBottom: 8 },
@@ -596,14 +590,16 @@ const styles = StyleSheet.create({
   // an object's card: laid out like a friend's, in light shop colours
   objCard: { backgroundColor: '#fff' },
   objText: { color: '#1c1828' },
-  // the voucher: a ticket, torn off above its button
-  voucherPic: { borderWidth: 2.5, borderColor: INK, marginTop: 1, marginBottom: 1 },
-  voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.5 },
-  voucherPlus: { position: 'absolute', left: VOUCHER_PIC - 5, top: 13, paddingHorizontal: 6, borderRadius: 8, borderWidth: 2, borderColor: INK, backgroundColor: '#fff', color: '#2a1650', fontFamily: FONT.black, fontSize: 9.5, lineHeight: 13, overflow: 'hidden' },
-  voucherName: { color: '#2a1650', fontFamily: FONT.black, fontSize: 14, lineHeight: 18, marginHorizontal: -7 },
-  stub: { alignSelf: 'stretch', marginHorizontal: -10, paddingHorizontal: 10, paddingTop: 9 },
-  stubLine: { position: 'absolute', top: -1, left: 10, right: 10, borderTopWidth: 2.5, borderStyle: 'dashed', borderColor: 'rgba(42,22,80,0.45)' },
-  notch: { position: 'absolute', top: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: S.night[1], borderWidth: 2.5, borderColor: INK },
+  // the voucher: a subscription's plan
+  voucher: { backgroundColor: '#fff', paddingHorizontal: 8, paddingTop: 4 },
+  // (inside the card's edge: its corners are that much rounder)
+  voucherBand: { position: 'absolute', top: 0, left: 0, right: 0, height: 42, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 10, lineHeight: 13, letterSpacing: 1.5 },
+  voucherPic: { borderWidth: 2.5, borderColor: INK, marginTop: 1 },
+  voucherPlus: { position: 'absolute', left: VOUCHER_PIC - 5, top: 5, paddingHorizontal: 6, borderRadius: 8, backgroundColor: INK, color: S.gold, fontFamily: FONT.black, fontSize: 10, lineHeight: 15, overflow: 'hidden' },
+  voucherName: { color: '#1c1828', fontFamily: FONT.black, fontSize: 14, lineHeight: 18, marginHorizontal: -4 },
+  voucherText: { flex: 1, justifyContent: 'center' },
+  voucherBlank: { height: 38 },
   voucherNone: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)', justifyContent: 'center', boxShadow: undefined },
   voucherNoneText: { color: C.dim, fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
   // (level with the voucher's button, a little over what it's for)

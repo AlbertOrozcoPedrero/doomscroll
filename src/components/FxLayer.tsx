@@ -304,14 +304,11 @@ function Get({ e, W, H }: { e: Of<'get'> } & Size) {
   );
 }
 
-/** a voucher's stub, from its dashed line down */
-const STUB_H = 60;
-/** It snaps in two along its dashed line, the pieces come apart, and both burn where they are: the next one is under them */
+/** It pops up and burns where it is: what's there next is under it */
 function Voucher({ e }: { e: Of<'voucher'> } & Size) {
   const [r, setR] = useState<Rect | null>(null);
   const [burning, setBurning] = useState(false);
-  const [snap, up] = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
-  const left = useRef(2);
+  const [pop, up] = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
   const alive = useAlive();
   useEffect(() => {
     void (async () => {
@@ -320,32 +317,23 @@ function Voucher({ e }: { e: Of<'voucher'> } & Size) {
       if (!at) return endFx(e.key);
       setR(at);
       go(up, 1, 120).start();
-      await run(go(snap, 1, 170, Easing.out(Easing.back(2.5))));
+      await run(go(pop, 1, 170, Easing.out(Easing.back(2.5))));
       if (!alive.current) return;
       setBurning(true);
       go(up, 0, 400).start();
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return null;
-  const top = CARD_H - STUB_H;
   // (4 px of room all round, for its edge and shadow)
-  const piece = (from: number, h: number, dy: number, turn: string, testID: string) => (
-    <Animated.View testID={testID} style={{ position: 'absolute', left: r.x - 4, top: r.y + from, transform: [{ translateY: snap.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) }, { rotate: snap.interpolate({ inputRange: [0, 1], outputRange: ['0deg', turn] }) }, { scale: snap.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
-      <LiftShadow w={CARD_W} h={h - 8} x={4} y={4} r={16} dx={8} dy={14} up={up} />
-      <Burnable width={CARD_W + 8} height={h} burning={burning} onDone={() => --left.current === 0 && endFx(e.key)}>
-        <View style={{ width: CARD_W + 8, height: h, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', left: 4, top: -from }}>
-            <VoucherFace id={e.id} step={e.step} text={e.text} />
-          </View>
+  return (
+    <Animated.View testID="fx-voucher" style={{ position: 'absolute', left: r.x - 4, top: r.y - 4, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
+      <LiftShadow w={CARD_W} h={CARD_H} x={4} y={4} r={16} dx={8} dy={14} up={up} />
+      <Burnable width={CARD_W + 8} height={CARD_H + 8} burning={burning} onDone={() => endFx(e.key)}>
+        <View style={{ width: CARD_W + 8, height: CARD_H + 8, padding: 4 }}>
+          <VoucherFace id={e.id} step={e.step} text={e.text} />
         </View>
       </Burnable>
     </Animated.View>
-  );
-  return (
-    <>
-      {piece(-4, top + 4, -9, '-4deg', 'fx-voucher')}
-      {piece(top, STUB_H + 8, 9, '6deg', 'fx-voucher-stub')}
-    </>
   );
 }
 
