@@ -4,7 +4,7 @@
  * ability (abilities.ts), said by them under their name, over the picture, and each character their own difficulties (difficulty.ts), the highest open
  * one picked. On the roster, the highest difficulty open for each; whoever needs Premium is in black and
  * white behind a lock, in the roster and big: you can look at them, and Start is how to get it. A swipe, anywhere on
- * the screen, goes to the one next to them on the roster that way (sideways, up or down): one swipe, one character.
+ * the screen, goes to the one next to them on the roster, as if you pulled it along (left: the one on the right; up: the row below): one swipe, one character.
  */
 import { useEffect, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -33,10 +33,10 @@ const COLS = 8;
 const GAP = 6;
 /** a finger that moves less than this is a tap */
 const SWIPE = 20;
-/** Who a swipe gets to: the one next to `from` on the roster, the way the finger goes (none there: the same one) */
+/** Who a swipe gets to: the one next to `from` on the roster, against the way the finger goes, as in a feed (none there: the same one) */
 export function swipeTo(from: number, dx: number, dy: number, count: number): number {
   const side = Math.abs(dx) >= Math.abs(dy);
-  const to = from + (side ? Math.sign(dx) : Math.sign(dy) * COLS);
+  const to = from - (side ? Math.sign(dx) : Math.sign(dy) * COLS);
   return to < 0 || to >= count || (side && Math.floor(to / COLS) !== Math.floor(from / COLS)) ? from : to;
 }
 /** on the same one for this long: how their run starts is loaded (not everyone's as you tap through them) */

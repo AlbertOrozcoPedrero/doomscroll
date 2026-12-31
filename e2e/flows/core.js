@@ -34,13 +34,13 @@ module.exports = {
     const ming = await who();
     // (Ming is the first of the second row: nobody to the left)
     const seen = [ming];
-    for (const [x, y, dx] of [[SW * 0.8, SH * 0.3, -SW * 0.6], [SW * 0.2, SH * 0.3, SW * 0.6], [SW * 0.2, SH * 0.3, 60], [SW * 0.2, SH * 0.3, 60], [SW * 0.8, SH * 0.3, -60], [SW * 0.8, SH * 0.3, -60]]) {
+    for (const [x, y, dx] of [[SW * 0.2, SH * 0.3, SW * 0.6], [SW * 0.8, SH * 0.3, -SW * 0.6], [SW * 0.8, SH * 0.3, -60], [SW * 0.8, SH * 0.3, -60], [SW * 0.2, SH * 0.3, 60], [SW * 0.2, SH * 0.3, 60]]) {
       await swipe(x, y, dx, 0);
       seen.push(await who());
     }
     const [, edge, a, b, c, d, e] = seen;
     check('new run: a swipe goes one character over, long or short, one after another, and stops at the edge', edge === ming && new Set([ming, a, b, c]).size === 4 && d === b && e === a);
-    await swipe(start.x + start.width * 0.7, start.y + start.height / 2, -80, 0);
+    await swipe(start.x + start.width * 0.3, start.y + start.height / 2, 80, 0);
     check('new run: a swipe over Start does it too, without starting', (await p.has('new-run-screen')) && (await who()) === ming);
     await p.tap('character-ming');
     await p.tap('start-run');
