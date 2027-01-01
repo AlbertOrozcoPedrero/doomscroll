@@ -157,7 +157,7 @@ function BossCard({ save, id, onTip, onChange }: { save: SaveData; id: BossId; o
         <BossPic id={id} size={STORE_PIC - 6} />
       </View>
       {/* (a long name gets smaller: the web doesn't do it by itself) */}
-      <Text style={[styles.handle, boss.name.length > 15 && { fontSize: boss.name.length > 21 ? 9.5 : 11, marginHorizontal: -6 }]} numberOfLines={1}>{boss.name}</Text>
+      <Text style={[styles.handle, boss.name.length > 15 && { fontSize: boss.name.length > 19 ? 9 : 11, marginHorizontal: -6 }]} numberOfLines={1}>{boss.name}</Text>
       <View style={{ flex: 1 }} />
       {canChangeBoss(save) ? (
         <StickerButton kind="dark" size="xs" onPress={onChange} disabled={save.clout < changeBossCost(save)} style={styles.cardBtn} testID="change-boss" accessibilityLabel={tr`Change the boss, ${boss.name}`}>

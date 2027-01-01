@@ -28,6 +28,7 @@ export const BOSS_ART: Record<string, number> = {
   earlynight: require('../../assets/bosses/earlynight.webp'),
   demonetized: require('../../assets/bosses/demonetized.webp'),
   oldnews: require('../../assets/bosses/oldnews.webp'),
+  echochamber: require('../../assets/bosses/echochamber.webp'),
   badsignal: require('../../assets/bosses/badsignal.webp'),
   coldstart: require('../../assets/bosses/coldstart.webp'),
   adbreak: require('../../assets/bosses/adbreak.webp'),
@@ -37,6 +38,8 @@ export const BOSS_ART: Record<string, number> = {
   paywall: require('../../assets/bosses/paywall.webp'),
   autoplay: require('../../assets/bosses/autoplay.webp'),
   airplane: require('../../assets/bosses/airplane.webp'),
+  standards: require('../../assets/bosses/standards.webp'),
+  butterfingers: require('../../assets/bosses/butterfingers.webp'),
 };
 /** the vouchers */
 export const VOUCHER_ART: Record<string, number> = {

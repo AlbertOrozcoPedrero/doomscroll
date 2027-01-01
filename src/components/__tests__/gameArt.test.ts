@@ -19,9 +19,7 @@ describe('the bedrooms, bosses, vouchers and packs have their pictures (scripts/
       }
   });
   it('bosses, vouchers and packs', () => {
-    // (still to be drawn too: until then they show their emoji)
-    const bossesToDraw = ['echochamber', 'standards', 'butterfingers'];
-    expect(BOSSES.filter((b) => BOSS_ART[b.id] === undefined && !bossesToDraw.includes(b.id)).map((b) => b.id)).toEqual([]);
+    expect(BOSSES.filter((b) => BOSS_ART[b.id] === undefined).map((b) => b.id)).toEqual([]);
     // (these are still to be drawn: docs/subscription-art.md; until then they show their emoji)
     const toDraw = ['saves', 'cards', 'promo', 'wifi', 'wallet', 'adfree', 'analytics', 'block'];
     expect(UPGRADES.filter((u) => VOUCHER_ART[u.id] === undefined && !toDraw.includes(u.id)).map((u) => u.id)).toEqual([]);
