@@ -45,9 +45,17 @@ export const BOSS_ART: Record<string, number> = {
 export const VOUCHER_ART: Record<string, number> = {
   likes: require('../../assets/vouchers/likes.webp'),
   coffee: require('../../assets/vouchers/coffee.webp'),
+  saves: require('../../assets/vouchers/saves.webp'),
   foresee: require('../../assets/vouchers/foresee.webp'),
+  cards: require('../../assets/vouchers/cards.webp'),
   vip: require('../../assets/vouchers/vip.webp'),
   scout: require('../../assets/vouchers/scout.webp'),
+  promo: require('../../assets/vouchers/promo.webp'),
+  wifi: require('../../assets/vouchers/wifi.webp'),
+  wallet: require('../../assets/vouchers/wallet.webp'),
+  adfree: require('../../assets/vouchers/adfree.webp'),
+  analytics: require('../../assets/vouchers/analytics.webp'),
+  block: require('../../assets/vouchers/block.webp'),
 };
 /** the packs, by kind */
 export const PACK_ART: Record<string, number> = {

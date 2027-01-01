@@ -20,9 +20,7 @@ describe('the bedrooms, bosses, vouchers and packs have their pictures (scripts/
   });
   it('bosses, vouchers and packs', () => {
     expect(BOSSES.filter((b) => BOSS_ART[b.id] === undefined).map((b) => b.id)).toEqual([]);
-    // (these are still to be drawn: docs/subscription-art.md; until then they show their emoji)
-    const toDraw = ['saves', 'cards', 'promo', 'wifi', 'wallet', 'adfree', 'analytics', 'block'];
-    expect(UPGRADES.filter((u) => VOUCHER_ART[u.id] === undefined && !toDraw.includes(u.id)).map((u) => u.id)).toEqual([]);
+    expect(UPGRADES.filter((u) => VOUCHER_ART[u.id] === undefined).map((u) => u.id)).toEqual([]);
     expect(OBJECT_PACK_KINDS.filter((k) => PACK_ART[k] === undefined)).toEqual([]);
   });
 });

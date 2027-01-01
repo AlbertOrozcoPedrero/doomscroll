@@ -196,7 +196,7 @@ function Burnt({ onGone, children }: { onGone: () => void; children: React.React
 /** each voucher's own colour, its picture's: the one under it never looks the same */
 const VOUCHER_COLOR: Record<UpgradeId, string> = {
   likes: '#ff9dbb', coffee: '#c9b3ff', foresee: '#8fdcff', vip: S.gold, scout: '#9ff0b4',
-  saves: '#ffb3a0', cards: '#ffa8e2', promo: '#d6f07a', wallet: '#ffc46b', block: '#ff9a94', adfree: '#a9f0e4', wifi: '#a5c4ff', analytics: '#dcb0ff',
+  saves: '#ffb3a0', cards: '#ffa8e2', promo: '#d6f07a', wallet: '#dcb8ff', block: '#9fb0ff', adfree: '#a9f0e4', wifi: '#a5c4ff', analytics: '#dcb0ff',
 };
 const VOUCHER_PIC = 42;
 /** A voucher: a subscription's plan, as an app sells it: its app icon over a band in its colour, its name (and PLUS), what this step gives, and `children` (the button) at the bottom */
