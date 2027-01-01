@@ -5,6 +5,10 @@
 //   object-pack   + an open object pack whose objects each change a post's category
 //   hands         a feed of only pets (no ads: every hand is five of them, all score), with a friend who fires on pets and one who never does;
 //                 day 10: one hand doesn't reach the target, so the night goes on after it
+//   last-like     a target under way with 5 likes left: Pets, Travel, Pets, Food, then your ex; too high to reach
+import { startNight } from '../src/game/engine';
+import { GUIDED_DAY, GUIDED_SEED, guidedDeck } from '../src/game/guidedRun';
+import { gameVersion } from '../src/game/record';
 import { OBJECTS } from '../src/game/objects';
 import { rollObjectPack } from '../src/game/objectPack';
 import { newSave } from '../src/game/economy';
@@ -22,10 +26,15 @@ const feedPack = (): SaveData => {
   const s = ensureShop({ ...base, clout: 200 });
   return { ...s, objectPack: rollObjectPack(s, 'e2e-feed', '2of5', 'posts') };
 };
+const lastLike = () => {
+  const s = { ...newSave(GUIDED_SEED), day: GUIDED_DAY, firstNightDone: true, deck: guidedDeck(GUIDED_SEED)! };
+  return { ...s, tonight: { v: gameVersion(), phase: 'playing', night: { ...startNight(s), likesLeft: 5, target: 100000 } } };
+};
 const out =
   variant === 'shop' ? ensureShop({ ...base, clout: 200 })
   : variant === 'object-pack' ? withObjects()
   : variant === 'feed-pack' ? feedPack()
   : variant === 'hands' ? ensureShop({ ...base, day: 10, friends: ['pets.seen.4', 'travel.seen.4'], deck: startingDeck(11).filter((c) => c.type === 'pets') })
+  : variant === 'last-like' ? lastLike()
   : base;
 console.log(JSON.stringify(out));

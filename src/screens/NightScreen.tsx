@@ -18,8 +18,8 @@ import { Hud, hudBottom, tonightClout } from '../components/Hud';
 import { WELL_DONE_MS, WellDone } from '../components/WellDone';
 import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
-import { SavedPosts } from '../components/SavedPosts';
-import type { ChainPost, HandScore } from '../game/hands';
+import { SavedSheet } from '../components/SavedPosts';
+import type { HandScore } from '../game/hands';
 import { FORESEE_AT, PostRail, PostCard, postArt } from '../components/PostCard';
 import { UpcomingStrip } from '../components/UpcomingStrip';
 import { preloadNight, preloadPics } from '../components/Pic';
@@ -85,6 +85,7 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
   );
 }
 
+const NONE: never[] = [];
 /** a post in flight keeps the info button's place; nothing opens from it */
 /** let go here: does the finger's move go on to the next one (far enough, or a flick; not flicked back down)? */
 export const swipedOn = (g: { dy: number; vy: number }, H: number) => g.vy < -0.6 || (g.dy < -H * 0.14 && g.vy < 0.3);
@@ -506,6 +507,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         if (lets('like')) likeNow();
       },
       save: () => saveNow.current(),
+      saves: () => lets('back') && A().open('saved'),
       options: () => lets('other') && A().open('options'),
       feed: () => lets('feed') && A().open('feed'),
     }),
@@ -540,13 +542,13 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const rageBefore = rageAt.current.before;
   const counts = useMemo(
     // likes left: the places still open in tonight's hands (an Ad in your hand takes one too)
-    () => ({ scrolls: skipsLeft(ctx, night), likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore || old ? { rage: { n: night.noLikes ?? 0, was: rageBefore, ...(old ? { old } : {}) } } : {}) }),
+    () => ({ scrolls: skipsLeft(ctx, night), likes: night.likesLeft, saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore || old ? { rage: { n: night.noLikes ?? 0, was: rageBefore, ...(old ? { old } : {}) } } : {}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.noLikes, night.sleepiness, night.index, rageBefore, old, ctx],
+    [night.likesLeft, night.saved, night.savesUsed, night.noLikes, night.sleepiness, night.index, rageBefore, old, ctx],
   );
   // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
   const handValue = useMemo(() => (ctx.b.hand.showValue ? potNow(ctx, night) : null), [ctx, night]);
-  const lastHand = useRef<ChainPost[]>(night.pot?.posts ?? []);
+  const lastHand = useRef(night.pot);
   /** the feed scrolls to `scrollTo` while `f` flies between full screen and the save button */
   const fly = (f: ReturnType<typeof flightOf>, to: 0 | 1, scrollTo: number, done: () => void) => {
     Animated.parallel([Animated.timing(f.t, { toValue: to, ...FLY }), Animated.timing(scroll, { toValue: scrollTo, ...FLY })]).start(done);
@@ -578,7 +580,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     endFlight();
   };
   // a saved post back into the feed: it grows out of the save button. The post on screen goes down, where it comes next
-  const putBack = (i: number) => {
+  const putBack = (id: string) => {
+    const i = (A().night.saved ?? []).findIndex((p) => p.id === id);
     const post = A().night.saved?.[i];
     if (!post || !canSwipe() || !lets('back')) return;
     const { posts, index } = A().night;
@@ -623,14 +626,15 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight]);
-  // Clickbait lands: your saved posts shoot out of the save button into the feed button
+  // Clickbait lands: the saved posts it takes shoot out of the save button into the feed button
   const savedWas = useRef(night.saved);
   useEffect(() => {
     const was = savedWas.current;
     savedWas.current = night.saved;
-    if (!was?.length || night.saved?.length || night.posts[night.index]?.bad !== 'clickbait') return;
+    const gone = (was ?? []).filter((p) => !night.saved?.some((x) => x.id === p.id));
+    if (!gone.length || night.posts[night.index]?.bad !== 'clickbait') return;
     const spot = (p: { x: number; y: number }) => ({ x: p.x + rootAt.x, y: p.y + rootAt.y, size: 30 });
-    playFx({ kind: 'posts', posts: was, from: spot(saveAt.current), to: spot(feedAt.current) });
+    playFx({ kind: 'posts', posts: gone, from: spot(saveAt.current), to: spot(feedAt.current) });
   }, [night.saved]); // eslint-disable-line react-hooks/exhaustive-deps
   // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
@@ -870,7 +874,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
                 onSave={postActions.save}
                 saveAt={saveAt}
                 feedAt={feedAt}
-                saved={night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
+                onSaves={postActions.saves}
                 onOptions={postActions.options}
                 onFeed={postActions.feed}
                 info={() => <PostInfo save={save} card={{ ...current, id: current.card ?? current.id, scrolls: cardOf(current)?.scrolls, likes: cardOf(current)?.likes }} post={current} />}
@@ -938,6 +942,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         A().open('exitAsk');
       }} />}
       {/* scrolled fast onto a game: it holds for a moment, with a bar that fills */}
+      <SavedSheet visible={overlay === 'saved'} posts={night.saved ?? NONE} onClose={() => A().close()} onPutBack={putBack} />
       <FeedSheet visible={overlay === 'feed'} onClose={() => A().close()} deck={night.deck ?? save.deck} save={save} seen={dealtThisPass(night)} testID="night-feed" />
       <NightOptions
         visible={overlay === 'options'}

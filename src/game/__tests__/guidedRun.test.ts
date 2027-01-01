@@ -1,4 +1,5 @@
 /** The guided run (docs/guided-run.md), played step by step on the real engine: every step must do what its script says. */
+import { BASE } from '../balance';
 import { applyObject, applyObjectWhy, applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, putBack, savesLeft, skipsLeft, startNight, toggleSave, upcomingPosts } from '../engine';
 import { buyFriend, buyObject } from '../friendShop';
 import { GUIDED_CLOUT, GUIDED_DAY, GUIDED_FRIEND, GUIDED_LEVEL, GUIDED_OBJECT, guidedSave, guidedShop } from '../guidedRun';
@@ -31,7 +32,7 @@ function firstTarget(): SaveData {
   expect(on(n)).toBe('food');
   expect(kind(upcomingPosts(ctx, n)[0])).toBe('ex');
   n = nextPost(ctx, toggleSave(ctx, n));
-  expect(savesLeft(ctx, n)).toBe(1);
+  expect(savesLeft(ctx, n)).toBe(BASE.start.saves - 1);
   expect(on(n)).toBe('ex');
   expect(pot(n)).toEqual(['pets']);
   n = nextPost(ctx, n);
@@ -51,10 +52,10 @@ function firstTarget(): SaveData {
   return guidedShop(applyResult(save, finishNight(ctx, n)));
 }
 
-it('the first target: a Triple-Double beats it, and it pays 7', () => {
+it('the first target: a Triple-Double beats it, and it pays 6', () => {
   const s = firstTarget();
   expect(s.day).toBe(GUIDED_DAY + 1);
-  expect(s.lastPayout).toMatchObject({ night: 3, likes: 3, interest: 1, total: 7 });
+  expect(s.lastPayout).toMatchObject({ night: 3, likes: 2, interest: 1, total: 6 });
   expect(s.clout).toBe(12);
   expect(bossFor(s, s.day)).toBe('loweffort');
 });

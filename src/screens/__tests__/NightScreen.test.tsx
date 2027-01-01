@@ -165,7 +165,7 @@ describe('NightScreen interactions', () => {
 
   it('missed the target: no Wake up card, straight to game over', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { earned: 0, sleepiness: 100, handsLeft: 1, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 0 })) } });
+    const store = makeNightStore(save, { earned: 0, sleepiness: 100, likesLeft: 1, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 0 })) } });
     const { onFinish } = await show(save, store);
     // the last like: the last hand scores below the target
     await act(async () => {

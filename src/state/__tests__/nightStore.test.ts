@@ -44,10 +44,10 @@ describe('pausing', () => {
 });
 
 describe('end of the night', () => {
-  /** no scrolls left, one hand left with 4 posts in it: liking the post on screen ends the night */
-  const last = { sleepiness: 100, handsLeft: 1, earned: 0, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 1 })) } };
+  /** no scrolls left, one like left and 4 posts in the hand: liking the post on screen ends the night */
+  const last = { sleepiness: 100, likesLeft: 1, earned: 0, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 1 })) } };
 
-  it('out of hands below the target: straight to the outro', () => {
+  it('out of likes below the target: straight to the outro', () => {
     const st = makeNightStore(makeSave(), last);
     // (no scrolling past it)
     expect(st.getState().swipe()).toBe(false);
@@ -58,9 +58,9 @@ describe('end of the night', () => {
   });
 
   it('the target reached: beaten, no falling asleep', () => {
-    const st = makeNightStore(makeSave(), { ...last, handsLeft: 3, target: 10 });
+    const st = makeNightStore(makeSave(), { ...last, likesLeft: 11, target: 10 });
     st.getState().like();
-    expect(st.getState().night).toMatchObject({ ended: 'target', handsLeft: 2 });
+    expect(st.getState().night).toMatchObject({ ended: 'target', likesLeft: 10 });
     expect(st.getState().phase).toBe('beaten');
   });
 
@@ -101,7 +101,7 @@ it('scrolling past a #duet puts a random object in your bar; a full bar gets not
 
 it('#motivation goes into your clout as its hand scores, not at the end', () => {
   const save = makeSave({ clout: 4 });
-  const st = makeNightStore(save, { target: 1e6, handsLeft: 3, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'pets' as const, seen: 1, ...(k ? {} : { seal: 'motivation' as const }) })) } });
+  const st = makeNightStore(save, { target: 1e6, likesLeft: 11, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'pets' as const, seen: 1, ...(k ? {} : { seal: 'motivation' as const }) })) } });
   st.getState().like();
   expect(st.getState().night.sealBank).toBe(5);
   expect(st.getState().save.clout).toBe(9);
@@ -111,7 +111,7 @@ it('#motivation goes into your clout as its hand scores, not at the end', () => 
 
 it('the friend that pays for a Full: into your clout as the Full scores, nothing for another hand', () => {
   const like5 = (types: ('pets' | 'food')[]) => {
-    const st = makeNightStore(makeSave({ clout: 4, friends: ['rule.tripledoublepay.3'] }), { target: 1e6, handsLeft: 3, current: postOf({ id: 'p', type: types[4] }), pot: { posts: types.slice(0, 4).map((type, k) => ({ id: `h${k}`, type, seen: 1 })) } });
+    const st = makeNightStore(makeSave({ clout: 4, friends: ['rule.tripledoublepay.3'] }), { target: 1e6, likesLeft: 11, current: postOf({ id: 'p', type: types[4] }), pot: { posts: types.slice(0, 4).map((type, k) => ({ id: `h${k}`, type, seen: 1 })) } });
     st.getState().like();
     return st.getState();
   };
@@ -134,7 +134,7 @@ it('the friend that pays for a 3rd like flies its own clout, not the one that pa
   const save = makeSave({ clout: 4, friends: ['rule.badpay.1', 'rule.thirdlike.2'] });
   const deck = save.deck.map((c) => ({ ...c, likes: 2 }));
   const card = deck.find((c) => c.type === 'pets')!.id;
-  const st = makeNightStore({ ...save, deck }, { target: 1e6, handsLeft: 3, deck, current: postOf({ id: 'p', type: 'pets', card }) });
+  const st = makeNightStore({ ...save, deck }, { target: 1e6, likesLeft: 11, deck, current: postOf({ id: 'p', type: 'pets', card }) });
   st.getState().like();
   expect(st.getState().save.clout).toBe(6);
   expect(st.fx.filter((e) => e.type === 'friendPay')).toEqual([{ type: 'friendPay', id: 'rule.thirdlike.2', amount: 2 }]);

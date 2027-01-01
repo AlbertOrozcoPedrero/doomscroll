@@ -93,7 +93,7 @@ describe('what each boss does', () => {
   });
 
   it('Bedtime: one hand fewer', () => {
-    expect(night('earlynight').n.handsLeft).toBe(night('repost').n.handsLeft - BASE.bosses.fewerHands);
+    expect(night('earlynight').n.likesLeft).toBe(night('repost').n.likesLeft - BASE.bosses.fewerHands * BASE.hand.size);
   });
 
   it('Bad Signal: no saves, no next posts', () => {

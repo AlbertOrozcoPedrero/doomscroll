@@ -82,7 +82,7 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   const { b } = ctx;
   allFinite(n, 'night', where);
   if (n.sleepiness < 0 || n.sleepiness > 100) fail(`sleepiness ${n.sleepiness}`, where);
-  for (const k of ['handsLeft'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
+  for (const k of ['likesLeft'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
   if ((n.pot?.posts.length ?? 0) >= b.hand.size) fail('a full hand did not score', where);
   if ((n.savesUsed ?? 0) > b.start.saves || (n.saved?.length ?? 0) > (n.savesUsed ?? 0)) fail(`saves: ${n.saved?.length} kept, ${n.savesUsed} used`, where);
   // (a post put back is in the feed again, but only once from here on)

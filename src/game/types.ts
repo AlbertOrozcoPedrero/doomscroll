@@ -389,8 +389,8 @@ export interface NightState {
   seed: number;
   day: number;
   sleepiness: number;
-  /** Hands you can still score tonight (the one you're filling included) */
-  handsLeft: number;
+  /** Likes you can still give tonight: only giving one uses it (an Ad in your hand, or a post your ex takes, doesn't change them) */
+  likesLeft: number;
   earned: number;
   /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
   posts: Post[];
@@ -503,8 +503,8 @@ export interface NightResult {
   sealBank?: number;
   /** Clout the boss took: out of your clout since then */
   lost?: number;
-  /** Hands you didn't use (each pays clout) */
-  handsLeft?: number;
+  /** Likes you didn't use (every 5 pay clout) */
+  likesLeft?: number;
   /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
   /** Clout your friends pay for the night */

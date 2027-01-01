@@ -67,7 +67,7 @@ export function GuideLayer({ sheet }: { sheet?: boolean }) {
   const lit = useLit(now?.spots, step, root);
   if (step === null) return null;
   if (!now) return sheet ? null : <GuideEnd />;
-  if (!!now.sheet !== !!sheet) return null;
+  if ((!!now.sheet || (!!now.drawer && seen?.overlay === now.drawer)) !== !!sheet) return null;
   const ready = postReady(now, seen) && (!now.spots || !!lit);
   // until it's ready, nothing can be touched (the feed asks `lets` by itself, and a swipe can start early)
   const shut = !now.act || !!now.only;

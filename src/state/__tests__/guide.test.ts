@@ -33,7 +33,7 @@ it('your own run is kept aside, never written over, and back as it was at the en
   const write = jest.fn();
   const stop = persistRun(write);
   startGuide();
-  expect(run().save).toMatchObject({ day: 2, clout: 5, friends: [], feed: 'boys' });
+  expect(run().save).toMatchObject({ day: 2, clout: 6, friends: [], feed: 'boys' });
   run().apply((s) => ({ ...s, clout: 99 }));
   endGuide(true);
   expect(run().save).toBe(own);

@@ -42,6 +42,8 @@ export interface GuideStep {
   bare?: boolean;
   /** it's said inside the feed's drawer */
   sheet?: boolean;
+  /** while this drawer is open, it's said inside it */
+  drawer?: NightOverlay;
   done?: (run: RunState, seen: NightSeen | null) => boolean;
 }
 
@@ -57,13 +59,13 @@ export const GUIDE: GuideStep[] = [
   { text: () => tr('Double-tap the post to [like:Like] it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 1) },
   { text: () => tr("You [foresee:Foresee] the next 3 posts: Pets, Food and your ex. Travel doesn't help you: swipe up to [skip:Skip] it."), spots: ['upcoming'], act: 'skip', post: 'travel', done: past(1) },
   { text: () => tr('More Pets! [like:Like] it.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 2) },
-  { text: () => tr('Your ex is next, and takes a [like:Like] out of your hit. Keep this post safe: tap the bookmark to [save:Save] it.'), spots: ['save'], act: 'save', only: true, post: 'food', done: (_, s) => !!s?.night.saved?.length },
+  { text: () => tr('Your ex is next, and takes a post out of your hit. Keep this post safe: tap the bookmark to [save:Save] it.'), spots: ['save'], act: 'save', only: true, post: 'food', done: (_, s) => !!s?.night.saved?.length },
   { text: () => tr("There goes a [like:Like]. You can't [like:Like] bad posts, but [skip:Skipping] them is free. Swipe up."), act: 'skip', post: 'ex', done: past(4) },
   { text: () => tr("What's left? Open your feed to see it."), spots: ['feed'], act: 'feed', only: true, post: 'pets', done: (_, s) => s?.overlay === 'feed' },
   { text: () => tr("These are the posts still to come. Plan your hits with them. Now close it."), sheet: true, done: (_, s) => s?.overlay === null },
   { text: () => tr('[like:Like] the next two Pets posts.'), act: 'like', post: 'pets', done: likes(GUIDED_DAY, 4) },
   { text: () => tr("3 Pets make a Triple. With 2 Food posts, it's a Triple-Double. [like:Like] it."), act: 'like', post: 'food', done: likes(GUIDED_DAY, 5) },
-  { text: () => tr('Time for the one you [save:Saved]. Hold the bookmark and tap your post.'), spots: ['saved', 'save'], act: 'back', only: true, post: 'travel', done: (_, s) => !s?.night.saved?.length },
+  { text: () => tr('Time for the one you [save:Saved]. Hold the bookmark and tap your post.'), spots: ['saved', 'save'], drawer: 'saved', act: 'back', only: true, post: 'travel', done: (_, s) => !s?.night.saved?.length },
   { text: () => tr('The fifth [like:Like]. Go!'), act: 'like', post: 'food', done: likes(GUIDED_DAY, 6) },
   { text: () => { const h = hit(); return tr`${h.points} Dopamine × ${h.mult} Rush = ${h.total}. Target beaten! Swipe up.`; }, spots: ['go-on'], bare: true, act: 'on' },
   // the shop
@@ -98,7 +100,7 @@ export const useGuide = create<GuideState>()(() => ({ step: null, seen: null }))
 /** The post the step is about is on screen, and nothing is moving */
 export function postReady(step: GuideStep, seen: NightSeen | null): boolean {
   if (!step.post) return true;
-  if (!seen?.still || seen.overlay) return false;
+  if (!seen?.still || (seen.overlay && seen.overlay !== step.drawer)) return false;
   const p: Post | undefined = seen.night.posts[seen.night.index];
   return !!p && !p.liked && !p.saved && (p.bad ?? p.type) === step.post;
 }

@@ -115,13 +115,13 @@ function usualNight(as: SaveData, env: Env, cats = 0, samples = SAMPLES, tag = '
   const kept = env.memo.get(key) as unknown as Worth | undefined;
   if (kept) return kept;
   const ctx: Ctx = { ...ctxFromSave(save), hooks: [], boss: null };
-  const hands = ctx.b.start.hands + save.upgrades.likes * ctx.b.perLevel.likes;
+  const likes = (ctx.b.start.hands + save.upgrades.likes * ctx.b.perLevel.likes) * ctx.b.hand.size;
   const skips = Math.ceil(100 / skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post) - 1e-6);
   const seed = hash('usual', save.seed, save.day);
-  const play = (c: number) => meanNight(ctx, save.deck ?? [], hands, skips, styleFor(save, c, c === 1), samples, seed);
+  const play = (c: number) => meanNight(ctx, save.deck ?? [], likes, skips, styleFor(save, c, c === 1), samples, seed);
   let best = play(cats || 2);
   if (!cats && likesRainbow(ctx.friends)) {
-    const all = meanNight(ctx, save.deck ?? [], hands, skips, { cats: 3 }, samples, seed);
+    const all = meanNight(ctx, save.deck ?? [], likes, skips, { cats: 3 }, samples, seed);
     if (all.score > best.score) best = all;
   }
   if (!cats) {
@@ -549,9 +549,10 @@ function look(ctx: Ctx, n: NightState, blind: boolean): Table {
   return {
     feed: [card(cur(n))], at: 0,
     hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))),
+    gaps: n.pot?.gaps,
     saved: blind ? [] : (n.saved ?? []).map(card),
     saves: blind ? 0 : savesLeft(ctx, n), skips, skipped: n.skipped ?? 0, rage: n.noLikes ?? 0,
-    hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {},
+    likes: n.likesLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {},
   };
 }
 
@@ -563,7 +564,7 @@ function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotO
   // (Old News: it can't be liked)
   if (cur(n).old) return n;
   const pet = o.theme?.kind === 'main' || o.theme?.kind === 'type' ? SUITS.indexOf(mainSuit(save)) : undefined;
-  for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && undecided(cur(n)) && n.handsLeft > 0; guard++) {
+  for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && undecided(cur(n)) && n.likesLeft > 0; guard++) {
     const skill = o.skill;
     const m: Move =
       skill.kind === 'expert' && skill.slips && env.rng() < skill.slips

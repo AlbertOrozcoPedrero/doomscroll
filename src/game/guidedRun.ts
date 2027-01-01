@@ -17,7 +17,7 @@ import type { DeckCard, SaveData, TypeId } from './types';
 export const GUIDED_SEED = 21;
 /** The second target of the round: a shop after it, then the boss */
 export const GUIDED_DAY = 2;
-export const GUIDED_CLOUT = 5;
+export const GUIDED_CLOUT = 6;
 /** What the shop suggests: together they make the boss's Penta */
 export const GUIDED_FRIEND = 'pets.seen.4';
 export const GUIDED_OBJECT = 'make.pets';

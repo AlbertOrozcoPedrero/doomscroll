@@ -17,6 +17,8 @@ interface Props {
   header?: ReactNode;
   /** Stays at the bottom (doesn't scroll), e.g. a main action */
   footer?: ReactNode;
+  /** how tall it is (default, and at most: 90% of the screen) */
+  height?: number;
   testID?: string;
 }
 
@@ -26,7 +28,7 @@ const ND = true;
  * Bottom drawer: slides up, dims the screen, and closes by swiping it down
  * (or tapping outside). Drag past ~25% of its height or flick down to close.
  */
-export function BottomSheet({ visible, onClose, onClosed, children, header, footer, testID }: Props) {
+export function BottomSheet({ visible, onClose, onClosed, children, header, footer, height, testID }: Props) {
   const { height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
@@ -106,8 +108,8 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
         <Pressable style={StyleSheet.absoluteFill} onPress={close} testID="sheet-backdrop" />
       </Animated.View>
       <Animated.View
-        // every drawer is the same size: 90% of the screen (content scrolls inside)
-        style={[styles.sheet, { height: H * 0.9, transform: [{ translateY: y }] }]}
+        // 90% of the screen, unless it has a height of its own (content scrolls inside)
+        style={[styles.sheet, { height: Math.min(H * 0.9, height ?? H), transform: [{ translateY: y }] }]}
         onLayout={(e) => (sheetH.current = e.nativeEvent.layout.height)}
         testID={testID}
         // web: drag anywhere on the sheet. iOS/Android: the scroll view owns touches on the content,

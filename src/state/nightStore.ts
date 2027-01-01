@@ -38,7 +38,7 @@ import { NightResult, NightState, SaveData } from '../game/types';
 /** beaten: the target is reached, the shop is the next post */
 export type NightPhase = 'intro' | 'playing' | 'beaten' | 'outro-asleep' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'options' | 'feed' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
+export type NightOverlay = null | 'options' | 'feed' | 'saved' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
 
 export type { HapticKind };
 /** float: "+N 🧠" (with an icon label), or `text` instead of the number ("+3 👑") */
@@ -121,7 +121,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       const patch: Partial<NightStoreState> = { night };
       if (night.ended && s.phase === 'playing') {
         patch.overlay = null;
-        // the night is over: a hand that isn't full is lost
+        // the night is over: a hand that hasn't scored is lost
         patch.night = closeNightPot(s.ctx, night);
         patch.phase = projectedTotal(s.ctx, night) >= night.target ? 'beaten' : 'outro-asleep';
         fx({ type: 'haptic', kind: night.earned >= night.target ? 'success' : 'error' });

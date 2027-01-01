@@ -88,7 +88,7 @@ describe('the hand strip', () => {
     expect(screen.queryByTestId('hand-value')).toBeNull();
   });
 
-  it('an Ad goes in; Your ex takes a liked post out, and it falls away', async () => {
+  it('an Ad goes in; Your ex takes a liked post out, marked before it goes', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
@@ -98,7 +98,8 @@ describe('the hand strip', () => {
     await see(store, 'ads', { bad: 'ex' });
     expect(cards()).toHaveLength(2);
     expect(cards()).toContain('hand-card-p3');
-    expect(screen.getByTestId('hand-card-falling')).toBeTruthy();
+    expect(screen.getByTestId('hand-card-stolen')).toBeTruthy();
+    expect(screen.queryByTestId('hand-card-falling')).toBeNull();
   });
 });
 
@@ -106,7 +107,6 @@ describe('saves and skips on screen', () => {
   const save = () => fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
   const hold = async () => {
     await fireEvent(screen.getAllByTestId('save-button').at(-1)!, 'longPress', { nativeEvent: { pageX: 360, pageY: 700, locationX: 10, locationY: 10 } });
-    // (the button is measured first; jest can't measure)
     await act(async () => void jest.advanceTimersByTime(100));
   };
   const onScreen = (store: NightStore) => store.getState().night.posts[store.getState().night.index].id;
@@ -140,7 +140,11 @@ describe('saves and skips on screen', () => {
     await see(store, 'food', { id: 'on' });
     await tick(100);
     await hold();
+    expect(store.getState().overlay).toBe('saved');
     await fireEvent.press(screen.getByTestId('saved-0'));
+    // (the drawer goes first)
+    expect(screen.queryByTestId('post-returning')).toBeNull();
+    await tick(50);
     expect(screen.getByTestId('post-returning')).toBeTruthy();
     expect(screen.queryByTestId('saved-0')).toBeNull();
     await tick(800);
@@ -192,7 +196,7 @@ describe('saves and skips on screen', () => {
     await act(async () => store.setState({ night: { ...store.getState().night, savesUsed: BASE.start.saves, sleepiness: 100 } }));
     expect(gray(screen.getByTestId('hud-skips'))).toBe(true);
     expect(gray(count('save-button', 0))).toBe(false);
-    await act(async () => store.setState({ night: { ...store.getState().night, saved: [], handsLeft: 0 } }));
+    await act(async () => store.setState({ night: { ...store.getState().night, saved: [], likesLeft: 0 } }));
     expect(gray(count('save-button', 0))).toBe(true);
     expect(gray(count('like-button', 0))).toBe(true);
     expect(screen.queryByTestId('save-button-badge')).toBeNull();
@@ -221,7 +225,7 @@ describe('saves and skips on screen', () => {
     const save_ = makeSave();
     const store = fresh(save_);
     await show(save_, store);
-    const all = store.getState().night.handsLeft * BASE.hand.size;
+    const all = store.getState().night.likesLeft;
     const left = () => screen.getAllByTestId('like-button').at(-1)!;
     await see(store, 'pets');
     expect(left()).toHaveTextContent(String(all));
@@ -397,7 +401,7 @@ describe('the scoring moment', () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
-    await act(async () => store.setState({ night: { ...store.getState().night, handsLeft: 1 } }));
+    await act(async () => store.setState({ night: { ...store.getState().night, likesLeft: 5 } }));
     await likeAll(store, FULL);
     expect(store.getState().night.ended).toBe('hands');
     expect(store.getState().phase).toBe('outro-asleep');

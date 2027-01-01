@@ -71,7 +71,7 @@ it('Fast Wi-Fi: Refresh starts at 4, then 2, then 1, and still goes up by 1', ()
 });
 
 it('Crypto Wallet: interest pays up to 10, then 20', () => {
-  const r = { day: 1, passed: true, handsLeft: 0 };
+  const r = { day: 1, passed: true, likesLeft: 0 };
   expect([0, 1, 2].map((wallet) => nightPayout(500, r, runBalance(having({ wallet }))).interest)).toEqual([5, 10, 20]);
   expect(nightPayout(35, r, runBalance(having({ wallet: 2 }))).interest).toBe(7);
 });

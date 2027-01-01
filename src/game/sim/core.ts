@@ -356,7 +356,7 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
   }
   st.skipped = n.skipped ?? 0;
   st.putBack = n.putBack ?? 0;
-  st.handsLeft = n.handsLeft;
+  st.handsLeft = Math.floor(n.likesLeft / ctx.b.hand.size);
   return { night: n, save, play: st };
 }
 

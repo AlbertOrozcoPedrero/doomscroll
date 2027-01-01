@@ -11,7 +11,7 @@ import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from
 import { beatenAs, difficultyOf } from './difficulty';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
 import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, SEALS, isTonightBad, tonightBad } from './deck';
-import { ChainPost, HAND_IDS, handCats, handFull, HandId, HandScore, potAdd, scorePot, withHandLevels } from './hands';
+import { ChainPost, HAND_IDS, handCats, handFull, HandId, HandScore, potAdd, scorePot, takeOut, withHandLevels } from './hands';
 import { retriggerOps, runStages, ScoreOp } from './scoring';
 import { characterOf, feedPic, girlPic } from './characters';
 import { artSlot, badPic, boyCaption, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
@@ -290,8 +290,8 @@ function checkEnd(n: NightState, endAtTarget: boolean): NightState {
   // (a full sleep bar doesn't end the night: you just can't skip any more, see mustLike)
   // the target is reached: the night is over (your likes left pay clout)
   if (endAtTarget && clamped.earned >= clamped.target) return { ...clamped, ended: 'target' };
-  // your last hand scored: the night is over
-  if (clamped.handsLeft <= 0) return { ...clamped, handsLeft: 0, ended: 'hands' };
+  // your last like scored: the night is over
+  if (clamped.likesLeft <= 0) return { ...clamped, likesLeft: 0, ended: 'hands' };
   return clamped;
 }
 
@@ -596,7 +596,7 @@ export const handFacts = (ctx: Ctx, night: NightState): HandFacts => ({
   skips: skipsLeft(ctx, night),
   skipped: night.skipped ?? 0,
   bad: night.typeSeen.ads ?? 0,
-  last: night.handsLeft <= 1,
+  last: night.likesLeft <= ctx.b.hand.size - (night.pot?.posts.length ?? 0),
   made: addCounts(ctx.run.made, countKinds(night)),
   tonight: kindsMade(night),
   grown: addCounts(ctx.run.grown, night.grown ?? {}),
@@ -613,6 +613,12 @@ function payNow(ctx: Ctx, night: NightState, pays: { id: string; clout: number }
   };
 }
 
+/** `k` of these, at random */
+function someOf<T>(rng: Rng, xs: T[], k: number): T[] {
+  const rest = xs.slice();
+  return Array.from({ length: Math.min(k, xs.length) }, () => rest.splice(Math.floor(rng() * rest.length), 1)[0]);
+}
+
 /** A bad post hits (deck.ts → BAD_POSTS): what it does to your hand, your saves or your skips */
 function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
   const kind: BadKind = post.bad ?? 'ad';
@@ -625,15 +631,17 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
       const liked = night.pot?.posts.filter((p) => !p.dead) ?? [];
       if (!liked.length) return night;
       const gone = pick(rngFor(night.seed, 'ex', post.id), liked);
-      return log({ ...night, pot: { ...night.pot!, posts: night.pot!.posts.filter((p) => p.id !== gone.id) } }, tr`took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? tr('a post')} out of your hit`);
+      const left = takeOut(night.pot!.posts, night.pot!.gaps, night.pot!.posts.indexOf(gone));
+      return log({ ...night, pot: { posts: left.hand, gaps: left.gaps } }, tr`took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? tr('a post')} out of your hit`);
     }
     case 'clickbait': {
       if (!night.saved?.length) return night;
-      // each goes in somewhere among the next posts
+      // half of them, at random (rounded up): each goes in somewhere among the next posts
       const rng = rngFor(night.seed, 'clickbait', post.id);
-      let n: NightState = { ...night, saved: [] };
-      for (const p of night.saved) n = insertPost(ctx, n, p, n.index + 1 + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread));
-      return log(n, tr('threw your [save:Saved] posts back into the feed'));
+      const taken = someOf(rng, night.saved, Math.ceil(night.saved.length * ctx.b.badPosts.clickbaitShare));
+      let n: NightState = { ...night, saved: night.saved.filter((p) => !taken.includes(p)) };
+      for (const p of taken) n = insertPost(ctx, n, p, n.index + 1 + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread));
+      return log(n, tr('threw [save:Saved] posts back into the feed'));
     }
     case 'ragebait': {
       const k = ctx.b.badPosts.rageBaitPosts;
@@ -675,18 +683,18 @@ export function friendsNow(ctx: Pick<Ctx, 'b' | 'friends'>, night: Pick<NightSta
   return ctx.friends.slice(0, Math.max(0, ctx.friends.length - off));
 }
 
-/** A full hand scores: it's added to the night's 🧠, listed, an event; it uses up one of your hands */
+/** A full hand scores, and so does the one your last like goes into, however many posts it has: it's added to the night's 🧠, listed, an event */
 function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   const pot = night.pot;
-  if (!pot || !handFull(ctx.b, pot)) return night;
-  const facts = handFacts(ctx, night);
+  if (!pot?.posts.length || (!handFull(ctx.b, pot) && night.likesLeft > 0)) return night;
+  const facts = { ...handFacts(ctx, night), closed: true };
   const friends = friendsNow(ctx, night);
   const h = scorePot(ctx.b, pot, night.seenCount, runEmoji, friends, facts, kindsMade(night));
   // the friends that grow with this kind of hand (it has counted already)
   const grew = friends.filter((f) => f.grows && !f.of && handHas(f.grows, h.id, handCats(pot.posts), facts));
   if (grew.length) night = { ...night, grown: addCounts(night.grown ?? {}, Object.fromEntries(grew.map((f) => [f.id, 1]))) };
   const spends = new Set(friends.filter((f) => f.target.id === 'skipped3').map((f) => f.id));
-  let n: NightState = { ...night, pot: undefined, handsLeft: Math.max(0, night.handsLeft - 1), earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
+  let n: NightState = { ...night, pot: undefined, earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
   // (tonight's first hand: rule.clone copies its 5th post)
   if (!night.hands?.length) {
     const id = pot.posts[ctx.b.hand.size - 1]?.id;
@@ -744,7 +752,7 @@ function bossAfter(ctx: Ctx, n: NightState): NightState {
   const t = ctx.b.tonight;
   if (!t) return n;
   if (t.taxed) n = { ...n, taxed: taxedHit(n.seed, n.hands?.length ?? 0) };
-  if (n.handsLeft <= 0) return n;
+  if (n.likesLeft <= 0) return n;
   if (t.autoLike) n = { ...n, grabs: t.autoLike };
   return t.autoSkip ? skipAhead(ctx, n, t.autoSkip) : n;
 }
@@ -779,7 +787,7 @@ export function paySeals(save: SaveData, night: Pick<NightState, 'sealBank' | 'l
 export const sealsPaid = (save: Pick<SaveData, 'day' | 'sealPaid'>) => (save.sealPaid?.day === save.day ? save.sealPaid.clout : 0);
 const lostPaid = (save: Pick<SaveData, 'day' | 'sealPaid'>) => (save.sealPaid?.day === save.day ? save.sealPaid.lost ?? 0 : 0);
 
-/** The night ends: a hand that isn't full is lost */
+/** The night ends: a hand that hasn't scored is lost */
 export function closeNightPot(_ctx: Ctx, night: NightState): NightState {
   return night.pot ? { ...night, pot: undefined } : night;
 }
@@ -795,7 +803,7 @@ export function carryOn(was: Ctx, now: Ctx, night: NightState): NightState {
   const [old, skips] = [was.b.sleep.skips, now.b.sleep.skips];
   const hands = now.b.start.hands - was.b.start.hands;
   if (night.ended || (old === skips && !hands)) return night;
-  return { ...night, handsLeft: Math.max(1, night.handsLeft + hands), ...(old === skips ? {} : { sleepiness: clamp((night.sleepiness * old) / skips, 0, 100) }) };
+  return { ...night, likesLeft: Math.max(1, night.likesLeft + hands * now.b.hand.size), ...(old === skips ? {} : { sleepiness: clamp((night.sleepiness * old) / skips, 0, 100) }) };
 }
 
 /** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
@@ -806,7 +814,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     seed,
     day: save.day,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
-    handsLeft: b.start.hands + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
+    likesLeft: (b.start.hands + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes')) * b.hand.size,
     earned: 0,
     posts: [],
     index: 0,
@@ -985,10 +993,10 @@ const current = (n: NightState) => n.posts[n.index];
 /** Can the post on screen be liked now */
 export const canLike = (night: NightState) => {
   const post = current(night);
-  return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && !post.skipped && !post.old && !night.noLikes && night.handsLeft > 0;
+  return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && !post.skipped && !post.old && !night.noLikes && night.likesLeft > 0;
 };
 
-/** Like the post on screen: it goes into your hand. A full hand scores. */
+/** Like the post on screen: it goes into your hand. A full hand scores, and your last like's. */
 export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   if (!canLike(night)) return night;
   const on = current(night);
@@ -1002,6 +1010,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   let n: NightState = {
     ...setPost(counted, post),
     pot: potAdd(base.pot, card),
+    likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
@@ -1053,7 +1062,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     banked: Math.max(0, total - night.target),
     postsSeen: night.seenCount,
     liked: night.likedCount,
-    handsLeft: night.handsLeft,
+    likesLeft: night.likesLeft,
     ...(night.hands?.length ? { hands: night.hands } : {}),
     bestPost: night.bestPost,
     target: night.target,
@@ -1210,15 +1219,15 @@ export interface Payout {
   friends?: number;
   total: number;
 }
-/** What the likes you didn't use pay, in words: "10 likes left (1 per 5)" (they come in fives, a hand each) */
-export const likesLeftText = (r: Pick<NightResult, 'handsLeft'>, b: Balance): string =>
-  r.handsLeft ? tr`${r.handsLeft * b.hand.size} [like:Likes] left (${b.clout.perUnusedHand} per ${b.hand.size})` : tr`[like:Likes] left (${b.clout.perUnusedHand} per ${b.hand.size})`;
+/** What the likes you didn't use pay, in words: "10 likes left (1 per 5)" */
+export const likesLeftText = (r: Pick<NightResult, 'likesLeft'>, b: Balance): string =>
+  r.likesLeft ? tr`${r.likesLeft} [like:Likes] left (${b.clout.perUnusedHand} per ${b.hand.size})` : tr`[like:Likes] left (${b.clout.perUnusedHand} per ${b.hand.size})`;
 
-export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
+export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'likesLeft' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
   if (!r.passed) return { night: 0, likes: 0, interest: 0, filters: 0, total: 0 };
   const tier = bossTier(r.day);
   const night = tier === 'major' || tier === 'final' ? b.clout.perNight.major : tier === 'minor' ? b.clout.perNight.minor : b.clout.perNight.normal;
-  const likes = Math.max(0, r.handsLeft ?? 0) * b.clout.perUnusedHand;
+  const likes = Math.floor(Math.max(0, r.likesLeft ?? 0) / b.hand.size) * b.clout.perUnusedHand;
   const interest = Math.min(b.clout.interestMax, Math.floor(Math.max(0, held) / b.clout.interestPer));
   const filters = r.filterClout ?? 0;
   const friends = r.friendClout ?? 0;

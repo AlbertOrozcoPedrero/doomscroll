@@ -50,7 +50,7 @@ test('a night played by the same rule of thumb goes the same on both', () => {
     const style = { cats: 1 + (seed % 2) };
     let n: NightState = startNight(save, seed, ctx);
     const feed: Item[] = [0, 1, 2].flatMap((l) => deckOrder(deck, seed, l).map((i) => badOf(deck[i]) ?? cardOf(ctx, { ...deck[i], seen: 5 })));
-    const t: Table = { feed, at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skipped: 0, skips: skipsLeft(ctx, n), rage: 0, hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {} };
+    const t: Table = { feed, at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skipped: 0, skips: skipsLeft(ctx, n), rage: 0, likes: n.likesLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {} };
     playOut(ctx, t, style, r);
     const card = (p: Post) => cardOf(ctx, { ...p, seen: p.viewReward, saved: undefined });
     for (let g = 0; g < 400 && !n.ended; g++) {
@@ -69,6 +69,6 @@ test('a night played by the same rule of thumb goes the same on both', () => {
       if (!n.ended) n = nextPost(ctx, n);
     }
     expect(Math.abs(n.earned - t.score)).toBeLessThanOrEqual(4 + n.earned * 0.003);
-    expect(n.hands!.length).toBe(ctx.b.start.hands);
+    expect(n.hands!.map((h) => h.id)).toEqual(t.done);
   }
 });

@@ -157,7 +157,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     case 'charges': {
       if (!amt(a.amount)) break;
       const v = Math.round(a.amount);
-      if (a.charge === 'likes') n = { ...night, handsLeft: Math.max(0, night.handsLeft + v) };
+      if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v * b.hand.size) };
       break;
     }
     case 'buff':
@@ -188,7 +188,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       // its rarity works in the pot: the post, and its place in tonight's pot, get it
       const rarity = a.rarity;
       const next: Post = { ...post, rarity };
-      const pot = night.pot && { posts: night.pot.posts.map((p) => (p.id === post.id ? { ...p, rarity } : p)) };
+      const pot = night.pot && { ...night.pot, posts: night.pot.posts.map((p) => (p.id === post.id ? { ...p, rarity } : p)) };
       n = { ...night, posts: night.posts.map((q, j) => (j === i ? next : q)), ...(pot ? { pot } : {}) };
       break;
     }

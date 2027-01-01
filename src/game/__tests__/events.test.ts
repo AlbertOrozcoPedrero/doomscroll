@@ -1,4 +1,4 @@
-import { getBalance } from '../balance';
+import { BASE, getBalance } from '../balance';
 import { newSave } from '../economy';
 import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
@@ -16,7 +16,7 @@ describe('event dispatch', () => {
     const { ctx, n } = fresh();
     const out = dispatch(ctx, [listener({ like: () => [{ kind: 'dopamine', amount: 5 }, { kind: 'charges', charge: 'likes', amount: 2 }] })], n, { type: 'like', post: n.posts[0], firstOfType: true });
     expect(out.earned).toBe(n.earned + 5);
-    expect(out.handsLeft).toBe(n.handsLeft + 2);
+    expect(out.likesLeft).toBe(n.likesLeft + 2 * BASE.hand.size);
     expect(out.eventLog.map((e) => e.source)).toEqual(['🧪 Test', '🧪 Test']);
     expect(out.eventActions).toBe(2);
     expect(out.eventSeq).toBe(n.eventSeq + 1);

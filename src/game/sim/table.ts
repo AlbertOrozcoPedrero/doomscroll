@@ -9,7 +9,7 @@ import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '..
 import { Ctx, friendsNow, handFacts, isOld, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
-import { bossFactor, cardSteps, ChainPost, HandId, handTotal, mostMade } from '../hands';
+import { bossFactor, cardSteps, ChainPost, fill, HandId, handTotal, mostMade, takeOut } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
 import { DeckCard, NightState, Post, TypeId } from '../types';
@@ -137,7 +137,7 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
   for (const p of handPays(ctx.friends, id)) clout += p.clout;
   const sp = special(ctx);
   // (it scored as a plain one above: now as the last one, with its extra times)
-  if (last?.fifth && hand.length === ctx.b.hand.size) (chips = before[0] + last.fifth.c), (mult = before[1] * last.fifth.mx + last.fifth.mb);
+  if (last?.fifth && (facts.closed || hand.length === ctx.b.hand.size)) (chips = before[0] + last.fifth.c), (mult = before[1] * last.fifth.mx + last.fifth.mb);
   for (const f of sp.hand) {
     const own = f.buzz ? buzzEffect(f.buzz, ctx.b) : undefined;
     if (own?.op === 'add') own.to === 'chips' ? (chips += own.value) : (mult += own.value);
@@ -162,6 +162,8 @@ export interface Table {
   at: number;
   hand: Card[];
   saved: Card[];
+  /** the hand's places your ex left empty */
+  gaps?: number[];
   /** saves left tonight */
   saves: number;
   skips: number;
@@ -174,7 +176,7 @@ export interface Table {
   grabs?: number;
   /** Rage bait: good posts left that can't be liked */
   rage: number;
-  hands: number;
+  likes: number;
   /** the kinds of hand made tonight (missing: none) */
   done?: HandId[];
   score: number;
@@ -199,18 +201,20 @@ const feedNow = (run: Ctx['run'], { gone }: Table) => {
   return { thin: Math.max(0, -more), joined: Math.max(0, more), layered: run.layered - gone.layered };
 };
 const put = (ctx: Ctx, t: Table, c: Card) => {
-  t.hand.push(c);
+  if (t.gaps) ({ hand: t.hand, gaps: t.gaps } = { gaps: undefined, ...fill(t.hand, t.gaps, c) });
+  else t.hand.push(c);
   t.clout += c.pay ?? 0;
-  if (t.hand.length < ctx.b.hand.size) return;
+  if (c !== DEAD) t.likes--;
+  if (t.hand.length < ctx.b.hand.size && t.likes > 0) return;
   const sp = special(ctx);
-  const facts = sp.hand.length || ctx.b.hand.perSkipped || ctx.b.hand.mostRush ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
-  const w = worth(ctx, t.hand, facts, t.done);
+  const facts = sp.hand.length || ctx.b.hand.perSkipped || ctx.b.hand.mostRush ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.likes <= 0, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
+  const w = worth(ctx, t.hand, { ...facts, closed: true }, t.done);
   t.done = [...(t.done ?? []), w.id];
   for (const f of sp.grows) if (handHas(f.grows!, w.id, w.cats, facts)) t.grown = { ...t.grown, [f.id]: (t.grown[f.id] ?? 0) + 1 };
   t.score += w.total;
   t.clout += w.clout;
   t.hand = [];
-  t.hands--;
+  t.gaps = undefined;
   const boss = ctx.b.tonight;
   if (!boss) return;
   t.clout -= boss.hitCost ?? 0;
@@ -227,9 +231,9 @@ const put = (ctx: Ctx, t: Table, c: Card) => {
     }
 };
 
-/** Past the bad posts, up to the next good one. False: no more hands or posts */
+/** Past the bad posts, up to the next good one. False: no more likes or posts */
 function toGood(ctx: Ctx, t: Table, rng: Rng): boolean {
-  while (t.hands > 0 && t.at < t.feed.length && (typeof t.feed[t.at] === 'string' || (t.grabs && !t.rage && !(t.feed[t.at] as Card).old))) {
+  while (t.likes > 0 && t.at < t.feed.length && (typeof t.feed[t.at] === 'string' || (t.grabs && !t.rage && !(t.feed[t.at] as Card).old))) {
     const bad = t.feed[t.at++];
     if (typeof bad !== 'string') {
       t.grabs!--;
@@ -241,15 +245,17 @@ function toGood(ctx: Ctx, t: Table, rng: Rng): boolean {
     if (bad === 'ad') put(ctx, t, DEAD);
     else if (bad === 'ex') {
       const liked = t.hand.flatMap((c, i) => (c === DEAD ? [] : [i]));
-      if (liked.length) t.hand.splice(liked[Math.floor(rng() * liked.length)], 1);
+      if (liked.length) ({ hand: t.hand, gaps: t.gaps } = takeOut(t.hand, t.gaps, liked[Math.floor(rng() * liked.length)]));
     }
     else if (bad === 'ragebait') t.rage = ctx.b.badPosts.rageBaitPosts;
     else {
-      for (const c of t.saved) t.feed.splice(t.at + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread), 0, c);
-      t.saved = [];
+      for (let k = Math.ceil(t.saved.length * ctx.b.badPosts.clickbaitShare); k > 0; k--) {
+        const [c] = t.saved.splice(Math.floor(rng() * t.saved.length), 1);
+        t.feed.splice(t.at + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread), 0, c);
+      }
     }
   }
-  return t.hands > 0 && t.at < t.feed.length;
+  return t.likes > 0 && t.at < t.feed.length;
 }
 
 export function makeMove(ctx: Ctx, t: Table, m: Move) {
@@ -366,10 +372,10 @@ function deal(xs: ReturnType<typeof deckItems>, rng: Rng, n = xs.length): Item[]
   }
   return out;
 }
-/** The most posts a night can still go through: every place in its hands, every skip, the saves, and a feed's bad posts */
-const reach = (ctx: Ctx, hands: number, skips: number) => hands * ctx.b.hand.size + skips + ctx.b.start.saves + 2 * ctx.b.deck.ads;
+/** The most posts a night can still go through: every like, every skip, the saves, and a feed's bad posts */
+const reach = (ctx: Ctx, likes: number, skips: number) => likes + skips + ctx.b.start.saves + 2 * ctx.b.deck.ads;
 
-/** The best move now, by playing each choice out `tries` times. What counts: reaching the target; then hands and clout left. */
+/** The best move now, by playing each choice out `tries` times. What counts: reaching the target; then likes and clout left. */
 export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?: number, objectRoom = 0): Move {
   const { thin, joined, layered } = handFacts(ctx, n);
   ctx = { ...ctx, friends: friendsNow(ctx, n), run: { ...ctx.run, thin, joined, layered } };
@@ -382,6 +388,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     feed: [cardOf(ctx, raw(on), !!on.sparkled?.mult)],
     at: 0,
     hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))),
+    gaps: n.pot?.gaps,
     saved: (n.saved ?? []).map((p) => cardOf(ctx, raw(p), !!p.sparkled?.mult)),
     saves: savesLeft(ctx, n),
     skips: skipsLeft(ctx, n),
@@ -389,7 +396,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     ...(n.taxed ? { taxed: n.taxed } : {}),
     ...(n.grabs ? { grabs: n.grabs } : {}),
     rage: n.noLikes ?? 0,
-    hands: n.handsLeft,
+    likes: n.likesLeft,
     done: (n.hands ?? []).map((h) => h.id),
     score: 0,
     clout: 0,
@@ -414,7 +421,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   const goal = Math.max(1, n.target - n.earned);
   const styles: Thumb[] = [1, 2].map((cats) => ({ cats, ...(pet !== undefined ? { pet } : {}) }));
   if (likesRainbow(ctx.friends)) styles.push({ cats: 3 });
-  const most = reach(ctx, now.hands, now.skips);
+  const most = reach(ctx, now.likes, now.skips);
   const totals = moves.map(() => styles.map(() => 0));
   for (let k = 0; k < tries; k++) {
     const feed = [...now.feed, ...seen, ...deal(left, rng, most), ...deal(cards, rng, most - left.length)];
@@ -426,7 +433,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
         makeMove(ctx, t, moves[j]);
         playOut(ctx, t, styles[s], r, need);
         const got = Math.min(objectRoom, t.objects);
-        totals[j][s] += t.score >= goal ? 1 + 0.015 * (t.hands * b.clout.perUnusedHand + t.clout + 3 * got) : (0.5 * t.score) / goal;
+        totals[j][s] += t.score >= goal ? 1 + 0.015 * (Math.floor(t.likes / b.hand.size) * b.clout.perUnusedHand + t.clout + 3 * got) : (0.5 * t.score) / goal;
       }
   }
   // (rule.clone: the 5th post of the first hand is copied for good, so it had better be a good one)
@@ -436,17 +443,17 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   return moves[best.indexOf(Math.max(...best))];
 }
 
-/** A whole night of all its hands, `samples` times over feeds of its own: its mean dopamine and clout */
-export function meanNight(ctx: Ctx, deck: DeckCard[], hands: number, skips: number, style: Thumb, samples: number, seed: number): { score: number; clout: number; objects: number } {
+/** A whole night of all its likes, `samples` times over feeds of its own: its mean dopamine and clout */
+export function meanNight(ctx: Ctx, deck: DeckCard[], likes: number, skips: number, style: Thumb, samples: number, seed: number): { score: number; clout: number; objects: number } {
   const cards = deckItems(ctx, deck, {});
   const sparkle = deck.reduce((a, c) => a + (c.filter ? (FILTERS[c.filter].luck?.(ctx.b).cloutChance ?? 0) * (FILTERS[c.filter].luck?.(ctx.b).clout ?? 0) : 0), 0) / Math.max(1, deck.length);
-  const most = reach(ctx, hands, skips);
+  const most = reach(ctx, likes, skips);
   let score = 0;
   let clout = 0;
   let objects = 0;
   for (let k = 0; k < samples; k++) {
     const rng = mulberry32(seed + k * 7919);
-    const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, skipped: 0, rage: 0, hands, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
+    const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, skipped: 0, rage: 0, likes, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
     playOut(ctx, t, style, rng);
     score += t.score;
     clout += t.clout + t.at * sparkle;

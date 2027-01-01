@@ -143,22 +143,39 @@ describe('a hand in a night', () => {
     const { n } = play(['pets', 'food', 'pets'], 'L.L');
     expect(ids(n)).toEqual(['s0', 's2']);
     expect(n.earned).toBe(0);
-    expect(n.handsLeft).toBe(BASE.start.hands);
+    expect(n.likesLeft).toBe(BASE.start.hands * BASE.hand.size - 2);
   });
 
-  it('the 5th like scores it: into the night, one hand used, an event', () => {
+  it('the 5th like scores it: into the night, an event', () => {
     const { n, events } = play(five, 'LLLLL');
     expect(n.pot).toBeUndefined();
     expect(n.hands).toHaveLength(1);
     expect(n.hands![0]).toMatchObject({ id: 'full', total: 225, postIds: ['s0', 's1', 's2', 's3', 's4'] });
     expect(n.earned).toBe(225);
-    expect(n.handsLeft).toBe(BASE.start.hands - 1);
+    expect(n.likesLeft).toBe((BASE.start.hands - 1) * BASE.hand.size);
     expect(events).toEqual(['full 45x5=225']);
   });
 
-  it('the last hand ends the night; so does reaching the target', () => {
-    expect(play(five, 'LLLLL', { handsLeft: 1 }).n).toMatchObject({ ended: 'hands', handsLeft: 0 });
-    expect(play(five, 'LLLLL', { target: 225 }).n).toMatchObject({ ended: 'target', handsLeft: BASE.start.hands - 1 });
+  it('the last like ends the night; so does reaching the target', () => {
+    expect(play(five, 'LLLLL', { likesLeft: 5 }).n).toMatchObject({ ended: 'hands', likesLeft: 0 });
+    expect(play(five, 'LLLLL', { target: 225 }).n).toMatchObject({ ended: 'target', likesLeft: (BASE.start.hands - 1) * BASE.hand.size });
+  });
+
+  it('the last like scores what the hand has, full or not', () => {
+    const { n } = play(['pets', 'pets', 'pets'], 'LLL', { likesLeft: 3 });
+    expect(n).toMatchObject({ ended: 'hands', likesLeft: 0 });
+    expect(n.pot).toBeUndefined();
+    expect(n.hands).toMatchObject([{ id: 'triple', postIds: ['s0', 's1', 's2'] }]);
+    expect(n.earned).toBe(n.hands![0].total);
+    expect(n.earned).toBeGreaterThan(0);
+  });
+
+  it('only a like uses a like: an Ad takes a place, and the one your ex takes is not given back', () => {
+    expect(play(['pets', 'ad', 'food'], 'L').n.likesLeft).toBe(BASE.start.hands * BASE.hand.size - 1);
+    const ex = play(['pets', 'food', 'ex', 'travel'], 'LL').n;
+    expect([ids(ex).length, ex.likesLeft]).toEqual([1, BASE.start.hands * BASE.hand.size - 2]);
+    // (an Ad fills the hand: it scores, and the night goes on with the likes you have)
+    expect(play(['pets', 'pets', 'pets', 'pets', 'ad', 'pets'], 'LLLL', { likesLeft: 5 }).n).toMatchObject({ likesLeft: 1, ended: null, hands: [{ id: 'four' }] });
   });
 
   it('a #duet post scores like any other; scrolling past it (not liking or saving it) gives a random object, if there\'s room', () => {
@@ -212,7 +229,7 @@ describe('skipping', () => {
     expect(play(['ex', 'pets']).n.sleepiness).toBe(0);
   });
 
-  it('after 15 skips the bar is full: no scrolling on until you like or save the post', () => {
+  it('with no skips left the bar is full: no scrolling on until you like or save the post', () => {
     const k = BASE.sleep.skips;
     const { n, ctx } = play(Array<Step>(k + 3).fill('pets').slice(0, k + 1));
     expect(n.skipped).toBe(k);
@@ -259,9 +276,12 @@ describe('skipping', () => {
 });
 
 describe('saves', () => {
-  it('two a night in all: bringing one back doesn\'t give the save back', () => {
-    const { n, ctx } = play(['pets', 'food'], 'S');
-    expect(savesLeft(ctx, n)).toBe(1);
+  it('so many a night in all: bringing one back doesn\'t give the save back', () => {
+    const { n: one, ctx } = play(['pets', 'food'], 'S');
+    const all = BASE.start.saves;
+    expect(savesLeft(ctx, one)).toBe(all - 1);
+    // (all but one used)
+    const n = { ...one, savesUsed: all - 1 };
     const back = nextPost(ctx, likeCurrent(putBack(ctx, n, 0), ctx));
     expect([back.saved, savesLeft(ctx, back), saveWhy(ctx, back)]).toEqual([[], 1, null]);
     const again = nextPost(ctx, toggleSave(ctx, back));
@@ -270,14 +290,15 @@ describe('saves', () => {
     expect([last.saved, saveWhy(ctx, last)]).toEqual([[], 'No saves left on this target']);
   });
 
-  it('two at most; a save can be taken back while it\'s on screen; bad and liked posts can\'t be saved', () => {
-    const { n, ctx } = play(['pets', 'food', 'travel'], 'SS');
-    expect(n.saved!.map((p) => p.id)).toEqual(['s0', 's1']);
+  it('no more than you have; a save can be taken back while it\'s on screen; bad and liked posts can\'t be saved', () => {
+    const all = BASE.start.saves;
+    const { n, ctx } = play(Array.from({ length: all + 1 }, () => 'pets' as const), 'S'.repeat(all));
+    expect(n.saved!.map((p) => p.id)).toEqual(Array.from({ length: all }, (_, i) => `s${i}`));
     expect(saveWhy(ctx, n)).toBe('No saves left on this target');
     expect(toggleSave(ctx, n)).toBe(n);
     const one = play(['pets'], 'S');
     const undone = toggleSave(one.ctx, one.n);
-    expect([undone.saved, savesLeft(one.ctx, undone)]).toEqual([[], 2]);
+    expect([undone.saved, savesLeft(one.ctx, undone)]).toEqual([[], all]);
     for (const x of [play(['ex']), play(['pets'], 'L')]) expect(saveWhy(x.ctx, x.n)).toBe('Not on this post');
   });
 
@@ -370,16 +391,38 @@ describe('bad posts: 4 kinds × 2', () => {
     expect([...took].sort()).toEqual(['s0', 's1', 's2']);
   });
 
+  it('the place your ex empties stays empty: the next post goes into the first one from the left', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { n } = play(['pets', 'food', 'travel', 'ex', 'fitness', 'pets'], 'LLL', { seed });
+      const at = ['s0', 's1', 's2'].findIndex((x) => !ids(n).includes(x));
+      expect(n.pot!.gaps).toEqual([at]);
+      const on = play(['pets', 'food', 'travel', 'ex', 'fitness', 'pets'], 'LLL.LL', { seed }).n;
+      expect(ids(on)).toEqual([...['s0', 's1', 's2'].map((x, i) => (i === at ? 's4' : x)), 's5']);
+      expect(on.pot!.gaps).toBeUndefined();
+    }
+    // two of them, an Ad into the first
+    const two = play(['pets', 'food', 'travel', 'ex', 'ex', 'ad'], 'LLL').n;
+    expect(two.pot!.posts.findIndex((p) => p.dead)).toBeLessThanOrEqual(1);
+    expect(two.pot!.gaps).toHaveLength(1);
+  });
+
   it('Your ex never takes an Ad, and does nothing to a hand without liked posts', () => {
     expect(ids(play(['ad', 'pets', 'ex'], '.L').n)).toEqual(['s0']);
     expect(ids(play(['ad', 'ex']).n)).toEqual(['s0']);
     expect(ids(play(['ex']).n)).toEqual([]);
   });
 
-  it('Clickbait throws your saves back into the next posts', () => {
-    const { n, ctx } = play(['pets', 'food', 'clickbait'], 'SS');
-    expect(n.saved).toEqual([]);
-    const at = ['s0', 's1'].map((id) => n.posts.findIndex((p, i) => i > n.index && p.id === id));
+  it('Clickbait throws half of your saves back into the next posts, rounded up, at random', () => {
+    for (const [have, left] of [[1, 0], [2, 1], [3, 1], [4, 2], [5, 2]]) {
+      const { n } = play([...Array<Step>(have).fill('pets'), 'clickbait'], 'S'.repeat(have));
+      expect(n.saved).toHaveLength(left);
+    }
+    const kept = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) kept.add(play(['pets', 'food', 'clickbait'], 'SS', { seed }).n.saved![0].id);
+    expect([...kept].sort()).toEqual(['s0', 's1']);
+    const { n, ctx } = play(['pets', 'food', 'travel', 'clickbait'], 'SSS');
+    const at = ['s0', 's1', 's2'].filter((id) => n.saved![0].id !== id).map((id) => n.posts.findIndex((p, i) => i > n.index && p.id === id));
+    expect(at).toHaveLength(2);
     for (const i of at) expect(i).toBeGreaterThan(n.index);
     for (const i of at) expect(i).toBeLessThanOrEqual(n.index + BASE.badPosts.clickbaitSpread + 1);
     expect(n.posts.every((p, i) => p.index === i)).toBe(true);

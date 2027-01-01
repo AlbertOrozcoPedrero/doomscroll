@@ -12,7 +12,6 @@ import { FILTER_LOOK, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Post } from '../game/types';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
-import { savedWidth } from './SavedPosts';
 import { colors } from '../theme';
 import { LikeLock } from './LikeLock';
 import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
@@ -72,8 +71,8 @@ interface RailProps {
   saveAt?: React.RefObject<{ x: number; y: number }>;
   /** and where the feed button's is */
   feedAt?: React.RefObject<{ x: number; y: number }>;
-  /** Your saved posts, in a popover when the save button is held (none saved: undefined). `close` closes it */
-  saved?: (close: () => void) => React.ReactNode;
+  /** The save button held, with something in it: your saved posts */
+  onSaves?: () => void;
   onOptions: () => void;
   /** Opens your feed (the button under Like) */
   onFeed?: () => void;
@@ -305,8 +304,8 @@ export function PostRail(p: RailProps) {
   const { canLike, locked } = likeState(post, counts);
   // for how many good posts more Rage bait locks the button: the number goes with the lock
   const raging = counts.rage?.n;
-  // the save button held: your saved posts, in a popover over it
   const saveRef = useRef<ViewRef>(null);
+  const held = useRef(false);
   const saveY = useRef<{ rail?: number; button?: number; feed?: number }>({});
   const saveMoved = (y: { rail?: number; button?: number; feed?: number }) => {
     const { rail, button, feed } = Object.assign(saveY.current, y);
@@ -317,16 +316,11 @@ export function PostRail(p: RailProps) {
   const feedRef = useRef<ViewRef>(null);
   useGuideSpot('save', saveRef);
   useGuideSpot('feed', feedRef);
-  const [savesAt, setSavesAt] = useState<Anchor | null>(null);
-  const closeSaves = () => setSavesAt(null);
   // the info button: this post's info, in a popover over it
   const infoRef = useRef<ViewRef>(null);
   const [infoAt, setInfoAt] = useState<Anchor | null>(null);
-  // (both are about the post you had on screen)
-  useEffect(() => {
-    setSavesAt(null);
-    setInfoAt(null);
-  }, [post.id]);
+  // (it's about the post you had on screen)
+  useEffect(() => setInfoAt(null), [post.id]);
   return (
     <>
       {/* Right column: the scrolls left, like (per-night), save, your feed, this post's info, then options. */}
@@ -337,10 +331,17 @@ export function PostRail(p: RailProps) {
           <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging || locked} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} haptic={locked ? null : undefined} label={tr('Like')} testID="like-button" />
           {counts.rage && <LikeLock on={!!counts.rage.n || !!counts.rage.old} was={counts.rage.was} tries={p.tries} />}
         </View>
-        {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
+        {/* tap: save it for later; hold: your saved posts in a drawer, to pick one to bring back */}
         {p.onSave && (
-          <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label={tr('Save')} testID="save-button" />
+          <View
+            ref={saveRef}
+            collapsable={false}
+            onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}
+            // (web: letting go after holding it would also click the post the drawer has just put under your finger)
+            onTouchStart={() => (held.current = false)}
+            onTouchEnd={(e) => held.current && e.preventDefault()}
+          >
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={counts.saved > 0 && p.onSaves ? () => ((held.current = true), p.onSaves!()) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label={tr('Save')} testID="save-button" />
           </View>
         )}
         {p.onFeed && <View ref={feedRef} collapsable={false} onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount} disabled={false} onPress={p.onFeed} label={tr('Your feed')} testID="feed-button" /></View>}
@@ -351,10 +352,6 @@ export function PostRail(p: RailProps) {
         )}
         <RailButton icon="more" countNode={tr('more')} disabled={false} onPress={p.onOptions} label={tr('Options')} testID="options-button" />
       </View>
-
-      <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" width={savedWidth(Math.max(1, counts.saved))} testID="saved-popover">
-        {p.saved?.(closeSaves)}
-      </Popover>
 
       <Popover anchor={p.info ? infoAt : null} onClose={() => setInfoAt(null)} prefer="above" testID="info-popover">
         {infoAt && p.info?.()}

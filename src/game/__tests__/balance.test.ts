@@ -30,7 +30,7 @@ describe('Test mode', () => {
   it('starts every night with +1 of every charge', () => {
     const n = startNight(s);
     const normal = startNight({ ...s, test: false });
-    expect(n.handsLeft).toBe(normal.handsLeft + 1);
+    expect(n.likesLeft).toBe(normal.likesLeft + BASE.hand.size);
   });
 });
 

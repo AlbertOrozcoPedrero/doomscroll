@@ -58,7 +58,7 @@ function play(save: SaveData): string[] {
   };
   for (let step = 0; step < 40 && !n.ended; step++) {
     const cur = n.posts[n.index];
-    if (step % 3 && isInteractive(cur) && !cur.liked && n.handsLeft > 0) n = likeCurrent(n, ctx);
+    if (step % 3 && isInteractive(cur) && !cur.liked && n.likesLeft > 0) n = likeCurrent(n, ctx);
     log(n);
     // (no skips left: it has to like it)
     if (mustStay(n)) n = likeCurrent(n, ctx);

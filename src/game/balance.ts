@@ -90,7 +90,7 @@ export interface Balance {
    */
   /** rush / dopamine: what a hand of that kind starts with · perLevel: what each level of it adds (hands.ts withHandLevels) */
   hand: { size: number; /** dopamine a hand gets for each good post skipped tonight (Kaede & Kenji) */ perSkipped?: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean; /** dopamine and Rush are evened out (both become their average) before they multiply (Balatro's Plasma) */ even?: boolean; /** the Rush of the kind of hit you've made most this run × this (Analytics Plus) */ mostRush?: number };
-  badPosts: { rageBaitPosts: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
+  badPosts: { rageBaitPosts: number; /** Clickbait puts each saved post it takes back somewhere in the next this many posts */ clickbaitSpread: number; /** how many of your saves it takes (× them, rounded up) */ clickbaitShare: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   /** hands: hands per night · saves: how many posts you can save in a night (bringing one back doesn't give the save back) */
   start: { hands: number; foresee: number; saves: number };
@@ -376,7 +376,7 @@ export const BASE: Balance = {
     showValue: false, endAtTarget: true,
   },
   // Rage bait: you can't like this many good posts after it
-  badPosts: { rageBaitPosts: 3, clickbaitSpread: 10 },
+  badPosts: { rageBaitPosts: 3, clickbaitSpread: 10, clickbaitShare: 0.5 },
   // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands (Sparkle's Rush: 1 in 3)
   // (Dec 2026: 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
   filters: {
@@ -384,7 +384,7 @@ export const BASE: Balance = {
     sparkleMultChance: 1 / 3, sparkleMult: 15, sparkleCloutChance: 1 / 15, sparkleClout: 10,
     doodlesChips: 30, glitchMult: 4, instantClout: 3,
   },
-  start: { hands: 4, foresee: 3, saves: 2 },
+  start: { hands: 4, foresee: 3, saves: 5 },
   perLevel: { likes: 1, skips: 2, foresee: 1 },
   foresee: { max: 18, layers: true },
 
@@ -392,7 +392,7 @@ export const BASE: Balance = {
 
   rewards: { minPositive: 1 },
 
-  sleep: { skips: 15 },
+  sleep: { skips: 20 },
 
   run: { rounds: 8 },
 

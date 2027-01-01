@@ -1,4 +1,5 @@
 /** A subscription gives what it says, the same for everyone: whatever their character, friends or difficulty change. */
+import { BASE } from '../balance';
 import { PLAYABLE } from '../characters';
 import { newSave, UPGRADES } from '../economy';
 import { Ctx, ctxFromSave, foreseeCount, savesLeft, skipsLeft, startNight } from '../engine';
@@ -13,7 +14,7 @@ const run = (more: Partial<SaveData>, ups: Partial<SaveData['upgrades']> = {}): 
 const has = (save: SaveData) => {
   const ctx: Ctx = ctxFromSave(save);
   const n = startNight(save);
-  return { likes: n.handsLeft * ctx.b.hand.size, coffee: skipsLeft(ctx, n), foresee: foreseeCount(ctx), saves: savesLeft(ctx, n) };
+  return { likes: n.likesLeft, coffee: skipsLeft(ctx, n), foresee: foreseeCount(ctx), saves: savesLeft(ctx, n) };
 };
 /** The number its text says */
 const says = (id: UpgradeId, save: SaveData) => Number(UPGRADES.find((u) => u.id === id)!.describe(runBalance(save), 1).match(/\d+/)![0]);
@@ -31,10 +32,10 @@ describe.each([1, 2, 3, 4])('on difficulty %i', (difficulty) => {
   });
 });
 
-it('the ones we start from: 20 likes and 15 skips, Freya 25 likes, Sol 12 skips', () => {
-  expect(has(run({ character: 'bianca' }))).toMatchObject({ likes: 20, coffee: 15 });
-  expect(has(run({ character: 'freya' }, { likes: 1 }))).toMatchObject({ likes: 30, coffee: 15 });
-  expect(has(run({ character: 'sol' }, { coffee: 1 }))).toMatchObject({ likes: 20, coffee: 14 });
+it('the ones we start from: 20 likes, 20 skips and 5 saves, Freya 25 likes, Sol 17 skips', () => {
+  expect(has(run({ character: 'bianca' }))).toMatchObject({ likes: 20, coffee: 20, saves: 5 });
+  expect(has(run({ character: 'freya' }, { likes: 1 }))).toMatchObject({ likes: 30, coffee: 20 });
+  expect(has(run({ character: 'sol' }, { coffee: 1 }))).toMatchObject({ likes: 20, coffee: 19 });
 });
 
 it('a friend gives the skips it says, with or without Night Mode', () => {
@@ -45,5 +46,5 @@ it('Sore Thumb halves all your skips, the ones from Night Mode too', () => {
   // (the first boss is a minor one, drawn by the seed)
   const seed = Array.from({ length: 200 }, (_, i) => i + 1).find((x) => bossFor(run({ seed: x }), 3) === 'sorethumb')!;
   expect(seed).toBeDefined();
-  for (const coffee of [0, 1, 2]) expect(has(run({ seed, day: 3 }, { coffee })).coffee).toBe(Math.ceil((15 + 2 * coffee) / 2));
+  for (const coffee of [0, 1, 2]) expect(has(run({ seed, day: 3 }, { coffee })).coffee).toBe(Math.ceil((BASE.sleep.skips + 2 * coffee) / 2));
 });

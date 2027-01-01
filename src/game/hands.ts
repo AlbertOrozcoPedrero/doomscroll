@@ -68,8 +68,10 @@ export interface ChainPost {
   dead?: boolean;
 }
 
-/** The hand you're filling: the posts liked since the last one scored, in order */
+/** The hand you're filling: the posts liked since the last one scored, in the order of their places */
 export interface Pot {
+  /** the places your ex left empty, in order: the next post goes into the first of them */
+  gaps?: number[];
   posts: ChainPost[];
 }
 
@@ -345,7 +347,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     });
   // (Analytics Plus: last of all)
   const most: CardStep[] = b.hand.mostRush && shape.id !== 'none' && mostMade(facts) === shape.id ? [{ to: 'mult', op: 'x', value: b.hand.mostRush, delta: 0, by: { kind: 'hand', id: shape.id } }] : [];
-  const isFifth = (i: number) => i === lastOne && posts.length === b.hand.size;
+  const isFifth = (i: number) => i === lastOne && (facts.closed || posts.length === b.hand.size);
   const cards = posts.map((p, i) =>
     [...(i === 0 ? lead : []), ...(shape.matched[i] ? cardSteps(b, p, shape.types[i], friends, isFifth(i), isFifth(i) ? againFriends(friends, b) : []) : []), ...(i === tailAt ? [...tail(), ...most] : [])].map((s): CardStep => {
       let delta: number;
@@ -404,8 +406,26 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   };
 }
 
+/** The place of a hand's i-th post, with these places empty */
+export const placeOf = (gaps: number[] | undefined, i: number): number => (gaps ?? []).reduce((at, g) => (g <= at ? at + 1 : at), i);
+
+/** Puts something into a hand: in its first empty place, or after the others */
+export function fill<T>(hand: T[], gaps: number[] | undefined, x: T): { hand: T[]; gaps?: number[] } {
+  if (!gaps?.length) return { hand: [...hand, x] };
+  const [at, ...rest] = gaps;
+  return { hand: [...hand.slice(0, at), x, ...hand.slice(at)], ...(rest.length ? { gaps: rest } : {}) };
+}
+/** Takes the i-th out of a hand: its place stays empty */
+export const takeOut = <T,>(hand: T[], gaps: number[] | undefined, i: number): { hand: T[]; gaps: number[] } => ({
+  hand: hand.filter((_, j) => j !== i),
+  gaps: [...(gaps ?? []), placeOf(gaps, i)].sort((a, b) => a - b),
+});
+
 /** A post goes into the hand */
-export const potAdd = (pot: Pot | undefined, p: ChainPost): Pot => ({ posts: [...(pot?.posts ?? []), p] });
+export function potAdd(pot: Pot | undefined, p: ChainPost): Pot {
+  const { hand, gaps } = fill(pot?.posts ?? [], pot?.gaps, p);
+  return { posts: hand, ...(gaps ? { gaps } : {}) };
+}
 
 /** A scored hand's runs (for drawing its chips) */
 export function handRuns(h: Pick<HandScore, 'types' | 'runSizes'>): { type: TypeId; posts: { type: TypeId }[] }[] {

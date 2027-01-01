@@ -39,7 +39,7 @@ it("what's coming, with its layers hidden: only the categories", async () => {
 });
 
 it('saved: its filter on the picture, its frame and its icons', async () => {
-  await render(<SavedPosts posts={[post]} onPutBack={jest.fn()} />);
+  await render(<SavedPosts posts={[post]} width={110} onPick={jest.fn()} />);
   for (const id of ['look-filter-goldhour', 'look-rarity-trending', 'saved-0-seal-duet', 'saved-0-type']) expect(screen.getByTestId(id)).toBeTruthy();
 });
 

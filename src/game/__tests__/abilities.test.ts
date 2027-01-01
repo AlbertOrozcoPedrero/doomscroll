@@ -48,7 +48,7 @@ describe('fitness', () => {
   const targets = (id: string) => nightTarget(as(id), 15) / nightTarget(plain, 15);
 
   it('freya & finn: one more hand', () => {
-    expect(startNight(as('finn')).handsLeft).toBe(startNight(plain).handsLeft + 1);
+    expect(startNight(as('finn')).likesLeft).toBe(startNight(plain).likesLeft + BASE.hand.size);
     expect(targets('finn')).toBe(1);
   });
 
@@ -165,7 +165,7 @@ describe('travel', () => {
   });
 
   it('priya & pranav: a Rare friend after a boss; no room: what it sells for', () => {
-    const night = (s: SaveData, day: number, passed = true) => applyResult({ ...s, day }, { day, passed, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, typeSeen: {}, typeLiked: {}, handsLeft: 0 } as unknown as NightResult);
+    const night = (s: SaveData, day: number, passed = true) => applyResult({ ...s, day }, { day, passed, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, typeSeen: {}, typeLiked: {}, likesLeft: 0 } as unknown as NightResult);
     const s = night(as('priya'), 6);
     expect(s.friends).toHaveLength(1);
     expect(FRIEND_MAP[s.friends[0]].rarity).toBe('rare');

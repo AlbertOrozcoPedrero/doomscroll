@@ -93,7 +93,7 @@ describe('scoring', () => {
   function played(save: SaveData) {
     const ctx = ctxFromSave(save);
     let n = startNight(save, 42, ctx);
-    n = { ...n, handsLeft: 99 };
+    n = { ...n, likesLeft: 500 };
     for (let i = 0; i < 40 && !n.ended; i++) {
       n = nextPost(ctx, { ...n, sleepiness: 0 });
       if (i % 2) n = likeCurrent(n, ctx);

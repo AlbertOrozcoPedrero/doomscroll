@@ -105,15 +105,15 @@ it('a friend that joins during a target gives all it says on that one too', () =
   const s = run();
   const was = ctxFromSave(s);
   const n = { ...startNight(s), sleepiness: (100 / BASE.sleep.skips) * 5 };
-  expect(skipsLeft(was, n)).toBe(10);
+  expect(skipsLeft(was, n)).toBe(BASE.sleep.skips - 5);
   const withSkips = ctxFromSave({ ...s, friends: ['rule.skips.6'] });
-  expect(skipsLeft(withSkips, carryOn(was, withSkips, n))).toBe(16);
+  expect(skipsLeft(withSkips, carryOn(was, withSkips, n))).toBe(BASE.sleep.skips + 1);
   const withLikes = ctxFromSave({ ...s, friends: ['rule.likes.5'] });
   const after = carryOn(was, withLikes, n);
-  expect(after.handsLeft).toBe(n.handsLeft + 1);
+  expect(after.likesLeft).toBe(n.likesLeft + BASE.hand.size);
   expect(savesLeft(withLikes, after)).toBe(0);
   const slot = ctxFromSave({ ...s, extraSlots: 1 });
-  expect(skipsLeft(slot, carryOn(was, slot, n))).toBe(8);
+  expect(skipsLeft(slot, carryOn(was, slot, n))).toBe(BASE.sleep.skips - 5 - BASE.objects.slotSkips);
   expect(carryOn(was, was, n)).toBe(n);
 });
 

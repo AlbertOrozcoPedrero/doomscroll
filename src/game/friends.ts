@@ -76,6 +76,8 @@ export interface HandFacts {
   skipped?: number;
   bad: number;
   last: boolean;
+  /** it's scoring now, full or not (your last like), not a look at what it's worth so far */
+  closed?: boolean;
   /** posts gone from the feed since the run started, and posts in it with a layer */
   thin: number;
   layered: number;
