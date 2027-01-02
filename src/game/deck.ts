@@ -74,11 +74,11 @@ export const isTonightBad = (c: Pick<DeckCard, 'id' | 'type'>) => c.type === 'ad
 /**
  * Filters (Balatro's Enhancements): one per post. Each filter says what it does here, on the hand its post
  * scores in; the engine reads these fields and never checks a filter by id. Numbers in balance.filters.
- * `glyph`: its chip mark.
+ * `glyph`: its chip mark (Doodles and Gold Hour: theirs is drawn, FilterIcon.tsx).
  */
 export interface FilterDef {
   name: string;
-  glyph: string;
+  glyph?: string;
   text: (b: Balance) => string;
   /** wild (Black & White): it counts as any category, so it joins the run it lands in */
   wild?: boolean;
@@ -99,7 +99,7 @@ const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? tr`1 
 export const FILTERS: Record<FilterId, FilterDef> = {
   bw: { name: tr('Black & White'), glyph: '◐', text: () => tr('it counts as any category'), wild: true },
   goldhour: {
-    name: tr('Gold Hour'), glyph: '◒',
+    name: tr('Gold Hour'),
     text: (b) => tr`×${b.filters.goldHourXMult} Rush · when it scores, ${oneIn(b.filters.goldHourFadeChance)} that it wears off after the target`,
     xMult: (b) => b.filters.goldHourXMult,
     fadeChance: (b) => b.filters.goldHourFadeChance,
@@ -109,7 +109,7 @@ export const FILTERS: Record<FilterId, FilterDef> = {
     text: (b) => tr`${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Rush · ${oneIn(b.filters.sparkleCloutChance)} when you see it: +${b.filters.sparkleClout} 👑 clout`,
     luck: (b) => ({ multChance: b.filters.sparkleMultChance, mult: b.filters.sparkleMult, cloutChance: b.filters.sparkleCloutChance, clout: b.filters.sparkleClout }),
   },
-  doodles: { name: tr('Doodles'), glyph: '♡', text: (b) => tr`+${b.filters.doodlesChips} Dopamine`, chips: (b) => b.filters.doodlesChips },
+  doodles: { name: tr('Doodles'), text: (b) => tr`+${b.filters.doodlesChips} Dopamine`, chips: (b) => b.filters.doodlesChips },
   glitch: { name: tr('Glitch'), glyph: '≋', text: (b) => tr`+${b.filters.glitchMult} Rush`, mult: (b) => b.filters.glitchMult },
   instant: {
     name: tr('Instant'), glyph: '▣',
@@ -133,9 +133,11 @@ export const layersNamed = (texts: string[], b: Balance): string[] => {
   return [...new Set(named.map((m) => layerText(m[1] as LayerKind, m[2], b)))].filter((t) => t !== null);
 };
 /** A filter's chip label: "◆ Sharpen" */
-export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
+export const filterLabel = (f: FilterId) => FILTERS[f].name;
 /** Is this filter wild (Black & White: any category)? */
 export const isWild = (f: FilterId | undefined) => !!(f && FILTERS[f].wild);
+/** Does this post count as any category: its filter, or a friend's favour? */
+export const isAny = (p: { filter?: FilterId; any?: true }) => !!p.any || isWild(p.filter);
 /** Hyped the most, Viral the least */
 const randomRarity = (rng: Rng) => weightedPick(rng, ['rare', 'trending', 'viral'] as const, [3, 2, 1]);
 
@@ -200,11 +202,16 @@ export function deckPosition(n: Partial<Pick<NightState, 'playableSlots'>>, j: n
 
 /** Slots from here on are cards objects made tonight (NightState.added, by index): no deal of the deck */
 export const ADDED_SLOT = 100000;
+/** ...and from here on, the posts that were still in your saves from the last target (NightState.kept, by index) */
+export const KEPT_SLOT = 200000;
+/** The cards tonight's feed deals: the deck, but the ones that started in your saves */
+export const dealtDeck = (n: Partial<Pick<NightState, 'deck' | 'kept'>>): DeckCard[] | undefined => (n.kept?.length ? n.deck?.filter((c) => !n.kept!.includes(c.id)) : n.deck);
 
 /** The card dealt on feed slot `j` tonight (null: no deck, or the slot is an interruption) */
-export function deckCardAt(n: Pick<NightState, 'seed'> & Partial<Pick<NightState, 'playableSlots' | 'deck' | 'added'>>, j: number): DeckCard | null {
+export function deckCardAt(n: Pick<NightState, 'seed'> & Partial<Pick<NightState, 'playableSlots' | 'deck' | 'added' | 'kept'>>, j: number): DeckCard | null {
+  if (j >= KEPT_SLOT) return n.deck?.find((c) => c.id === n.kept?.[j - KEPT_SLOT]) ?? null;
   if (j >= ADDED_SLOT) return n.added?.[j - ADDED_SLOT] ?? null;
-  const deck = n.deck;
+  const deck = dealtDeck(n);
   if (!deck?.length || isInterruption(n, j)) return null;
   const k = deckPosition(n, j);
   const loop = Math.floor(k / deck.length);
@@ -215,16 +222,20 @@ export function deckCardAt(n: Pick<NightState, 'seed'> & Partial<Pick<NightState
  * The cards already scrolled by in the current pass of tonight's deck (the post on screen included):
  * greyed out in the Feed view. A new pass (reshuffle) starts with none.
  */
-export function dealtThisPass(n: Pick<NightState, 'seed' | 'index'> & Partial<Pick<NightState, 'playableSlots' | 'deck' | 'posts'>>): Set<string> {
-  const deck = n.deck;
+export function dealtThisPass(n: Pick<NightState, 'seed' | 'index'> & Partial<Pick<NightState, 'playableSlots' | 'deck' | 'posts' | 'kept'>>): Set<string> {
+  const deck = dealtDeck(n);
   if (!deck?.length) return new Set();
   // the furthest slot dealt and seen (posts put back into the feed move the others along: Post.slot says where each came from)
   const far = (n.posts ?? []).reduce((a, p) => (p.seen && p.slot !== undefined && p.slot < ADDED_SLOT ? Math.max(a, p.slot) : a), -1);
   const dealt = deckPosition(n, (far >= 0 ? far : n.index) + 1);
-  if (dealt <= 0) return new Set();
+  if (dealt <= 0) return new Set(n.kept);
   const loop = Math.floor((dealt - 1) / deck.length);
   const order = deckOrder(deck, n.seed, loop);
-  return new Set(order.slice(0, dealt - loop * deck.length).map((i) => deck[i].id));
+  // (the ones that started in your saves aren't coming either)
+  const seen = new Set([...order.slice(0, dealt - loop * deck.length).map((i) => deck[i].id), ...(n.kept ?? [])]);
+  // (two posts that changed places: the first of them is still to come)
+  for (const p of n.posts ?? []) if (!p.seen && p.card && p.slot !== undefined && p.slot < far && Math.floor(deckPosition(n, p.slot) / deck.length) === loop) seen.delete(p.card);
+  return seen;
 }
 
 /** The deck by suit (ads last): for the deck view */

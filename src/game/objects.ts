@@ -23,10 +23,11 @@
  */
 import { Balance, BASE, discounted } from './balance';
 import { SEALS } from './deck';
+import { FriendDef, withRule } from './friends';
 import { HAND_IDS, HAND_ALIAS, HAND_NAMES, HandId } from './hands';
 import { OBJECT_NAMES } from './names';
-import { rngFor } from './rng';
-import { DeckCard, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import { rngFor, weightedPick } from './rng';
+import { DeckCard, FilterId, NightState, Post, Rarity, SaveData, SealId, TypeId } from './types';
 import { tr } from '../i18n';
 
 /** A category a post can be turned into (not ads) */
@@ -182,18 +183,18 @@ export function givesText(g: ObjectGives): string {
 export function runText(g: ObjectGives, b: Balance): string | null {
   const o = b.objects;
   if (g.kind === 'level') {
-    if (g.id === 'two') return tr('2 random kinds of hit gain a level for the rest of the run');
-    if (g.id === 'most') return tr("The kind of hit you've made most this run (not Plain hit) gains a level for the rest of the run");
-    if (g.id === 'all') return tr('Every kind of hit gains a level for the rest of the run');
+    if (g.id === 'two') return tr('2 random kinds of hit gain a level');
+    if (g.id === 'most') return tr("The kind of hit you've made most this run (not Plain hit) gains a level");
+    if (g.id === 'all') return tr('Every kind of hit gains a level');
     const l = b.hand.perLevel[g.id];
-    return tr`${HAND_NAMES[g.id]} gains a level: it gives +${l.dopamine} Dopamine and +${l.rush} Rush more for the rest of the run`;
+    return tr`${HAND_NAMES[g.id]} gains a level: it gives +${l.dopamine} Dopamine and +${l.rush} Rush more`;
   }
   if (g.kind === 'run') {
     // (what's in brackets also says what it's at now: currently.ts withObjectNow)
     if (g.id === 'clout') return tr`Your 👑 clout is doubled (you get ${o.doubleMax} at most)`;
     if (g.id === 'last') return tr('You get a copy of the last object you used');
     if (g.id === 'sell') return tr`You get as much 👑 clout as all your friends sell for (${o.sellMax} at most), and you keep them`;
-    if (g.id === 'slot') return tr`You can follow 1 more friend, but you have ${o.slotSkips} fewer [skip:Skips] on every target for the rest of the run. Once a run`;
+    if (g.id === 'slot') return tr`You can follow 1 more friend, but you have ${o.slotSkips} fewer [skip:Skips] on every target. Once a run`;
     if (g.id === 'up') return tr('Your last friend leaves, and a random friend a rarity higher takes their place');
     if (g.id === 'objects') return tr('You get 2 random objects, if you have room');
     if (g.id === 'friend') return tr('You get a random friend, if you have room');
@@ -201,9 +202,9 @@ export function runText(g: ObjectGives, b: Balance): string | null {
     return tr('You get a random Legend friend, if you have room');
   }
   if (g.kind !== 'pack') return null;
-  if (g.id === 'purge') return tr`${o.purge.posts} random posts here leave your feed for the rest of the run, and you get +${o.purge.clout} 👑 clout`;
-  if (g.id === 'mix') return tr('All the good posts here become the same random category for the rest of the run');
-  return tr`1 random post here leaves your feed for the rest of the run, and ${o.swapPosts} new ones join it, each with a random rarity, filter or hashtag`;
+  if (g.id === 'purge') return tr`${o.purge.posts} random posts here leave your feed, and you get +${o.purge.clout} 👑 clout`;
+  if (g.id === 'mix') return tr('All the good posts here become the same random category');
+  return tr`1 random post here leaves your feed, and ${o.swapPosts} new ones join it, each with a random rarity, filter or hashtag`;
 }
 
 /** "The post on screen and the next good one": `n` posts in all, 2 or more */
@@ -220,23 +221,23 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
   const max = b.objects.maxPosts;
   switch (g.kind) {
     case 'rarity':
-      return tr`The post on screen becomes [post:${g.id}] for the rest of the run`;
+      return tr`The post on screen becomes [post:${g.id}]`;
     case 'seal':
-      return tr`The post on screen gets [tag:${g.id}] for the rest of the run`;
+      return tr`The post on screen gets [tag:${g.id}]`;
     case 'filter':
       // (Gold Hour can wear off)
       if (g.id === 'goldhour') return max.filter > 1 ? tr`${onScreenWithout(max.filter)} get [filter:goldhour]` : tr('The post on screen gets [filter:goldhour]');
-      return max.filter > 1 ? tr`${onScreenWithout(max.filter)} get [filter:${g.id}] for the rest of the run` : tr`The post on screen gets [filter:${g.id}] for the rest of the run`;
+      return max.filter > 1 ? tr`${onScreenWithout(max.filter)} get [filter:${g.id}]` : tr`The post on screen gets [filter:${g.id}]`;
     case 'type':
-      return max.type > 1 ? tr`${onScreenOther(max.type)} become [type:${g.id}] posts for the rest of the run${typeBonusText(b)}` : tr`The post on screen becomes a [type:${g.id}] post for the rest of the run${typeBonusText(b)}`;
+      return max.type > 1 ? tr`${onScreenOther(max.type)} become [type:${g.id}] posts${typeBonusText(b)}` : tr`The post on screen becomes a [type:${g.id}] post${typeBonusText(b)}`;
     case 'layer':
       return tr('The post on screen gets a random rarity, filter or hashtag');
     case 'delete':
-      return tr('The post on screen leaves your feed for the rest of the run, without using a [skip:Skip]');
+      return tr('The post on screen leaves your feed, without using a [skip:Skip]');
     case 'bonus':
-      return max.bonus > 1 ? tr`${onScreen(max.bonus)} give +${b.objects.bonus} Dopamine more for the rest of the run` : tr`The post on screen gives +${b.objects.bonus} Dopamine more for the rest of the run`;
+      return max.bonus > 1 ? tr`${onScreen(max.bonus)} give +${b.objects.bonus} Dopamine more` : tr`The post on screen gives +${b.objects.bonus} Dopamine more`;
     case 'copy':
-      return g.id === 1 ? tr('1 copy of the post on screen comes next, and stays in your feed for the rest of the run') : tr`${g.id} copies of the post on screen come next, and stay in your feed for the rest of the run`;
+      return g.id === 1 ? tr('1 copy of the post on screen comes next, and stays in your feed') : tr`${g.id} copies of the post on screen come next, and stay in your feed`;
     default:
       return runText(g, b) ?? '';
   }
@@ -324,6 +325,23 @@ export function objectForSkip(save: Pick<SaveData, 'objects'>, post: Pick<Post, 
   if (!post?.skipped || !post.seal || !SEALS[post.seal].skipObject || b.tonight?.noLayers) return null;
   const { id } = LOOSE_OBJECTS[Math.floor(rngFor(nightSeed, 'skip-object', post.id)() * LOOSE_OBJECTS.length)];
   return addObjectWhy(save, id, b) ? null : id;
+}
+
+/** The random objects a friend gives as you like tonight's first post brought back from your saves, as far as they fit */
+export function objectsForBack(save: Pick<SaveData, 'objects'>, friends: FriendDef[], was: Pick<NightState, 'backLiked'>, now: Pick<NightState, 'backLiked' | 'seed'>, b: Balance): { id: string; friend: string }[] {
+  if (was.backLiked || !now.backLiked) return [];
+  const room = Math.max(0, b.objects.slots - (save.objects ?? []).length);
+  const rng = rngFor(now.seed, 'back-object');
+  return withRule(friends, 'backobject').slice(0, room).map((f) => ({ friend: f.id, id: weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b))).id }));
+}
+
+/** Your last object, swapped for a random other one (a friend's favour): your objects once it's done, and the new one. Null: nothing to swap */
+export function tradedObject(save: Pick<SaveData, 'objects'>, was: Pick<NightState, 'trades'>, now: Pick<NightState, 'trades' | 'seed'>, b: Balance): { objects: string[]; id: string } | null {
+  const mine = save.objects ?? [];
+  if (!mine.length || (now.trades ?? 0) <= (was.trades ?? 0)) return null;
+  const pool = LOOSE_OBJECTS.filter((o) => o.id !== mine[mine.length - 1]);
+  const { id } = weightedPick(rngFor(now.seed, 'trade', now.trades!), pool, pool.map((o) => objectOdds(o, b)));
+  return { objects: [...mine.slice(0, -1), id], id };
 }
 
 /** Takes the object at `index` out of the bar (it was used) */

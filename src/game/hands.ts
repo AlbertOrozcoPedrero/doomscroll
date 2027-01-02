@@ -20,7 +20,7 @@
 import { short } from '../theme';
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
-import { againFriends, FriendDef, friendHandle, friendOf, friendsOn, HandFacts, handEffect, handPays, isHandFriend, postEffect, buzzEffect, NO_FACTS } from './friends';
+import { againFriends, backAgain, backPays, FriendDef, friendHandle, friendOf, friendsOn, HandFacts, handEffect, handPays, isHandFriend, postEffect, buzzEffect, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 import { tr } from '../i18n';
 
@@ -272,8 +272,14 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
   }
   // the extra times: its hashtag's, then your friends'
   const seal = p.seal;
-  const extra: CardStep['again'][] = [...Array.from({ length: ((seal && SEALS[seal].scores) ?? 1) - 1 }, () => ({ seal: seal! })), ...again.map((f) => ({ friend: f.id }))];
+  const extra: CardStep['again'][] = [...(p.saved ? backAgain(friends).map((f) => ({ friend: f.id })) : []), ...Array.from({ length: ((seal && SEALS[seal].scores) ?? 1) - 1 }, () => ({ seal: seal! })), ...again.map((f) => ({ friend: f.id }))];
   return [...out, ...extra.flatMap((why) => out.map((s, i) => (i ? s : { ...s, again: why })))];
+}
+
+/** How many times a post that scores does (`again`: the extra ones of a hand's last post). None: a boss's category that gives nothing */
+export function timesOf(b: Balance, p: Pick<ChainPost, 'type' | 'wild' | 'seal' | 'saved'>, friends: FriendDef[], again = 0): number {
+  if (b.tonight?.banned === p.type && !p.wild) return 0;
+  return ((p.seal && !b.tonight?.noLayers && SEALS[p.seal].scores) || 1) + (p.saved ? backAgain(friends).length : 0) + again;
 }
 
 /** What a step is called in "why" */
@@ -316,7 +322,9 @@ export function bossFactor(b: Balance, id: HandId, done: HandId[]): number {
  */
 export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = [], facts: HandFacts = NO_FACTS, done: HandId[] = []): HandScore {
   const posts = pot.posts;
-  const shape = handOf(posts);
+  // (a friend you asked makes it count as one kind better)
+  const made = handOf(posts);
+  const shape = { ...made, id: HAND_IDS[Math.min(HAND_IDS.length - 1, HAND_IDS.indexOf(made.id) + friends.filter((f) => facts.promised?.[f.id]?.better).length)] };
   // its runs: posts of one category next to each other (how the scoring draws them)
   const runs: { type: TypeId; size: number }[] = [];
   shape.types.forEach((t) => {
@@ -336,6 +344,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   const hit = (f: FriendDef, s: Pick<CardStep, 'to' | 'op' | 'value'>): CardStep => ({ ...s, delta: 0, by: { kind: 'friend', hit: { id: f.id, emoji: f.emoji, side: s.to === 'chips' ? 'seen' : 'like', delta: 0, ...(s.op === 'x' ? { x: s.value } : { add: s.value }) } } });
   // after the last post that scores (every time it does): the friends that look at the hand
   const cats = handCats(posts);
+  facts = { ...facts, back: posts.filter((p, i) => p.saved && shape.matched[i]).length };
   const lastOne = shape.matched.lastIndexOf(true);
   const tailAt = lastOne >= 0 ? lastOne : posts.length - 1;
   const tail = (): CardStep[] =>
@@ -343,6 +352,9 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
       const own = f.buzz ? hit(f, buzzEffect(f.buzz, b)) : undefined;
       const e = isHandFriend(f) ? handEffect(f, shape.id, cats, facts) : null;
       const does = e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
+      // (you asked it for this hand)
+      const x = facts.promised?.[f.id]?.x;
+      if (x) does.push(hit(f, { to: 'mult', op: 'x', value: x }));
       return own?.op === 'add' ? [own, ...does] : own ? [...does, own] : does;
     });
   // (Analytics Plus: last of all)
@@ -379,6 +391,10 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   const pays: NonNullable<HandScore['pays']> = posts.flatMap((p, i) => {
     const per = p.seal && !p.dead && !b.tonight?.noLayers && !(b.tonight?.banned === p.type && !p.wild) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
     return per && shape.matched[i] ? [{ card: i, clout: per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length }] : [];
+  });
+  // the friends that pay for a post you brought back from your saves, each time it scores
+  posts.forEach((p, i) => {
+    if (p.saved && shape.matched[i]) pays.push(...backPays(friends, timesOf(b, p, friends, isFifth(i) ? againFriends(friends, b).length : 0)).map((x) => ({ card: i, clout: x.clout, friend: x.id })));
   });
   // the friends that pay for this kind of hand, after its last post
   pays.push(...handPays(friends, shape.id).map((x) => ({ card: tailAt, clout: x.clout, friend: x.id })));

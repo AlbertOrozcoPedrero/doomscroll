@@ -5,11 +5,11 @@
  * It only holds what a player can know: the posts already on screen, the ones shown as coming next, and which posts
  * are left in the feed (in an order it makes up). __tests__/simTable.test.ts checks its scores against the real ones.
  */
-import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
+import { BadKind, badOf, dealtDeck, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
 import { Ctx, friendsNow, handFacts, isOld, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
-import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
-import { bossFactor, cardSteps, ChainPost, fill, HandId, handTotal, mostMade, takeOut } from '../hands';
+import { againFriends, backPays, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, likePays, HandFacts, NO_FACTS } from '../friends';
+import { bossFactor, cardSteps, ChainPost, fill, HandId, handTotal, mostMade, takeOut, timesOf } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
 import { DeckCard, NightState, Post, TypeId } from '../types';
@@ -32,6 +32,9 @@ export interface Card {
   old?: true;
   /** clout liking it pays (rule.thirdlike) */
   pay?: number;
+  /** you brought it back from your saves, and the clout that pays as it scores (rule.backpay) */
+  saved?: true;
+  earn?: number;
   /** how much better than a plain post it is (0: plain) */
   plus: number;
   /** what it is brought back from your saves, if a friend minds */
@@ -42,7 +45,7 @@ export interface Card {
 export type Item = Card | BadKind;
 export const DEAD: Card = { t: -1, wild: false, c: 0, mx: 1, mb: 0, clout: 0, duet: false, plus: 0 };
 
-type Raw = Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal' | 'saved' | 'likes' | 'scrolls'> & { seen: number };
+type Raw = Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal' | 'saved' | 'likes' | 'scrolls' | 'wild'> & { seen: number };
 
 /** The friends that need more than the cards themselves (worked out once per bar) */
 interface Special {
@@ -59,7 +62,7 @@ function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth'), cleans: fr.filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length };
+    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of), saved: fr.some((f) => ['saved', 'back3', 'backagain', 'backpay'].includes(f.target.id)), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth'), cleans: fr.filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length };
     specials.set(fr, s);
   }
   return s;
@@ -70,20 +73,21 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false, last = false): Card {
   let c = 0;
   let mx = 1;
   let mb = 0;
-  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: isWild(p.filter) && !ctx.b.tonight?.noLayers }, p.type, ctx.friends, last, last ? againFriends(ctx.friends, ctx.b) : [])) {
+  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: p.wild || (isWild(p.filter) && !ctx.b.tonight?.noLayers) }, p.type, ctx.friends, last, last ? againFriends(ctx.friends, ctx.b) : [])) {
     if (st.to === 'chips') c += st.value;
     else if (st.op === 'add') mb += st.value;
     else (mx *= st.value), (mb *= st.value);
   }
   const off = ctx.b.tonight?.noLayers;
-  const wild = isWild(p.filter) && !off;
+  const wild = p.wild || (isWild(p.filter) && !off);
   // (a usual hand: ~40 dopamine × 6)
   const plus = (c - p.seen) / 40 + mb / 6 + (mx - 1) + (wild ? 0.25 : 0);
   const back = !p.saved && special(ctx).saved ? cardOf(ctx, { ...p, saved: true }, lucky) : undefined;
   const pay = likePays(ctx.friends, p.likes).reduce((a, x) => a + x.clout, 0);
   const fifth = !last && (special(ctx).fifth || special(ctx).again) ? cardOf(ctx, p, lucky, true) : undefined;
   const layered = (!!p.rarity && p.rarity !== 'common') || !!p.filter || !!p.seal;
-  return { ...(layered ? { layered } : {}), ...(pay ? { pay } : {}), ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
+  const earn = p.saved ? backPays(ctx.friends, timesOf(ctx.b, { ...p, wild }, ctx.friends, last ? againFriends(ctx.friends, ctx.b).length : 0)).reduce((a, x) => a + x.clout, 0) : 0;
+  return { ...(p.saved ? { saved: true as const } : {}), ...(earn ? { earn } : {}), ...(layered ? { layered } : {}), ...(pay ? { pay } : {}), ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
 }
 
 /** The kind of a hand: how many of each category, and how many wild posts */
@@ -123,9 +127,12 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
   const main = id === 'five' || id === 'four' || id === 'triple' ? hand.find((c) => !c.wild && c.t >= 0 && counts[c.t] === most)?.t : undefined;
   let last: Card | undefined;
   let before = [0, 1];
+  let back = 0;
   for (const c of hand) {
     if (id === 'none' || c.t < 0 || !(c.wild || id === 'full' || (main !== undefined ? c.t === main : counts[c.t] >= 2))) continue;
     last = c;
+    if (c.saved) back++;
+    clout += c.earn ?? 0;
     before = [chips, mult];
     chips += c.c;
     mult = mult * c.mx + c.mb;
@@ -135,9 +142,10 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
     }
   }
   for (const p of handPays(ctx.friends, id)) clout += p.clout;
+  facts = { ...facts, back };
   const sp = special(ctx);
   // (it scored as a plain one above: now as the last one, with its extra times)
-  if (last?.fifth && (facts.closed || hand.length === ctx.b.hand.size)) (chips = before[0] + last.fifth.c), (mult = before[1] * last.fifth.mx + last.fifth.mb);
+  if (last?.fifth && (facts.closed || hand.length === ctx.b.hand.size)) (chips = before[0] + last.fifth.c), (mult = before[1] * last.fifth.mx + last.fifth.mb), (clout += (last.fifth.earn ?? 0) - (last.earn ?? 0));
   for (const f of sp.hand) {
     const own = f.buzz ? buzzEffect(f.buzz, ctx.b) : undefined;
     if (own?.op === 'add') own.to === 'chips' ? (chips += own.value) : (mult += own.value);
@@ -207,7 +215,7 @@ const put = (ctx: Ctx, t: Table, c: Card) => {
   if (c !== DEAD) t.likes--;
   if (t.hand.length < ctx.b.hand.size && t.likes > 0) return;
   const sp = special(ctx);
-  const facts = sp.hand.length || ctx.b.hand.perSkipped || ctx.b.hand.mostRush ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.likes <= 0, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
+  const facts = sp.hand.length || ctx.b.hand.perSkipped || ctx.b.hand.mostRush ? { ...ctx.run, ...feedNow(ctx.run, t), skips: t.skips, skipped: t.skipped, insaves: t.saved.length, savesleft: t.saves, bad: t.bad, last: t.likes <= 0, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
   const w = worth(ctx, t.hand, { ...facts, closed: true }, t.done);
   t.done = [...(t.done ?? []), w.id];
   for (const f of sp.grows) if (handHas(f.grows!, w.id, w.cats, facts)) t.grown = { ...t.grown, [f.id]: (t.grown[f.id] ?? 0) + 1 };
@@ -383,7 +391,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   const on = n.posts[n.index];
   if (on.old) return { kind: 'skip' };
   const own = countsMatter(ctx.friends) ? new Map([...(n.deck ?? []), ...(n.added ?? [])].map((c) => [c.id, c])) : undefined;
-  const raw = (p: Post): Raw => ({ type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward, ...asLiked(own?.get(p.card ?? '')) });
+  const raw = (p: Post): Raw => ({ type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward, ...(p.any ? { wild: true } : {}), ...asLiked(own?.get(p.card ?? '')) });
   const now: Table = {
     feed: [cardOf(ctx, raw(on), !!on.sparkled?.mult)],
     at: 0,
@@ -410,7 +418,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   if (!now.rage) now.saved.forEach((_, i) => moves.push({ kind: 'back', i }));
   if (moves.length === 1) return moves[0];
 
-  const cards = deckItems(ctx, n.deck ?? [], n);
+  const cards = deckItems(ctx, dealtDeck(n) ?? [], n);
   const coming = upcomingPosts(ctx, n);
   const byId = new Map(cards.map((c) => [c.id, c.item]));
   const seen: Item[] = coming.map((p): Item => p.bad ?? (p.old ? oldCard(cardOf(ctx, raw(p))) : p.seen ? cardOf(ctx, raw(p), !!p.sparkled?.mult) : byId.get(p.card ?? '') ?? cardOf(ctx, raw(p))));

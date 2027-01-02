@@ -294,22 +294,22 @@ export function packObjectText(o: ObjectDef, b: Balance): string {
   const many = n > 1;
   switch (g.kind) {
     case 'type':
-      return many ? tr`Pick up to ${n} posts: they become [type:${g.id}] posts for the rest of the run${typeBonusText(b)}` : tr`Pick 1 post: it becomes a [type:${g.id}] post for the rest of the run${typeBonusText(b)}`;
+      return many ? tr`Pick up to ${n} posts: they become [type:${g.id}] posts${typeBonusText(b)}` : tr`Pick 1 post: it becomes a [type:${g.id}] post${typeBonusText(b)}`;
     case 'filter':
       if (g.id === 'goldhour') return many ? tr`Pick up to ${n} posts: they get [filter:goldhour]` : tr('Pick 1 post: it gets [filter:goldhour]');
-      return many ? tr`Pick up to ${n} posts: they get [filter:${g.id}] for the rest of the run` : tr`Pick 1 post: it gets [filter:${g.id}] for the rest of the run`;
+      return many ? tr`Pick up to ${n} posts: they get [filter:${g.id}]` : tr`Pick 1 post: it gets [filter:${g.id}]`;
     case 'seal':
-      return many ? tr`Pick up to ${n} posts: they get [tag:${g.id}] for the rest of the run` : tr`Pick 1 post: it gets [tag:${g.id}] for the rest of the run`;
+      return many ? tr`Pick up to ${n} posts: they get [tag:${g.id}]` : tr`Pick 1 post: it gets [tag:${g.id}]`;
     case 'rarity':
-      return many ? tr`Pick up to ${n} posts: they become [post:${g.id}] for the rest of the run` : tr`Pick 1 post: it becomes [post:${g.id}] for the rest of the run`;
+      return many ? tr`Pick up to ${n} posts: they become [post:${g.id}]` : tr`Pick 1 post: it becomes [post:${g.id}]`;
     case 'layer':
       return many ? tr`Pick up to ${n} posts: they get a random rarity, filter or hashtag` : tr('Pick 1 post: it gets a random rarity, filter or hashtag');
     case 'delete':
-      return many ? tr`Pick up to ${n} posts: they leave your feed for the rest of the run` : tr('Pick 1 post: it leaves your feed for the rest of the run');
+      return many ? tr`Pick up to ${n} posts: they leave your feed` : tr('Pick 1 post: it leaves your feed');
     case 'bonus':
-      return many ? tr`Pick up to ${n} posts: they give +${b.objects.bonus} Dopamine more for the rest of the run` : tr`Pick 1 post: it gives +${b.objects.bonus} Dopamine more for the rest of the run`;
+      return many ? tr`Pick up to ${n} posts: they give +${b.objects.bonus} Dopamine more` : tr`Pick 1 post: it gives +${b.objects.bonus} Dopamine more`;
     case 'copy':
-      return g.id === 1 ? tr('Pick 1 post: 1 copy of it joins your feed for the rest of the run') : tr`Pick 1 post: ${g.id} copies of it join your feed for the rest of the run`;
+      return g.id === 1 ? tr('Pick 1 post: 1 copy of it joins your feed') : tr`Pick 1 post: ${g.id} copies of it join your feed`;
     default:
       return runText(g, b) ?? '';
   }

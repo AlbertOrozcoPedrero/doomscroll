@@ -28,12 +28,15 @@ import {
   startNight,
   applyObject,
   applyObjectWhy,
+  settle,
 } from '../game/engine';
-import { addObject, OBJECT_MAP, objectForSkip, useUp } from '../game/objects';
+import { askFriend } from '../game/favours';
+import { addObject, OBJECT_MAP, objectForSkip, objectsForBack, tradedObject, useUp } from '../game/objects';
 import { badPays, likePays } from '../game/friends';
 import { runUse, runUseWhy, useResult } from '../game/objectUse';
 import { applyChoice, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightResult, NightState, SaveData } from '../game/types';
+import { tr } from '../i18n';
 
 /** beaten: the target is reached, the shop is the next post */
 export type NightPhase = 'intro' | 'playing' | 'beaten' | 'outro-asleep' | 'end';
@@ -45,7 +48,9 @@ export type { HapticKind };
 export type Fx =
   | { type: 'float'; amount: number; label?: string; text?: string }
   /** an object joined your bar, at this place */
-  | { type: 'object'; id: string; i: number }
+  | { type: 'object'; id: string; i: number; /** the friend that gives it */ friend?: string }
+  /** a friend did what you asked it */
+  | { type: 'asked'; id: string }
   /** clout the post on screen paid as you saw it (Sparkle's luck) */
   | { type: 'clout'; amount: number }
   /** hands levelled up */
@@ -90,6 +95,8 @@ export interface NightStoreState {
   putBack(index: number): void;
   /** Use the object at `index` of your bar on the post on screen (it's used up); false if it couldn't be used */
   applyObject(index: number): boolean;
+  /** Ask the friend at `index` of your bar for its favour (favours.ts); false if it couldn't do it */
+  ask(index: number): boolean;
   open(o: Exclude<NightOverlay, null>): void;
   close(): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
@@ -116,9 +123,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
   return createStore<NightStoreState>()((set, get) => {
     const editSave = deps.editSave ?? ((fn: (s: SaveData) => SaveData) => get().setSave(fn(get().save)));
     /** Apply a new night state + everything that follows from it (end of night, clout). */
-    const commit = (night: NightState) => {
+    const commit = (next: NightState) => {
       const s = get();
-      const patch: Partial<NightStoreState> = { night };
+      // (the boss may be blocked, or back)
+      const { ctx, night } = settle(s.save, s.ctx, next);
+      const patch: Partial<NightStoreState> = { night, ctx };
       if (night.ended && s.phase === 'playing') {
         patch.overlay = null;
         // the night is over: a hand that hasn't scored is lost
@@ -165,7 +174,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       setSave: (next) => {
-        const ctx = ctxFromSave(next);
+        const ctx = ctxFromSave(next, get().night.calm);
         set({ save: next, ctx, night: carryOn(get().ctx, ctx, get().night) });
       },
 
@@ -217,6 +226,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       like: (timeUp) => {
         const r = act(timeUp ? 'tl' : 'l', (n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
+        // the first post brought back from your saves: a friend may give you an object
+        for (const { id, friend } of objectsForBack(get().save, friendsNow(get().ctx, r[0]), r[0], r[1], get().ctx.b)) {
+          fx({ type: 'object', id, i: (get().save.objects ?? []).length, friend });
+          editSave((sv) => addObject(sv, id, get().ctx.b));
+        }
         // (a scored hand flies in with its own moment: only what else the like gave floats)
         const cashed = (r[1].hands ?? []).slice(r[0].hands?.length ?? 0).reduce((t, h) => t + h.extra, 0);
         const rest = r[1].earned - r[0].earned - cashed;
@@ -256,6 +270,22 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         editSave((sv) => useUp(sv, index));
         // what the post's Seen changed by (it only floats when a Seen pays right away: a negative one)
         if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
+        fx({ type: 'haptic', kind: 'success' });
+        return true;
+      },
+      ask: (index) => {
+        const id = get().save.friends[index];
+        const r = !id || get().isPaused() ? null : act(`a:${index}`, (n, ctx) => askFriend(ctx, n, id));
+        if (!r) return false;
+        fx({ type: 'asked', id });
+        // (how lucky you were: what it will do to your next hit)
+        const x = r[1].promised?.[id]?.x;
+        if (x && !r[0].promised?.[id]) fx({ type: 'float', amount: 0, text: tr`×${x} Rush on your next hit` });
+        const got = tradedObject(get().save, r[0], r[1], get().ctx.b);
+        if (got) {
+          fx({ type: 'object', id: got.id, i: got.objects.length - 1, friend: id });
+          editSave((sv) => ({ ...sv, objects: got.objects }));
+        }
         fx({ type: 'haptic', kind: 'success' });
         return true;
       },

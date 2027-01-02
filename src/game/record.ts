@@ -6,6 +6,7 @@
  *   l s v      like · scroll on · save the post (or take it out)
  *   ts tl      the post's time ran out (difficulty.ts): it was scrolled on, or liked with no skips left
  *   p:i  o:i   put back the saved post i · use your object i on the post
+ *   a:i        ask your friend i for its favour
  *   g:0|1  gp:key  gx   a playable ad lost or won · a prize taken · done with the prizes
  *   E:total    the target ends, with this much dopamine (a replay checks it)
  *   mf:a,b  mo:a,b      move a friend · an object

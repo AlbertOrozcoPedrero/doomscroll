@@ -15,6 +15,7 @@ import Svg, { Path } from 'react-native-svg';
 import { FilterId } from '../game/types';
 import { FILTERS } from '../game/deck';
 import { Doodles, Glitch, Instant } from './FilterArt';
+import { FilterIcon } from './FilterIcon';
 import { useReduceMotion } from './useReduceMotion';
 
 /** A filter can replace the post's background colours (Black & White, Gold Hour) */
@@ -125,14 +126,13 @@ export function FilterChip({ filter, small }: { filter: FilterId; small?: boolea
   const f = FILTERS[filter];
   return (
     <View style={[chip.wrap, small && chip.small]} testID={`filter-chip-${filter}`}>
-      <Text style={[chip.text, small && chip.smallText]}>
-        {f.glyph} {f.name}
-      </Text>
+      <FilterIcon filter={filter} size={(small ? chip.smallText : chip.text).fontSize} style={[chip.text, small && chip.smallText]} />
+      <Text style={[chip.text, small && chip.smallText]}>{f.name}</Text>
     </View>
   );
 }
 const chip = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(14,12,24,0.8)', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, alignSelf: 'center' },
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(14,12,24,0.8)', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, alignSelf: 'center' },
   small: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
   // a fixed line height: every filter's chip is the same height, whatever its glyph
   text: { color: '#fff', fontWeight: '800', fontSize: 13, lineHeight: 17, height: 17 },

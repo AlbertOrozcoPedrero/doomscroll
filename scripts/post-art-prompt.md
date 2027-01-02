@@ -638,6 +638,43 @@ FRIEND CARD: rule.skipup.2 · @hard.to.get · icy violet · a cool beauty lookin
 FRIEND CARD: rule.makeover · @glow.up.era · lilac and gold · a makeover artist with a huge powder brush, a cloud of glitter bursting around them
 ```
 
+The friends that play with your saves (2027-01-01). Saves' own colour is turquoise `#2fd6c3`: it goes on the clothes and props of all ten, and the background says what each gives (blue, red or purple; the ones that give none of the three: warm cream):
+```
+FRIEND CARD: saved.each.like.3 · @the.hoarder · turquoise, on Rush red · a smug collector in a zipped-up track jacket hugging a tottering pile of turquoise boxes stuffed with photos, more piles behind
+FRIEND CARD: saves.left.seen.8 · @no.bookmarks · turquoise, on Dopamine blue · a carefree surfer with messy hair showing two empty open hands, a pale turquoise open shirt
+FRIEND CARD: saved.hit.like.x3 · @reunion.tour · turquoise and silver, on Rush red · three ageing rockers squeezed shoulder to shoulder, the singer in front in a turquoise studded jacket, one fist up
+FRIEND CARD: rule.savedup.1 · @slow.burn · turquoise, on Dopamine blue · a serene candle maker holding one tall lit turquoise candle near their face, eyes half closed
+FRIEND CARD: rule.backobject · @lost.and.found · turquoise, on warm cream · a lanky old clerk with round glasses, a thin white moustache and a turquoise uniform cap, holding up one lost umbrella with a puzzled look
+FRIEND CARD: rule.backpay.1 · @vintage.vic · turquoise, on clout purple · a slick second-hand dealer opening a turquoise coat lined with old watches, one gold coin between two fingers
+FRIEND CARD: rule.savedpay.1 · @storage.rent · turquoise and gold, on clout purple · a stern landlady in a turquoise cardigan holding up a huge ring of keys
+FRIEND CARD: rule.backagain · @still.a.banger · turquoise, on warm cream · an old-school DJ in turquoise headphones lifting a worn vinyl record
+FRIEND CARD: rule.keepsaves · @forever.folder · turquoise, on warm cream · a tiny archivist grandmother clutching a fat turquoise folder tied with string, glaring protectively
+FRIEND CARD: rule.savelayer · @in.my.drafts · turquoise, on warm cream · a dreamy writer with a pen behind one ear, one crumpled sheet of paper in their hands turning into glitter and ribbons
+```
+
+The friends you ask for a favor (2027-01-01). Favors' own colour is lime `#b6f03c`: clothes and props of all of them, and the background says what each gives (none of the three: warm cream):
+```
+FRIEND CARD: ask.remove.2 · @not.on.the.list · lime, on warm cream · an enormous, unimpressed club bouncer woman with a shaved head, tiny dark glasses and a lime bomber jacket, one flat palm held out to stop you
+FRIEND CARD: ask.swap.3 · @after.you · lime, on warm cream · an absurdly polite old gentleman with a waxed moustache, lime tailcoat and white gloves, bowing and waving you past with one sweeping arm
+FRIEND CARD: ask.unlike.2 · @never.happened · lime, on warm cream · a guilty young man in a lime hoodie with the hood half up, a finger on his lips, hiding a big red heart behind his back that peeks out
+FRIEND CARD: ask.rush.x2 · @make.some.noise · lime, on Rush red · a sweaty hype man with a high flat-top haircut and a lime tracksuit, mouth wide open, shouting into a lime megaphone
+FRIEND CARD: ask.anycat.1 · @fix.it.in.post · lime, on warm cream · a sleepless film editor with messy bun, bags under her eyes and a lime cardigan, draped in loops of film strip, winking with one pair of scissors raised
+FRIEND CARD: ask.back.2 · @wait.who.was.that · lime, on warm cream · a nosy woman with oversized cat-eye glasses, a lime trench coat and a lime headscarf, squinting through a huge magnifying glass held up to one eye
+FRIEND CARD: ask.snooze.3 · @five.more.minutes · lime, on warm cream · a hopelessly sleepy young man with bed hair, a lime sleep mask pushed up on his forehead and lime pyjamas, yawning and hugging a big lime pillow
+FRIEND CARD: ask.drive.1 · @hop.in · lime, on warm cream · a cheeky middle-aged taxi driver woman with a lime flat cap, short grey curls and a lime driving jacket, one thumb pointing over her shoulder to the back seat
+FRIEND CARD: ask.trade.1 · @swap.meet · lime, on warm cream · a grinning flea market seller with a big bushy beard, a lime bucket hat and a lime waistcoat, both arms crossed in front of him holding out a teapot in one hand and a rubber duck in the other
+FRIEND CARD: ask.layer.1 · @new.look.who.dis · lime, on warm cream · a flamboyant hairdresser with a sculpted lime quiff, a lime smock and perfect eyebrows, hairdryer raised like a pistol by the cheek
+FRIEND CARD: ask.score.2 · @good.enough · lime, on warm cream · an impatient office worker woman with a messy ponytail and a lime blazer, rolling her eyes and holding up a big lime stopwatch
+FRIEND CARD: ask.coin.x3 · @heads.or.tails · lime, on Rush red · a slick gambler with a pencil moustache, a lime fedora and a lime silk shirt, one eyebrow raised, flipping a big gold coin in the air
+FRIEND CARD: ask.stash.1 · @ill.watch.it · lime, on warm cream · a calm, kind old babysitter woman with a silver bun and a lime knitted shawl, gently rocking a big red heart wrapped in a lime baby blanket
+FRIEND CARD: ask.likes.1 · @psst.over.here · lime, on warm cream · a shifty street seller with sunglasses and a lime trench coat, holding one side of it open to show rows of small red hearts pinned to the lining
+FRIEND CARD: ask.copy.1 · @looks.legit · lime, on warm cream · a nervous art forger with a lime beret, paint on his cheek and a lime smock, holding up a framed portrait of himself that is slightly wrong
+FRIEND CARD: ask.better.1 · @youre.so.talented · lime, on warm cream · an over-the-top admirer woman with big blonde curls, starry eyes and a lime ruffled blouse, hands clasped around a lime bouquet
+FRIEND CARD: ask.martyr.x4 · @go.without.me · lime, on Rush red · a melodramatic action hero with a torn lime tank top, a lime headband and a plaster on his cheek, one tear running down, fist on his heart
+FRIEND CARD: ask.calm.1 · @objection · lime, on warm cream · a fierce courtroom lawyer woman with a sleek black bob and a sharp lime suit, mouth open, pointing straight at the viewer
+FRIEND CARD: ask.echo.1 · @what.they.said · lime, on warm cream · a smug celebrity impressionist with slicked hair and a sparkling lime dinner jacket, holding a lime theatre mask of his own face half off, a faint golden glow around him
+```
+
 ### Objects: master prompt
 
 ```

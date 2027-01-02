@@ -26,6 +26,8 @@ import { preloadNight, preloadPics } from '../components/Pic';
 import { preloadSpeakers } from '../components/preloads';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
+import { asksLeft, askWhy } from '../game/favours';
+import { friendOf } from '../game/friends';
 import { barSpot, FxEvent, PAID_MS, playFx, useFx, rectOf, useStagePlace } from '../state/fx';
 import { useFriendPulse } from '../state/friendPulse';
 import { MinigameHost } from '../components/minigames/MinigameHost';
@@ -139,9 +141,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const onFx = useRef<(e: Fx) => void>(() => {});
   onFx.current = (e) => {
     if (e.type === 'float') pushFloat(e.amount, e.label, e.text);
-    // (a #duet's object: out of the post into your bar)
-    else if (e.type === 'object') playFx({ kind: 'get', id: e.id, from: { x: W / 2, y: H * 0.5, size: 120 }, to: { kind: 'object', i: e.i } });
-    else if (e.type === 'clout') payIn(e.amount, { x: W / 2, y: H * 0.45, size: 60 });
+    // (a #duet's object, or a friend's: out of the post into your bar)
+    else if (e.type === 'object') {
+      if (e.friend) useFriendPulse.getState().fire(e.friend);
+      playFx({ kind: 'get', id: e.id, from: { x: W / 2, y: H * 0.5, size: 120 }, to: { kind: 'object', i: e.i } });
+    } else if (e.type === 'clout') payIn(e.amount, { x: W / 2, y: H * 0.45, size: 60 });
+    else if (e.type === 'asked') useFriendPulse.getState().fire(e.id);
     // (a friend that pays for a bad post)
     else if (e.type === 'friendPay') {
       const at = save.friends.indexOf(e.id);
@@ -473,7 +478,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const [liked, setLiked] = useState<number | null>(null);
   useEffect(() => {
     if (liked === null) return;
-    if (night.ended || night.index !== liked) return setLiked(null);
+    // (moved on, or you took the like back)
+    if (night.ended || night.index !== liked || !night.posts[liked]?.liked) return setLiked(null);
     if (phase !== 'playing' || overlay || handQ.length) return;
     let t = setTimeout(function go() {
       // (it waits for a finger on the feed or something flying; the next post ends it)
@@ -481,7 +487,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       t = setTimeout(go, 300);
     }, LIKED_MS);
     return () => clearTimeout(t);
-  }, [liked, night.index, night.ended, phase, overlay, handQ.length, goNext]);
+  }, [liked, night.index, night.posts, night.ended, phase, overlay, handQ.length, goNext]);
 
   const likeNow = useCallback((timeUp = false) => {
     const { index } = A().night;
@@ -775,6 +781,18 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     return ok;
   };
 
+  /** Ask a friend for its favour. A bad post it takes away burns as a deleted one does */
+  const askNow = async (i: number): Promise<void> => {
+    if (!lets('other') || !canSwipe()) return;
+    const { index } = A().night;
+    const removes = friendOf(save.friends[i])?.target.id === 'remove';
+    const image = removes && REVEAL ? await snapshot(postFace) : null;
+    if (!canSwipe() || A().night.index !== index) return;
+    if (image) setBurnt({ image, key: ++revealKey.current });
+    if (!A().ask(i)) return setBurnt(null);
+    if (A().night.index !== index) scroll.setValue(base());
+  };
+
   // (the guided run follows the feed; nothing is still while a hit scores or a post flies)
   const still = here && phase === 'playing' && !handsPending && !flight;
   useEffect(() => guideSee({ day: save.day, night, overlay, still }), [save.day, night, overlay, still]);
@@ -897,6 +915,9 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
             grow={barGrow}
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={applyObjectNow}
+            asksLeft={(id) => asksLeft(night, id)}
+            askWhy={(id) => askWhy(ctx, night, id)}
+            onAsk={askNow}
             objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], ctx.b)}
             clout={cloutShown}
             topInset={insets.top}

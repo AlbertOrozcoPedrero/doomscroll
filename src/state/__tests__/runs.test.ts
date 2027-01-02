@@ -47,8 +47,10 @@ it('any run plays the same again from its record, also closed and opened in the 
   target(0.012);
   let targets = 0;
   const words = new Set<string>();
-  for (let k = 1; k <= 12; k++) {
+  for (let k = 1; k <= 16; k++) {
     const rng = mulberry32(k);
+    // (the same runs every time: their seeds come from here)
+    jest.spyOn(Math, 'random').mockImplementation(mulberry32(1000 + k));
     const one = <T,>(xs: readonly T[]) => xs[Math.floor(rng() * xs.length)];
     useRunStore.setState({ save: makeSave(), kept: null, tonight: null, record: null });
     // (all open: a run on each difficulty)
@@ -68,6 +70,7 @@ it('any run plays the same again from its record, also closed and opened in the 
         else if (r < 0.17) st.getState().applyObject(0);
         else if (r < 0.2) run().moveFriend(0, 1);
         else if (r < 0.22) run().moveObject(0, 1);
+        else if (r < 0.26) st.getState().ask(Math.floor((r - 0.22) * 150));
         else if (r < 0.6) st.getState().like();
         else if (r < 0.65) st.getState().like(true);
         sync();
@@ -83,7 +86,7 @@ it('any run plays the same again from its record, also closed and opened in the 
           const posts = run().save!.objectPack ? packPosts(run().save!) : [];
           if (posts.length) run().applyPackObject(0, [one(posts).id]);
           run().closeObjectPack();
-        } else if (r < 0.3) run().buyFriend(one(s.shop!.friends!)?.id);
+        } else if (r < 0.3) run().buyFriend((s.shop!.friends!.find((f) => f.friend.startsWith('ask.')) ?? one(s.shop!.friends!))?.id);
         else if (r < 0.45) run().buyObject(one(s.shop!.objects!)?.id);
         else if (r < 0.65) run().buyObjectPack(one(s.shop!.objectPacks!)?.id);
         else if (r < 0.72) run().buyVoucher(currentVoucher(s)?.id ?? '');
@@ -105,8 +108,9 @@ it('any run plays the same again from its record, also closed and opened in the 
     const plain = (s: SaveData) => ({ ...s, meta: 0, firstWin: 0, feed: 0, objectPack: s.objectPack ?? null });
     expect(plain(again.save)).toEqual(plain(save!));
   }
+  jest.mocked(Math.random).mockRestore();
   expect(targets).toBeGreaterThan(60);
-  expect([...words].sort()).toEqual(expect.arrayContaining(['N', 'E', 'l', 's', 'v', 'p', 'o', 'mf', 'mo', 'bf', 'bo', 'bp', 'bv', 'sf', 'so', 'r', 'u', 'c', 'ts', 'tl']));
+  expect(['N', 'E', 'l', 's', 'v', 'p', 'o', 'a', 'mf', 'mo', 'bf', 'bo', 'bp', 'bv', 'sf', 'so', 'r', 'u', 'c', 'ts', 'tl'].filter((w) => !words.has(w))).toEqual([]);
 });
 
 it("closed in the middle of a target: Continue is back on that post, a lost one stays lost, and another version's starts again", async () => {

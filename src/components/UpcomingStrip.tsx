@@ -7,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { INK } from './AnimeText';
 import { TYPE_MAP } from '../game/content';
 import { Post } from '../game/types';
-import { isWild } from '../game/deck';
+import { isAny } from '../game/deck';
 import { Icon, TypeIcon } from './Icons';
 import { MiniLayers } from './PostLook';
 
@@ -18,7 +18,7 @@ function Cell({ p, size, layers }: { p: Post; size: number; layers: boolean }) {
   const inner = size * (marked ? 0.5 : 0.62);
   const r = size * 0.28;
   // (a Black & White post is white, as in your hand)
-  const bw = layers && isWild(p.filter);
+  const bw = layers && isAny(p);
   return (
     <View style={{ width: size, height: size }} testID="upcoming-cell">
       <View style={[styles.cell, { width: size, height: size, borderRadius: r, backgroundColor: p.playable ? '#3b2a6b' : p.bad ? p.colors[1] : bw ? '#f2f2f2' : TYPE_MAP[p.type].colors[0][1] }, marked && { paddingBottom: 6 }]}>

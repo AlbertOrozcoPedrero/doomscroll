@@ -38,6 +38,10 @@ interface Props {
   /** why an object can't be used on the post on screen (null = it can) */
   objectWhy?: (id: string) => string | null;
   onUseObject?: (index: number) => void;
+  /** the friends you can ask for something (LoadoutBar) */
+  asksLeft?: (id: string) => number;
+  askWhy?: (id: string) => string | null;
+  onAsk?: (index: number) => unknown;
   /** what an object sells for (dragged onto Sell: the run's save sells it) */
   objectSellValue?: (id: string) => number;
   /** your clout (held since the shop); what the night has paid so far shows next to it */
@@ -80,7 +84,7 @@ export function targetFit(earned: string, target: string, bar: number): number {
   return bar ? Math.min(1, (bar - 20 - fixed) / (wide(earned, 17) + wide(target, 15))) : 1;
 }
 
-export function Hud({ night, gained = tonightClout(night), friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, big, grow, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, gained = tonightClout(night), friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, big, grow, objectWhy, onUseObject, asksLeft, askWhy, onAsk, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const targetRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -139,7 +143,7 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
           does (an object: Use on this post); drag one to move it, an object also onto Sell or Use */}
       <View style={styles.loadout} pointerEvents="box-none" ref={loadoutRef} collapsable={false}>
-        <LoadoutBar where="night" big={big} grow={grow} friends={friends} grown={grown} save={save} facts={facts} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} onSellObject={sellInRun} objectSellValue={objectSellValue} />
+        <LoadoutBar where="night" big={big} grow={grow} friends={friends} grown={grown} save={save} facts={facts} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} asksLeft={asksLeft} askWhy={askWhy} onAsk={onAsk} onSellObject={sellInRun} objectSellValue={objectSellValue} />
       </View>
 
     </View>

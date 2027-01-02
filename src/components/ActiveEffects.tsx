@@ -81,8 +81,8 @@ export function ActiveTile({ night, width, places }: { night: NightState; width:
   return (
     <View style={{ height: THUMB_H }} pointerEvents="box-none">
       {boss && (
-        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={tr`Boss: ${boss.name}`} face={<><BossPic id={boss.id} size={THUMB_H} radius={0} />{night.taxed && <Text style={styles.picked} numberOfLines={2} testID="boss-picked">{HAND_NAMES[night.taxed]}</Text>}</>}>
-          <BossTip id={boss.id} picked={night} note={tr('Boss')} />
+        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={tr`Boss: ${boss.name}`} face={<><View style={night.calm && { opacity: 0.4 }}><BossPic id={boss.id} size={THUMB_H} radius={0} /></View>{night.taxed && <Text style={styles.picked} numberOfLines={2} testID="boss-picked">{HAND_NAMES[night.taxed]}</Text>}</>}>
+          <BossTip id={boss.id} picked={night} note={night.calm ? tr('Boss: blocked') : tr('Boss')} />
         </SquareTip>
       )}
       {(effects.length > 0 || run.length > 0) && (

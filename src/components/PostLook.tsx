@@ -18,6 +18,7 @@ import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { DeckCard, FilterId, Rarity, SealId } from '../game/types';
 import { FONT } from './AnimeText';
 import { Doodles, Glitch, Instant } from './FilterArt';
+import { FilterIcon } from './FilterIcon';
 import { Icon, IconName, TypeIcon } from './Icons';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
@@ -101,10 +102,11 @@ const SPARKLE_FIELD: [number, number, number, number, number][] = (() => {
   return out;
 })();
 
-function Badge({ text, style }: { text: string; style?: ViewStyle }) {
+function Badge({ filter, style }: { filter: FilterId; style?: ViewStyle }) {
   return (
-    <View style={[styles.badge, style]}>
-      <Text style={styles.badgeText}>{text}</Text>
+    <View style={[styles.badge, { flexDirection: 'row', alignItems: 'center', gap: 4 }, style]}>
+      <FilterIcon filter={filter} size={styles.badgeText.fontSize} style={styles.badgeText} />
+      <Text style={styles.badgeText}>{FILTERS[filter].name}</Text>
     </View>
   );
 }
@@ -201,7 +203,7 @@ export function FilterLayer({
     <>
       <View style={styles.marker} pointerEvents="none" testID={`look-filter-${filter}`} />
       {body}
-      {badge && <Badge text={`${FILTERS[filter].glyph} ${FILTERS[filter].name}`} style={{ left: 20, top: badgeTop }} />}
+      {badge && <Badge filter={filter} style={{ left: 20, top: badgeTop }} />}
     </>
   );
 }
@@ -250,7 +252,7 @@ export function LayerMark({ layer, id, size = 20 }: { layer: 'rarity' | 'filter'
   if (layer === 'filter')
     return id in FILTERS ? (
       <View style={[styles.layerDot, dot]}>
-        <Text style={[styles.layerGlyph, { fontSize: glyph, lineHeight: size }]}>{FILTERS[id as FilterId].glyph}</Text>
+        <FilterIcon filter={id as FilterId} size={glyph} style={[styles.layerGlyph, { lineHeight: size }]} />
       </View>
     ) : null;
   return id in SEAL_COLOR ? (
@@ -305,7 +307,7 @@ export function LayerIcons({ card, size = 22, popSeal, top, column, shake, testI
         fx(
           'filter',
           <View style={[styles.layerDot, dot]} testID={testID && `${testID}-filter-${card.filter}`}>
-            <Text style={[styles.layerGlyph, { fontSize: glyph, lineHeight: size }]}>{FILTERS[card.filter].glyph}</Text>
+            <FilterIcon filter={card.filter} size={glyph} style={[styles.layerGlyph, { lineHeight: size }]} />
           </View>,
         )}
       {card.seal &&

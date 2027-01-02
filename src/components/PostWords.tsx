@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { isWild } from '../game/deck';
+import { isAny } from '../game/deck';
 import type { Post } from '../game/types';
 import { CharacterFace, hasFace } from './Character';
 import { TagChip, TypeChip } from './Chips';
@@ -50,7 +50,7 @@ export function PostWords({ post, plain, dopamine, scrolls, likes, sealAdded, cl
         <View style={[styles.row, { marginRight: clear }]} testID="post-type">
           {/* (a Black & White post is wild, any category: its chip, empty) */}
           <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
-            <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isWild(post.filter)} />
+            <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isAny(post)} />
           </View>
           {post.filter && <FilterChip filter={post.filter} />}
           {/* its hashtag (seal): straight, as tall as the category chip */}

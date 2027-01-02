@@ -12,9 +12,10 @@
  */
 import { BadKind, badOf, SUITS } from '../deck';
 import { BASE } from '../balance';
-import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, nightTarget, putBack, savesLeft, skipCost, toggleSave, undecided } from '../engine';
-import { FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout, friendOf, follows } from '../friends';
-import { HAND_IDS, HandId } from '../hands';
+import { skipsLeft, applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, nightTarget, putBack, savesLeft, skipCost, toggleSave, undecided, upcomingPosts } from '../engine';
+import { asksLeft, askWhy } from '../favours';
+import { Favour, FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout, friendOf, follows } from '../friends';
+import { HAND_IDS, HandId, handOf } from '../hands';
 import { newSetCost, sellFriendAt } from '../friendShop';
 import { giveCard, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas, objectOdds } from '../objects';
 import { copyCard, friendsWorth, mostMade, packUse, runUseWhy } from '../objectUse';
@@ -106,6 +107,8 @@ function usual(save: SaveData, env: Env, cats = 0, samples = SAMPLES): Worth {
   const then = usualNight({ ...save, day }, env, cats, samples, `boss${day}`);
   return { score: (now.score + then.score) / 2, clout: now.clout };
 }
+/** Posts usually still saved at the end */
+const KEEPS = 2;
 /** A usual night of this save, as it is on its day: its mean dopamine and clout */
 function usualNight(as: SaveData, env: Env, cats = 0, samples = SAMPLES, tag = ''): Worth {
   const off = tag ? ctxFromSave(as).b.tonight?.friendsOff : undefined;
@@ -128,7 +131,7 @@ function usualNight(as: SaveData, env: Env, cats = 0, samples = SAMPLES, tag = '
     const one = play(1);
     if (one.score > best.score) best = one;
   }
-  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, ctx.run.grown) };
+  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, ctx.run.grown, KEEPS) };
   env.memo.set(key, w as unknown as number);
   return w;
 }
@@ -209,6 +212,8 @@ function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget 
   if (f.target.kind === 'post' && ['likes', 'liked5', 'skipped3'].includes(f.target.id)) return gain(counted(save, env), counted(withF, env), env);
   // (new posts run out)
   if (f.target.id === 'firstlike') return now * Math.min(1, 5 / env.nightsLeft);
+  // (a made-up night never asks: about what runs that start with each showed)
+  if (f.target.kind === 'favour') return { swap: 0.02, unlike: 0.03, remove: 0.05, anycat: 0.06, rush: 0.12, back: 0.03, snooze: 0.04, drive: 0.03, copy: 0.07, layer: 0.07, score: 0.1, better: 0.08, coin: 0.1, stash: 0.03, likes: 0.06, trade: 0.03, martyr: 0.08, calm: 0.05, echo: 0.08 }[f.target.id] * usual(base, env).score;
   if (f.target.kind === 'rule') {
     const c = cloutValue(env);
     if (f.target.id === 'thirdlike') return 1.5 * f.add! * c;
@@ -219,6 +224,15 @@ function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget 
       const more = Math.round((10 * half * f.add!) / Math.max(1, good.length));
       return gain(base, { ...base, deck: (base.deck ?? []).map((x) => (x.type === 'ads' ? x : { ...x, bonus: (x.bonus ?? 0) + more })) }, env);
     }
+    // (about 10 skips a night with 2 posts saved: twice what skipup gives, on the posts worth saving)
+    if (f.target.id === 'savedup') {
+      const top = [...good].sort((a, z) => layers(z) - layers(a)).slice(0, 16).map((x) => x.id);
+      const more = Math.round((10 * half * f.add! * KEEPS) / 16);
+      return gain(base, { ...base, deck: (base.deck ?? []).map((x) => (top.includes(x.id) ? { ...x, bonus: (x.bonus ?? 0) + more } : x)) }, env);
+    }
+    if (f.target.id === 'savelayer') return gain(base, further(base, { kind: 'rarity', id: 'rare' }, Math.min(20, Math.round(half * 0.8))), env);
+    if (f.target.id === 'backobject') return 2.5 * c;
+    if (f.target.id === 'keepsaves') return 0.08 * usual(base, env).score;
     if (f.target.id === 'makeover') return gain(base, further(base, { kind: 'rarity', id: 'rare' }, Math.min(20, Math.round(half))), env);
     if (f.target.id === 'egg') return now + f.add! * c;
     if (f.target.id === 'object') return 2.5 * c;
@@ -582,6 +596,72 @@ function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotO
   return n;
 }
 
+/** A friend to ask for its favour now */
+function nightAsk(ctx: Ctx, n: NightState): string | null {
+  const p = cur(n);
+  const pot = n.pot?.posts ?? [];
+  const size = ctx.b.hand.size;
+  const shape = handOf(pot);
+  const good = canLike(n);
+  const fits = good && (!pot.length || shape.types.includes(p.type));
+  const wants = (id: Favour): boolean => {
+    switch (id) {
+      case 'martyr':
+        return n.likesLeft <= size && shape.id !== 'none' && pot.length >= size - 1;
+      case 'coin':
+        return !pot.length;
+      case 'better':
+        return pot.length >= size - 1 && shape.id !== 'none' && shape.id !== 'five';
+      // (a good one is made, and the next post doesn't fit it)
+      case 'score':
+        return !fits && n.likesLeft > 0 && (shape.id === 'four' || (shape.id === 'triple' && skipsLeft(ctx, n) <= 3));
+      case 'stash':
+        return pot.length >= 3 && shape.matched[pot.findIndex((x) => x.id === n.recent![n.recent!.length - 1].id)] === false;
+      case 'likes':
+        return n.likesLeft <= 3;
+      case 'calm':
+        return pot.length >= 2;
+      case 'snooze':
+        return good && !fits;
+      case 'drive':
+        return upcomingPosts(ctx, n, 3).every((x) => x.type === 'ads' || (pot.length > 0 && !shape.types.includes(x.type)));
+      case 'back': {
+        const last = n.posts.slice(0, n.index).reverse().find((x) => x.skipped)!;
+        return pot.length >= 2 && !fits && shape.types.includes(last.type);
+      }
+      case 'copy':
+      case 'layer':
+        return fits && (id === 'layer' || pot.length >= 2);
+      case 'trade':
+        return true;
+      case 'echo':
+        return false;
+      case 'remove':
+        return true;
+      // (a good hit about to score)
+      case 'rush':
+        return pot.length >= size - 1 && (shape.id === 'four' || n.likesLeft <= size);
+      // (the post that would spoil a hit of one category)
+      case 'anycat':
+        return canLike(n) && pot.length >= 2 && !pot.some((x) => x.type === p.type) && new Set(shape.types).size === 1;
+      // (the one that spoils it)
+      case 'unlike':
+        return pot.length >= 3 && shape.matched[pot.findIndex((x) => x.id === n.recent![n.recent!.length - 1].id)] === false;
+      // (one that fits, before the bad post that would take the last place, or one out)
+      case 'swap': {
+        const [a, b] = upcomingPosts(ctx, n, 2);
+        return pot.length === size - 1 && (a.bad === 'ad' || a.bad === 'ex') && !b.bad && shape.types.includes(b.type);
+      }
+    }
+  };
+  // (one that does the favour of the friend to its right wants it when that one would)
+  const does = (f: FriendDef, i: number): Favour | null => {
+    const as = f.target.id === 'echo' ? ctx.friends[i + 1] : f;
+    return as?.target.kind === 'favour' && as.target.id !== 'echo' ? as.target.id : null;
+  };
+  return ctx.friends.find((f, i) => f.target.kind === 'favour' && asksLeft(n, f.id) > 0 && !askWhy(ctx, n, f.id) && wants(does(f, i)!))?.id ?? null;
+}
+
 /** The layers a perfect post is made of */
 const isPart = (g: ObjectGives) => (g.kind === 'rarity' && g.id === 'viral') || (g.kind === 'filter' && g.id === 'goldhour') || (g.kind === 'seal' && g.id === 'relatable');
 const partsOf = (c: Pick<DeckCard, 'rarity' | 'filter' | 'seal'>) => Number(c.rarity === 'viral') + Number(c.filter === 'goldhour') + Number(c.seal === 'relatable');
@@ -684,6 +764,7 @@ export function makeBot(id: string, label: string, o: BotOpts): Policy {
     label,
     about: o.about,
     onPost: (ctx, n, env, save) => (env.off.has('likes') ? n : playPost(ctx, n, env, save, o)),
+    ask: (ctx, n) => nightAsk(ctx, n),
     useObject: (ctx, n, _env, save) => nightObject(ctx, n, save, o.stack),
     pickCards: (save, choices, picks, env) =>
       o.shops === 'random' ? randomCards(choices, picks, env) : [...choices].map((c) => ({ key: c.key, v: gain(save, applyChoice(save, c), env) })).sort((a, z) => z.v - a.v).slice(0, picks),
@@ -722,6 +803,11 @@ export const randomBot: Policy = {
     if (roll < 0.5) n = likeCurrent(n, ctx);
     else if (roll < 0.6) n = toggleSave(ctx, n);
     return n;
+  },
+  ask: (ctx, _n, env) => {
+    if (env.rng() >= 0.15) return null;
+    const asked = ctx.friends.filter((f) => f.target.kind === 'favour');
+    return asked[Math.floor(env.rng() * asked.length)]?.id ?? null;
   },
   useObject: (_ctx, _n, env, save) => (env.rng() < 0.15 ? Math.floor(env.rng() * (save.objects?.length ?? 0)) : null),
   pickCards: (_save, choices, picks, env) => randomCards(choices, picks, env),
@@ -777,7 +863,7 @@ export const PLAN_BOTS: Policy[] = [
   plan('many', 'Triples to Pentas', ['triple.', 'quad.', 'penta.', 'level.triple', 'level.quad', 'level.penta', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
   plan('rainbow', '3 or more categories', ['rainbow.', 'level.doubledouble', 'level.triple']),
   plan('thin', 'a small feed', ['thin.', 'make.delete', 'purge.', 'swap.']),
-  plan('saves', 'saved posts', ['saved.', 'rule.saves', 'glow.', 'copy.']),
+  plan('saves', 'saved posts', ['saved.', 'saves.', 'rule.saves', 'rule.saved', 'rule.savelayer', 'rule.back', 'rule.keepsaves', 'glow.', 'copy.']),
   plan('bank', 'clout', ['clout.', 'rule.pay', 'rule.badpay', 'double.', 'make.motivation', 'motivation.'], { saver: true }),
   plan('noskips', 'no skips left', ['noskips.', 'last.', 'rule.likes']),
   plan('skips', 'many skips', ['skips.', 'rule.skips']),

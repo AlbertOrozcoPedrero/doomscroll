@@ -166,3 +166,29 @@ it('enlarged: as big as fits, friends on one line and objects on the next, only 
   expect(screen.getByTestId('object-0')).toBeTruthy();
   expect(screen.queryAllByTestId(/^(friend|object)-slot-/)).toHaveLength(0);
 });
+
+it('a friend you can ask for something: a red badge with how many times more, and Ask, or why not now. Never greyed out', async () => {
+  const onAsk = jest.fn();
+  const bar = (left: number, why: string | null) => <LoadoutBar friends={['pets.seen.4', 'ask.swap.3']} asksLeft={(id) => (id === 'ask.swap.3' ? left : 0)} askWhy={() => why} onAsk={onAsk} />;
+  const { rerender } = await render(bar(3, null));
+  expect(screen.getByTestId('asks-ask.swap.3')).toHaveTextContent('3');
+  expect(screen.queryByTestId('asks-pets.seen.4')).toBeNull();
+  await fireEvent(screen.getByTestId('friend-ask.swap.3'), 'accessibilityTap');
+  await measured();
+  await fireEvent.press(screen.getByTestId('ask-friend-1'));
+  expect(onAsk).toHaveBeenCalledWith(1);
+  expect(screen.queryByTestId('friend-info-ask.swap.3')).toBeNull();
+  // (none left: no badge, and it says why)
+  await rerender(bar(0, 'You can ask me again on the next target'));
+  expect(screen.queryByTestId('asks-ask.swap.3')).toBeNull();
+  await fireEvent(screen.getByTestId('friend-ask.swap.3'), 'accessibilityTap');
+  await measured();
+  expect(screen.getByTestId('ask-why')).toHaveTextContent(/Youcanaskmeagain/);
+  expect(screen.queryByTestId('ask-friend-1')).toBeNull();
+  // one that does no favours has no Ask; nor has anyone in the shop
+  await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
+  await measured();
+  expect(screen.queryByTestId('ask-friend-0')).toBeNull();
+  await rerender(<LoadoutBar friends={['ask.swap.3']} />);
+  expect(screen.queryByTestId('asks-ask.swap.3')).toBeNull();
+});

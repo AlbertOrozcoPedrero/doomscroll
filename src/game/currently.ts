@@ -14,7 +14,9 @@ import { tr } from '../i18n';
 /** Your run in the morning, as the next night will start: nothing seen or made yet tonight */
 export function morningFacts(save: SaveData): HandFacts {
   const ctx = ctxFromSave(save);
-  return { ...NO_FACTS, ...ctx.run, skips: ctx.b.sleep.skips };
+  // (the posts @forever.folder keeps in your saves take up theirs from the start)
+  const kept = Math.min(save.kept?.length ?? 0, ctx.b.start.saves);
+  return { ...NO_FACTS, ...ctx.run, skips: ctx.b.sleep.skips, insaves: kept, savesleft: ctx.b.start.saves - kept };
 }
 
 /** counted from zero every night: nothing to say in the morning */
@@ -26,7 +28,7 @@ export function friendNow(f: FriendDef, facts: HandFacts, night: boolean): strin
   if (t.kind === 'rule') return null;
   if (t.kind === 'hand') return t.id === 'layered' ? tr`${facts.layered} of ${LAYERED}` : null;
   // (the growing ones say what they're at in their own text; what's counted from zero every night, only then)
-  if (t.kind !== 'night' || t.id === 'grown' || (!night && TONIGHT.includes(t.id))) return null;
+  if (t.kind !== 'night' || t.id === 'grown' || (!night && (TONIGHT.includes(t.id) || (t.id === 'insaves' && !facts.insaves)))) return null;
   const times = !!f.x || 'xStep' in f;
   const at = (kind: string) => handEffect(f, kind, 0, facts)?.value ?? (times ? 1 : 0);
   const says = (v: number) => (times ? `×${v}` : `+${v}`);

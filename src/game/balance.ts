@@ -188,6 +188,8 @@ export interface Balance {
     /** the chance that one that may leave does, after a night · that a hand made gains a level (rule.levelup) */
     leaveChance: number;
     levelChance: number;
+    /** the chance that a post you save gets a random layer (rule.savelayer) */
+    saveLayerChance: number;
     /** beating a boss brings a Rare friend */
     bossFind?: boolean;
     price: { common: number; uncommon: number; rare: number; legend: number };
@@ -427,7 +429,7 @@ export const BASE: Balance = {
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
-    leaveChance: 1 / 6, levelChance: 1 / 4,
+    leaveChance: 1 / 6, levelChance: 1 / 4, saveLayerChance: 1 / 4,
     slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
     // legends (0) only come out of find.legend, never in the shop's row
     // Balatro's reroll is $5 +$1, ours starts a little lower (prices are lower)

@@ -10,10 +10,12 @@
  *
  * Pure and deterministic: same seed + policy + params → same result.
  */
+import { askFriend } from '../favours';
 import { runBalance } from '../runBalance';
 import { friendsNow,
   canPlay,
   ctxFromSave,
+  settle,
   Ctx,
   finishMinigame,
   finishNight,
@@ -41,7 +43,7 @@ import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriend
 import { friendIn, friendSellValue } from '../friends';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
 import { applyObject, applyObjectWhy, likeCurrent, mustStay, paySeals } from '../engine';
-import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
+import { addObject, giveTo, OBJECT_MAP, objectForSkip, objectsForBack, tradedObject, ObjectGives, useUp } from '../objects';
 import { runUse, runUseWhy } from '../objectUse';
 import { Buzz, NightState, SaveData } from '../types';
 
@@ -158,6 +160,8 @@ export interface Policy {
   shop(save: SaveData, options: ShopOption[], env: Env): ShopOption | null;
   /** Use one of your objects on the post on screen now? (its index in save.objects, or null) */
   useObject?(ctx: Ctx, n: NightState, env: Env, save: SaveData): number | null;
+  /** Ask one of its friends for a favour now? (its id, or null) */
+  ask?(ctx: Ctx, n: NightState, env: Env): string | null;
   /** An object pack is open (save.objectPack): use it and return the save (core closes it after) */
   objectPack?(save: SaveData, env: Env): SaveData;
   /** The order it puts its friends in, once it has shopped */
@@ -203,6 +207,8 @@ export interface NightPlay {
   putBack: number;
   handsLeft: number;
   objectsUsed: number;
+  /** favours asked */
+  asked: number;
   friends: number;
   /** posts with each layer that scored tonight */
   layers: Record<string, number>;
@@ -301,7 +307,7 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
   let guard = 0;
   const off = env.off;
   env = { ...env, inNight: true };
-  const st: NightPlay = { hands: 0, handBrains: 0, kinds: {}, endLostBrains: 0, rush: 0, biggest: 0, skipped: 0, putBack: 0, handsLeft: 0, objectsUsed: 0, friends: ctx.friends.length, layers: {} };
+  const st: NightPlay = { hands: 0, handBrains: 0, kinds: {}, endLostBrains: 0, rush: 0, biggest: 0, skipped: 0, putBack: 0, handsLeft: 0, objectsUsed: 0, asked: 0, friends: ctx.friends.length, layers: {} };
   while (!n.ended && guard++ < 800) {
     // a playable ad
     if (canPlay(n) && !off.has('minigames') && (policy.play?.(ctx, n, env) ?? true)) {
@@ -319,25 +325,42 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
       if (i === null || !id || applyObjectWhy(ctx, n, id) || runUseWhy(save, OBJECT_MAP[id].gives, true)) break;
       n = applyObject(ctx, n, id);
       save = useUp(save, i);
-      ctx = ctxFromSave(save);
+      ctx = ctxFromSave(save, n.calm);
       const g = OBJECT_MAP[id].gives;
       if (g.kind === 'level' || g.kind === 'run') {
         save = runUse(save, g, 'night', n.index, id);
-        ctx = ctxFromSave(save);
+        ctx = ctxFromSave(save, n.calm);
       }
       st.objectsUsed++;
       log?.push({ t: 'object.use', day: n.day, key: id, kind: 'object' });
     }
     if (n.ended) break;
+    for (let k = 0; k < 6 && policy.ask && !n.ended; k++) {
+      const id = policy.ask(ctx, n, env);
+      const after = id ? askFriend(ctx, n, id) : n;
+      if (after === n) break;
+      const got = tradedObject(save, n, after, ctx.b);
+      if (got) save = { ...save, objects: got.objects };
+      ({ ctx, night: n } = settle(save, ctx, after));
+      st.asked++;
+      const paid = paySeals(save, n);
+      if (paid !== save || got) ctx = ctxFromSave((save = paid), n.calm);
+    }
+    if (n.ended) break;
     // (its own dice: the same run otherwise)
     const late = !!ctx.b.night.postSeconds && !!env.p.late && isInteractive(n.posts[n.index]) && rngFor('late', n.seed, n.index)() < env.p.late;
+    const was = n;
     if (!late) n = policy.onPost(ctx, n, env, save);
+    // (a friend's object for the first post liked from the saves)
+    for (const { id } of objectsForBack(save, friendsNow(ctx, was), was, n, ctx.b)) save = addObject(save, id, ctx.b);
     if (n.ended) break;
     // no skips left: it has to like it
     if (mustStay(n)) n = likeCurrent(n, ctx);
     // #motivation's clout is yours as its hand scores
     const paid = paySeals(save, n);
-    if (paid !== save) ctx = ctxFromSave((save = paid));
+    if (paid !== save) ctx = ctxFromSave((save = paid), ctx.calm);
+    // (a boss that was blocked is back)
+    ({ ctx, night: n } = settle(save, ctx, n));
     if (n.ended) break;
     const from = n.index;
     n = nextPost(ctx, n);

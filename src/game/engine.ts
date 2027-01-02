@@ -1,4 +1,4 @@
-import { FriendDef, friendSellValue, friendsOf, HandFacts, friendHandle, friendOf, badPays, likePays, SKIPPED, friendPays, hasRule, grownAt, handHas, feedFacts, runFacts, withCopies, withRules, join } from './friends';
+import { withRule, FriendDef, friendSellValue, friendsOf, HandFacts, friendHandle, friendOf, badPays, likePays, SKIPPED, friendPays, hasRule, grownAt, handHas, feedFacts, runFacts, withCopies, withRules, join } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
@@ -10,7 +10,7 @@ import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { beatenAs, difficultyOf } from './difficulty';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
-import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, SEALS, isTonightBad, tonightBad } from './deck';
+import { ADDED_SLOT, dealtDeck, KEPT_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, SEALS, isTonightBad, tonightBad } from './deck';
 import { ChainPost, HAND_IDS, handCats, handFull, HandId, HandScore, potAdd, scorePot, takeOut, withHandLevels } from './hands';
 import { retriggerOps, runStages, ScoreOp } from './scoring';
 import { characterOf, feedPic, girlPic } from './characters';
@@ -50,6 +50,10 @@ export interface Ctx {
   /** What the run is like, for the friends that look at it */
   run: ReturnType<typeof runFacts>;
   day: number;
+  /** Objects you hold */
+  held: number;
+  /** Tonight's boss is blocked */
+  calm?: true;
   /** Your clout, with what tonight has paid into it and taken from it by then (heldNow) */
   purse: { clout: number; paid: number; lost: number };
 }
@@ -59,10 +63,11 @@ export const activeBoss = (save: SaveData): BossId | null => bossFor(save, save.
 /** Tonight's boss effect (bosses.ts): its hooks */
 export const tonightBoss = (save: SaveData) => bossEffect(activeBoss(save), runBalance(save), save);
 
-export const ctxFromSave = (save: SaveData): Ctx => {
+/** `calm`: tonight's boss is blocked (NightState.calm) */
+export const ctxFromSave = (save: SaveData, calm?: boolean): Ctx => {
   const own = withCopies(friendsOf(save));
   // (a friend that keeps bosses away: nothing happens tonight)
-  const boss = hasRule(own, 'noboss') ? {} as ReturnType<typeof tonightBoss> : tonightBoss(save);
+  const boss = calm || hasRule(own, 'noboss') ? {} as ReturnType<typeof tonightBoss> : tonightBoss(save);
   const base = runBalance(save);
   // (Night Mode: more skips, before a boss halves them)
   const rested = { ...base, sleep: { ...base.sleep, skips: base.sleep.skips + save.upgrades.coffee * base.perLevel.skips } };
@@ -81,6 +86,8 @@ export const ctxFromSave = (save: SaveData): Ctx => {
     friends: own,
     run: runFacts(save, base),
     day: save.day,
+    held: save.objects?.length ?? 0,
+    ...(calm ? { calm: true as const } : {}),
     purse: { clout: save.clout ?? 0, paid: sealsPaid(save), lost: lostPaid(save) },
   };
 };
@@ -101,6 +108,30 @@ export function nightTarget(save: Pick<SaveData, 'test' | 'character' | 'difficu
   const boss = save.seed === undefined ? null : bossFor(save as SaveData, day);
   const more = boss && !hasRule(withCopies(friendsOf(save as SaveData)), 'noboss') ? bossEffect(boss, b, save as SaveData).target ?? 1 : 1;
   return Math.round(targetFor(b, day) * more);
+}
+
+/**
+ * The boss was blocked, or is back: the context that goes with the night, and the night with it. The skips you've used stay used; the posts
+ * from the one on screen on are ones you can't like (Old News), or not. Nothing changed: the same ones.
+ */
+export function settle(save: SaveData, ctx: Ctx, n: NightState): { ctx: Ctx; night: NightState } {
+  if (!!n.calm === !!ctx.calm) return { ctx, night: n };
+  const now = ctxFromSave(save, n.calm);
+  const cards = cardsOf(n);
+  const fresh = (p: Post): Post => {
+    const card = cards?.find((c) => c.id === p.card);
+    const { old: _, ...rest } = p;
+    return card && isInteractive(p) && isOld(now, n, card) ? { ...rest, old: true } : rest;
+  };
+  return {
+    ctx: now,
+    night: {
+      ...n,
+      sleepiness: clamp((n.sleepiness * ctx.b.sleep.skips) / now.b.sleep.skips, 0, 100),
+      posts: n.posts.map((p, i) => (i < n.index ? p : fresh(p))),
+      ...(n.saved ? { saved: n.saved.map(fresh) } : {}),
+    },
+  };
 }
 
 /** What the feed needs from tonight to pick a category */
@@ -283,7 +314,7 @@ export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): Night
   return checkEnd(n, ctx.b.hand.endAtTarget);
 }
 
-function checkEnd(n: NightState, endAtTarget: boolean): NightState {
+export function checkEnd(n: NightState, endAtTarget: boolean): NightState {
   // always keep the sleep bar in range
   const clamped = n.sleepiness > 100 ? { ...n, sleepiness: 100 } : n;
   if (clamped.ended) return clamped;
@@ -305,7 +336,17 @@ function trackBest(n: NightState, post: Post, amount: number): NightState['bestP
 export const undecided = (p: Post | undefined): p is Post => !!p && isInteractive(p) && !isSponsored(p) && !p.liked && !p.saved && !p.skipped;
 
 /** posts[i + 1] is always there */
-const withNext = (ctx: Ctx, n: NightState): NightState => (n.ended || n.posts[n.index + 1] ? n : { ...n, posts: [...n.posts, feedPost(ctx, n, n.index + 1)] });
+const withNext = (ctx: Ctx, n: NightState): NightState => (n.ended || n.posts[n.index + 1] ? n : addNext(ctx, n));
+
+/** One more post at the end of the ones already made (never a bad one you asked to be rid of tonight) */
+export function addNext(ctx: Ctx, n: NightState): NightState {
+  let post = feedPost(ctx, n, n.posts.length);
+  while (post.card && n.out?.includes(post.card)) {
+    n = { ...n, putBack: (n.putBack ?? 0) - 1 };
+    post = feedPost(ctx, n, n.posts.length);
+  }
+  return { ...n, posts: [...n.posts, post] };
+}
 
 /** What scrolling past this post costs in sleepiness (a bad one: nothing) */
 export function skipCost(ctx: Ctx, post: Post): number {
@@ -328,7 +369,7 @@ export function skipsLeft(ctx: Ctx, night: NightState): number {
 }
 
 /** Applies the "seen" effects of posts[i] and pre-generates posts[i + 1]. */
-function seePost(ctx: Ctx, night: NightState, i: number): NightState {
+export function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const post = night.posts[i];
   if (!post) return night;
   // a post you've seen comes back (put back from your saves, or pushed down by one): it's never counted twice
@@ -444,15 +485,15 @@ export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): s
 }
 
 /** The night with this post changed everywhere it is: on screen, in the feed, in your saves */
-const setPost = (n: NightState, post: Post): NightState => ({
+export const setPost = (n: NightState, post: Post): NightState => ({
   ...n,
   posts: n.posts.map((p) => (p.id === post.id ? { ...post, index: p.index } : p)),
   ...(n.saved ? { saved: n.saved.map((p) => (p.id === post.id ? post : p)) } : {}),
 });
 
 /** Tonight's cards: the deck, then the ones objects made; and the night with them changed (the same ones, in the same order) */
-const cardsOf = (n: NightState): DeckCard[] | undefined => n.deck && [...n.deck, ...(n.added ?? [])];
-const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
+export const cardsOf = (n: NightState): DeckCard[] | undefined => n.deck && [...n.deck, ...(n.added ?? [])];
+export const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
   cards && n.deck ? { ...n, deck: cards.slice(0, n.deck.length), ...(n.added ? { added: cards.slice(n.deck.length) } : {}) } : n;
 
 /** One more like, or scroll away, on the post's own card */
@@ -504,15 +545,8 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   const was = night.posts[night.index];
   if (needsNoPost(o.gives)) return night;
   if (o.gives.kind === 'copy') {
-    const cards = cardsOf(night)!;
-    const card = cards.find((c) => c.id === was.card);
-    if (!card) return night;
-    const before = night.added?.length ?? 0;
-    const more: DeckCard[] = [];
-    for (let k = 0; k < o.gives.id; k++) more.push(copyCard(cards, card, more));
-    // (each gets a picture of its own)
-    let n: NightState = { ...night, added: restickDeck(cards, [...cards, ...more], night.art ?? planNightArt(night.seed)).slice(night.deck!.length) };
-    more.forEach((_, k) => (n = insertPost(ctx, n, feedPost(ctx, n, n.index + 1 + k, ADDED_SLOT + before + k), n.index + 1 + k)));
+    const n = copiesNext(ctx, night, was, o.gives.id);
+    if (n === night) return night;
     const log = { source: `${o.emoji} ${objectLabel(o)}`, text: o.gives.id === 1 ? tr`a copy of ${was.emoji} comes next` : tr`${o.gives.id} copies of ${was.emoji} come next`, at: night.seenCount };
     return { ...n, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
@@ -525,8 +559,28 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
 }
 
+/** `k` copies of the post on screen come next, and join your feed when the night ends (`loan`: they don't, they were for tonight) */
+export function copiesNext(ctx: Ctx, night: NightState, was: Post, k: number, loan = false): NightState {
+  const cards = cardsOf(night);
+  const card = cards?.find((c) => c.id === was.card);
+  if (!cards || !card) return night;
+  const before = night.added?.length ?? 0;
+  const more: DeckCard[] = [];
+  for (let i = 0; i < k; i++) more.push(copyCard(cards, card, more));
+  const lent = night.lent?.[card.id];
+  // (each gets a picture of its own; what it has for tonight only, its copies do too)
+  let n: NightState = {
+    ...night,
+    added: restickDeck(cards, [...cards, ...more], night.art ?? planNightArt(night.seed)).slice(night.deck!.length),
+    ...(loan ? { loans: [...(night.loans ?? []), ...more.map((c) => c.id)] } : {}),
+    ...(lent ? { lent: { ...night.lent, ...Object.fromEntries(more.map((c) => [c.id, { gives: lent.gives }])) } } : {}),
+  };
+  more.forEach((_, i) => (n = insertPost(ctx, n, feedPost(ctx, n, n.index + 1 + i, ADDED_SLOT + before + i), n.index + 1 + i)));
+  return n;
+}
+
 /** Give it to a post you've seen already (on screen, or pushed down by one from your saves): its card gets it, and what the post gives is worked out again */
-function giveSeen(ctx: Ctx, night: NightState, was: Post, g: ObjectGives): NightState {
+export function giveSeen(ctx: Ctx, night: NightState, was: Post, g: ObjectGives): NightState {
   let raw: Post = giveTo(g, was);
   let deck = cardsOf(night);
   const old = deck?.find((c) => c.id === was.card);
@@ -566,7 +620,7 @@ function giveAhead(ctx: Ctx, night: NightState, g: ObjectGives): NightState {
   let left = ctx.b.objects.maxPosts[g.kind] - 1;
   for (let j = n.index + 1; left > 0 && j <= n.index + AHEAD; j++) {
     // (made now: the feed is the same whenever it's made)
-    while (n.posts.length <= j) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
+    while (n.posts.length <= j) n = addNext(ctx, n);
     const p = n.posts[j];
     // (one seen already, behind one from your saves: only while you can still like it)
     const card = (p.seen && !undecided(p)) || p.type === 'ads' ? undefined : cardsOf(n)?.find((c) => c.id === p.card);
@@ -595,11 +649,14 @@ export const handFacts = (ctx: Ctx, night: NightState): HandFacts => ({
   ...(night.deck ? feedFacts(cardsOf(night)!.filter((c) => !isTonightBad(c) && !night.deleted?.includes(c.id)), ctx.b) : {}),
   skips: skipsLeft(ctx, night),
   skipped: night.skipped ?? 0,
+  insaves: night.saved?.length ?? 0,
+  savesleft: savesLeft(ctx, night),
   bad: night.typeSeen.ads ?? 0,
   last: night.likesLeft <= ctx.b.hand.size - (night.pot?.posts.length ?? 0),
   made: addCounts(ctx.run.made, countKinds(night)),
   tonight: kindsMade(night),
   grown: addCounts(ctx.run.grown, night.grown ?? {}),
+  ...(night.promised ? { promised: night.promised } : {}),
 });
 
 /** Your friends that pay for a bad post do, as it's seen, and for a like, as you give it (into your clout right then: paySeals) */
@@ -632,20 +689,20 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
       if (!liked.length) return night;
       const gone = pick(rngFor(night.seed, 'ex', post.id), liked);
       const left = takeOut(night.pot!.posts, night.pot!.gaps, night.pot!.posts.indexOf(gone));
-      return log({ ...night, pot: { posts: left.hand, gaps: left.gaps } }, tr`took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? tr('a post')} out of your hit`);
+      return log({ ...night, harm: { by: post.id, took: gone }, pot: { posts: left.hand, gaps: left.gaps } }, tr`took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? tr('a post')} out of your hit`);
     }
     case 'clickbait': {
       if (!night.saved?.length) return night;
       // half of them, at random (rounded up): each goes in somewhere among the next posts
       const rng = rngFor(night.seed, 'clickbait', post.id);
       const taken = someOf(rng, night.saved, Math.ceil(night.saved.length * ctx.b.badPosts.clickbaitShare));
-      let n: NightState = { ...night, saved: night.saved.filter((p) => !taken.includes(p)) };
+      let n: NightState = { ...night, harm: { by: post.id, threw: taken.map((p) => p.id) }, saved: night.saved.filter((p) => !taken.includes(p)) };
       for (const p of taken) n = insertPost(ctx, n, p, n.index + 1 + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread));
       return log(n, tr('threw [save:Saved] posts back into the feed'));
     }
     case 'ragebait': {
       const k = ctx.b.badPosts.rageBaitPosts;
-      return log({ ...night, noLikes: k }, tr`no [like:Likes] for the next ${k} good posts`);
+      return log({ ...night, harm: { by: post.id, ...(night.noLikes ? { lock: night.noLikes } : {}) }, noLikes: k }, tr`no [like:Likes] for the next ${k} good posts`);
     }
   }
 }
@@ -653,7 +710,7 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
 /** Puts a post into the feed at place `at` (the ones from there on move down one) */
 function insertPost(ctx: Ctx, night: NightState, post: Post, at: number): NightState {
   let n = night;
-  while (n.posts.length < at) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
+  while (n.posts.length < at) n = addNext(ctx, n);
   const { saved: _, ...back } = post;
   const posts = [...n.posts.slice(0, at), { ...back, index: at }, ...n.posts.slice(at).map((p) => ({ ...p, index: p.index + 1 }))];
   return { ...n, posts, putBack: (n.putBack ?? 0) + 1 };
@@ -683,10 +740,10 @@ export function friendsNow(ctx: Pick<Ctx, 'b' | 'friends'>, night: Pick<NightSta
   return ctx.friends.slice(0, Math.max(0, ctx.friends.length - off));
 }
 
-/** A full hand scores, and so does the one your last like goes into, however many posts it has: it's added to the night's 🧠, listed, an event */
-function scoreIfFull(ctx: Ctx, night: NightState): NightState {
+/** A full hand scores, and so does the one your last like goes into, however many posts it has (`now`: any): it's added to the night's 🧠, listed, an event */
+export function scoreIfFull(ctx: Ctx, night: NightState, now = false): NightState {
   const pot = night.pot;
-  if (!pot?.posts.length || (!handFull(ctx.b, pot) && night.likesLeft > 0)) return night;
+  if (!pot?.posts.length || (!now && !handFull(ctx.b, pot) && night.likesLeft > 0)) return night;
   const facts = { ...handFacts(ctx, night), closed: true };
   const friends = friendsNow(ctx, night);
   const h = scorePot(ctx.b, pot, night.seenCount, runEmoji, friends, facts, kindsMade(night));
@@ -694,7 +751,11 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   const grew = friends.filter((f) => f.grows && !f.of && handHas(f.grows, h.id, handCats(pot.posts), facts));
   if (grew.length) night = { ...night, grown: addCounts(night.grown ?? {}, Object.fromEntries(grew.map((f) => [f.id, 1]))) };
   const spends = new Set(friends.filter((f) => f.target.id === 'skipped3').map((f) => f.id));
-  let n: NightState = { ...night, pot: undefined, earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
+  // (the ones that promised it their Rush have given it; its likes can't be taken back any more)
+  // (and a blocked boss is back)
+  const { recent: _, promised, calm: _c, ...rest } = night;
+  const waits = Object.entries(promised ?? {}).filter(([id]) => !friends.some((f) => f.id === id));
+  let n: NightState = { ...rest, ...(waits.length ? { promised: Object.fromEntries(waits) } : {}), pot: undefined, earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
   // (tonight's first hand: rule.clone copies its 5th post)
   if (!night.hands?.length) {
     const id = pot.posts[ctx.b.hand.size - 1]?.id;
@@ -761,7 +822,7 @@ function bossAfter(ctx: Ctx, n: NightState): NightState {
 function skipAhead(ctx: Ctx, n: NightState, count: number): NightState {
   let gone = 0;
   for (let j = n.index + 1; gone < count && j <= n.index + AHEAD && !tooSleepy(n); ) {
-    while (n.posts.length <= j) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
+    while (n.posts.length <= j) n = addNext(ctx, n);
     const p = n.posts[j];
     if (p.seen || !undecided(p)) {
       j++;
@@ -772,7 +833,7 @@ function skipAhead(ctx: Ctx, n: NightState, count: number): NightState {
     gone++;
   }
   // (there's always a next one)
-  if (gone && n.posts.length <= n.index + 1) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
+  if (gone && n.posts.length <= n.index + 1) n = addNext(ctx, n);
   return gone ? bossLog(ctx, n, gone === 1 ? tr`skipped ${gone} post` : tr`skipped ${gone} posts`) : n;
 }
 
@@ -804,6 +865,20 @@ export function carryOn(was: Ctx, now: Ctx, night: NightState): NightState {
   const hands = now.b.start.hands - was.b.start.hands;
   if (night.ended || (old === skips && !hands)) return night;
   return { ...night, likesLeft: Math.max(1, night.likesLeft + hands * now.b.hand.size), ...(old === skips ? {} : { sleepiness: clamp((night.sleepiness * old) / skips, 0, 100) }) };
+}
+
+/** The posts a friend kept in your saves from the last target are there from the start: they use those saves, and the feed doesn't deal
+ *  them (no room for all of them: the others are in the feed again) */
+function withKept(ctx: Ctx, n: NightState, ids: string[] = []): NightState {
+  const kept = ids.filter((id) => n.deck?.some((c) => c.id === id)).slice(0, ctx.b.start.saves);
+  if (!kept.length) return n;
+  const night = { ...n, kept, savesUsed: kept.length };
+  return { ...night, saved: kept.map((_, i) => {
+    const { seen } = valuePost(ctx, night, feedPost(ctx, night, 0, KEPT_SLOT + i));
+    // (you don't see it again: Sparkle's clout was paid the first time)
+    const { sparkled, ...post } = seen;
+    return { ...post, ...(sparkled?.mult ? { sparkled: { mult: true as const } } : {}), saved: true };
+  }) };
 }
 
 /** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
@@ -851,18 +926,46 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     }
   }
   // nightStart can't end the night before it begins: the first post's checks do that
-  const started = dispatch(ctx, ctx.hooks, base, { type: 'nightStart' });
+  const started = dispatch(ctx, ctx.hooks, withKept(ctx, base, save.kept), { type: 'nightStart' });
   const first = { ...started, posts: [feedPost(ctx, started, 0)] };
   return seePost(ctx, first, 0);
 }
 
-/** A good post is skipped: it counts on its card and for your friends, and uses a skip */
-function skipPost(ctx: Ctx, night: NightState, post: Post): NightState {
+/** A skip makes every post in your saves give more dopamine for good (rule.savedup): its card, and the post as it waits there */
+function savedUp(ctx: Ctx, n: NightState): NightState {
+  for (const f of n.saved?.length ? withRule(friendsNow(ctx, n), 'savedup') : []) {
+    const add = f.add ?? 0;
+    const ids = n.saved!.map((p) => p.card);
+    for (const p of n.saved!) n = setPost(n, { ...p, viewReward: p.viewReward + add, ...(p.ownView === undefined ? {} : { ownView: p.ownView + add }), viewSteps: [...(p.viewSteps ?? []), { source: friendHandle(friendOf(f.id)), delta: add }] });
+    n = withCards(n, cardsOf(n)?.map((c) => (ids.includes(c.id) ? { ...c, bonus: (c.bonus ?? 0) + add } : c)));
+  }
+  return n;
+}
+
+/** You scroll on from a post you've just saved: a friend may give it a random layer (rule.savelayer; one that has all three keeps them) */
+function savedLayer(ctx: Ctx, n: NightState): NightState {
+  const id = current(n)?.id;
+  if (!current(n)?.saved) return n;
+  for (const f of withRule(friendsNow(ctx, n), 'savelayer')) {
+    const post = current(n);
+    const card = cardsOf(n)?.find((c) => c.id === post.card);
+    const rng = rngFor(n.seed, 'save-layer', id, f.id, n.savesUsed ?? 0);
+    if (!card || (card.rarity !== 'common' && card.filter && card.seal) || rng() >= ctx.b.friends.saveLayerChance) continue;
+    const g = resolveGives({ kind: 'layer', id: 'random' }, card, rng);
+    n = giveSeen(ctx, n, post, g);
+    n = { ...n, eventLog: [...(n.eventLog ?? []), { source: friendHandle(friendOf(f.id)), text: tr`gave ${givesText(g)} to ${post.emoji}`, at: n.seenCount }].slice(-ctx.b.events.logSize) };
+  }
+  return n;
+}
+
+/** A good post is skipped: it counts on its card and for your friends, and uses a skip (`free`: it doesn't) */
+export function skipPost(ctx: Ctx, night: NightState, post: Post, free = false): NightState {
   let n = skippedCard(ctx, countOn(night, post, 'scrolls'), post);
   // (rule.clean: tonight's first skips leave your feed, one per friend that does it)
   const cleans = friendsNow(ctx, n).filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length;
   if ((n.skipped ?? 0) < cleans && post.card && n.deck && !n.deleted?.includes(post.card) && n.deck.length - (n.deleted?.length ?? 0) > 1) n = { ...n, deleted: [...(n.deleted ?? []), post.card] };
-  return { ...n, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
+  n = savedUp(ctx, n);
+  return { ...n, skipped: (n.skipped ?? 0) + 1, sleepiness: free ? n.sleepiness : clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
 }
 
 /**
@@ -872,7 +975,7 @@ function skipPost(ctx: Ctx, night: NightState, post: Post): NightState {
 export function nextPost(ctx: Ctx, night: NightState): NightState {
   if (night.ended || mustStay(night)) return night;
   const post = current(night);
-  let n = night;
+  let n = savedLayer(ctx, night);
   if (undecided(post)) {
     n = skipPost(ctx, n, post);
     const posts = n.posts.slice();
@@ -916,10 +1019,19 @@ export function putBack(ctx: Ctx, night: NightState, i: number): NightState {
   if (night.ended || !p) return night;
   const on = current(night);
   if (on.id === p.id) return unsave(night, on);
+  night = savedLayer(ctx, night);
   const n = { ...night, saved: night.saved!.filter((_, k) => k !== i) };
   // (one you've just saved stays behind: it's in your saves, it would come twice)
   const at = n.saved!.some((x) => x.id === on.id) ? n.index + 1 : n.index;
   return withNext(ctx, { ...insertPost(ctx, n, { ...p, fromSaves: true }, at), index: at });
+}
+/** A post you skipped is on screen again, and the one you were looking at comes right after it (not one you've just saved) */
+export function unskip(ctx: Ctx, night: NightState, p: Post): NightState {
+  const fresh = ({ skipped: _, ...x }: Post): Post => x;
+  const n = { ...night, posts: night.posts.map((x) => (x.id === p.id ? fresh(x) : x)) };
+  const at = n.saved?.some((x) => x.id === current(n).id) ? n.index + 1 : n.index;
+  // (one a friend skipped before you saw it: you see it now)
+  return seePost(ctx, insertPost(ctx, n, { ...fresh(p), seen: p.ownView !== undefined }, at), at);
 }
 
 /**
@@ -935,9 +1047,9 @@ export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'hooks'>): number
  * Already-made posts (the next one) are used as they are.
  */
 export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx)): Post[] {
-  const out: Post[] = [];
-  for (let j = night.index + 1; out.length < count; j++) out.push(night.posts[j] ?? feedPost(ctx, night, j));
-  return out;
+  let n = night;
+  while (n.posts.length <= n.index + count) n = addNext(ctx, n);
+  return n.posts.slice(n.index + 1, n.index + 1 + count);
 }
 
 /**
@@ -951,7 +1063,8 @@ function dealPost(ctx: Ctx, n: NightState, j: number): Post {
   const card = deckCardAt(n, j);
   if (!card) return generatePost(ctx, n, j);
   const dealt = dealCard(ctx, n, j, card);
-  const post = isOld(ctx, n, card) && isInteractive(dealt) && !isSponsored(dealt) ? { ...dealt, old: true as const } : dealt;
+  const fresh = isOld(ctx, n, card) && isInteractive(dealt) && !isSponsored(dealt) ? { ...dealt, old: true as const } : dealt;
+  const post = n.anyCat?.includes(card.id) ? { ...fresh, any: true as const } : fresh;
   // a glow-up: it gives more
   return card.bonus ? { ...post, viewReward: post.viewReward + card.bonus, viewSteps: [...(post.viewSteps ?? []), { source: tr('Glow-up'), delta: card.bonus }] } : post;
 }
@@ -976,7 +1089,7 @@ function dealCard(ctx: Ctx, n: NightState, j: number, card: DeckCard): Post {
     return { ...post, bad, user: def.user, avatar: def.emojis[0], emoji: pick(r, def.emojis), caption, colors: BAD_COLORS, ...(shown ? { pic: shown } : {}) };
   }
   // a post that kept its picture (it has layers) shows it; the others: the card's slot in tonight's pile for its category (no repeats within a pass)
-  const slot = artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length));
+  const slot = artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / Math.max(1, dealtDeck(n)!.length)));
   const pic = card.pic ?? (slot === null ? undefined : pickPic(n.art ?? planNightArt(n.seed), card.type, slot, keptPics(n.deck!, card.type)));
   return pic ? withPic(post, feedPic(pic, n.feed)) : post;
 }
@@ -988,7 +1101,7 @@ export function withPic(post: Post, pic: string): Post {
   return { ...post, pic, girl: who.girl, user: who.user, ...(who.caption ? { caption: who.caption } : {}) };
 }
 
-const current = (n: NightState) => n.posts[n.index];
+export const current = (n: NightState) => n.posts[n.index];
 
 /** Can the post on screen be liked now */
 export const canLike = (night: NightState) => {
@@ -1006,16 +1119,20 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   // (this like is in)
   const counted = countOn(base, post, 'likes');
   const mine = post.card ? cardsOf(counted)?.find((c) => c.id === post.card) : undefined;
-  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.filter && post.card ? { card: post.card } : {}), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) && !ctx.b.tonight?.noLayers ? { wild: true } : {}), ...(post.fromSaves ? { saved: true } : {}), ...(mine?.likes ? { likes: mine.likes } : {}), ...(mine?.scrolls ? { scrolls: mine.scrolls } : {}) };
+  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.filter && post.card ? { card: post.card } : {}), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(post.any || (isWild(post.filter) && !ctx.b.tonight?.noLayers) ? { wild: true } : {}), ...(post.fromSaves ? { saved: true } : {}), ...(mine?.likes ? { likes: mine.likes } : {}), ...(mine?.scrolls ? { scrolls: mine.scrolls } : {}) };
   let n: NightState = {
     ...setPost(counted, post),
     pot: potAdd(base.pot, card),
     likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
+    ...(post.fromSaves ? { backLiked: (night.backLiked ?? 0) + 1 } : {}),
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
-  n = payNow(ctx, n, likePays(friendsNow(ctx, n), mine?.likes));
+  const pays = likePays(friendsNow(ctx, n), mine?.likes);
+  const clout = pays.reduce((a, p) => a + p.clout, 0);
+  const before = post.card ? cardsOf(base)?.find((c) => c.id === post.card)?.likedOn : undefined;
+  n = { ...payNow(ctx, n, pays), recent: [...(n.recent ?? []), { id: post.id, ...(before !== undefined ? { likedOn: before } : {}), ...(clout ? { clout } : {}) }] };
   n = dispatch(ctx, ctx.hooks, n, { type: 'like', post, firstOfType: !night.typeLiked[post.type] });
   return checkEnd(scoreIfFull(ctx, n), ctx.b.hand.endAtTarget);
 }
@@ -1037,7 +1154,7 @@ export function projectedTotal(ctx: Ctx, night: NightState): number {
 }
 
 /** The clout your friends pay for this night, if you pass it */
-export const nightPays = (ctx: Ctx, night: NightState) => friendPays(friendsNow(ctx, night), ctx.run.grown);
+export const nightPays = (ctx: Ctx, night: NightState) => friendPays(friendsNow(ctx, night), ctx.run.grown, night.saved?.length ?? 0);
 
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const night = closeNightPot(ctx, ended);
@@ -1051,6 +1168,8 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   // a filter that pays for a post you kept in your saves to the end (Instant)
   const kept = passed && !ctx.b.tonight?.noLayers ? (night.saved ?? []).reduce((a, p) => a + (p.filter ? FILTERS[p.filter].savedClout?.(ctx.b) ?? 0 : 0), 0) : 0;
   const filterClout = (night.filterClout ?? 0) + kept;
+  // (a friend keeps what's in your saves for the next night)
+  const stay = passed && withRule(friendsNow(ctx, night), 'keepsaves').length ? (night.saved ?? []).flatMap((p) => (p.card ? [p.card] : [])) : [];
   return {
     ...(ends.length ? { endBonus: ends } : {}),
     day: night.day,
@@ -1078,15 +1197,32 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     ...(friendClout ? { friendClout } : {}),
     ...(night.grown ? { grown: night.grown } : {}),
     ...(night.fifth ? { fifth: night.fifth } : {}),
+    ...(stay.length ? { kept: stay } : {}),
+    ...(night.gone ? { gone: night.gone } : {}),
   };
 }
 
+/** The card without the layers it had only for tonight (one an object changed since stays), nor the picture they made it keep */
+function given(card: DeckCard, { gives, pic }: NonNullable<NightState['lent']>[string]): DeckCard {
+  let c = { ...card };
+  for (const g of gives) {
+    if (!postHas(g, c)) continue;
+    if (g.kind === 'rarity') c.rarity = 'common';
+    if (g.kind === 'filter') delete c.filter;
+    if (g.kind === 'seal') delete c.seal;
+  }
+  if (c.rarity !== 'common' || c.filter || c.seal) return c;
+  const { pic: _, ...plain } = c;
+  return pic ? { ...plain, pic } : plain;
+}
+
 /** The deck as the night leaves it: deleted cards gone, worn-off filters (Gold Hour) dropped, copies in */
-function deckAfter(night: Pick<NightState, 'deleted' | 'faded' | 'added' | 'art' | 'seed'>, deck: DeckCard[]): DeckCard[] {
+function deckAfter(night: Pick<NightState, 'deleted' | 'faded' | 'added' | 'art' | 'seed' | 'loans' | 'lent'>, deck: DeckCard[]): DeckCard[] {
   const all = night.added?.length ? restickDeck(deck, [...deck, ...night.added], night.art ?? planNightArt(night.seed)) : deck;
   return all
     // (a boss's bad posts were only for tonight)
-    .filter((c) => !isTonightBad(c) && !night.deleted?.includes(c.id))
+    .filter((c) => !isTonightBad(c) && !night.deleted?.includes(c.id) && !night.loans?.includes(c.id))
+    .map((c) => (night.lent?.[c.id] ? given(c, night.lent[c.id]) : c))
     .map((c) => {
       if (!night.faded?.includes(c.id)) return c;
       const { filter: _, ...rest } = c;
@@ -1147,6 +1283,7 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
     // (a post added tonight with no picture gets its own)
     deck: pinDeckArt(r.deck ?? save.deck, save.seed),
     ...(r.grown ? { grown: keepGrown(save, r.grown) } : {}),
+    kept: r.kept,
     stats: {
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,
@@ -1165,6 +1302,12 @@ function friendsMorning(r: NightResult, save: SaveData, b: Balance, before: Ctx)
   if (!r.passed || s.runWon) return s;
   const rng = rngFor(save.seed, 'friends-morning', r.day);
   const news: FriendNews[] = [];
+  // (that was its favour's price)
+  const gone = (r.gone ?? []).filter((id) => s.friends.includes(id));
+  if (gone.length) {
+    s = { ...s, friends: s.friends.filter((id) => !gone.includes(id)) };
+    gone.forEach((friend) => news.push({ friend, left: true }));
+  }
   // (not the ones a boss has switched off)
   for (const f of friendsNow({ b: before.b, friends: withCopies(friendsOf(s)) }, r)) {
     const t = f.target;

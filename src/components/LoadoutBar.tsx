@@ -132,6 +132,10 @@ interface Props {
   /** (false: it couldn't be used after all) */
   onUseObject?: (index: number) => unknown;
   useLabel?: string;
+  /** at night, a friend you can ask for something (favours.ts): how many times more (its red badge), why not now (null: you can), and asking it */
+  asksLeft?: (id: string) => number;
+  askWhy?: (id: string) => string | null;
+  onAsk?: (index: number) => unknown;
   /** dragging an object shows "Use" only if it can be used now (default: always, where objects can be used) */
   dragUsable?: boolean;
   /** a place of the screen's own to use an object on (an open pack's posts): one dragged there (`at`: the finger, null: let go
@@ -268,6 +272,8 @@ export function LoadoutBar(props: Props) {
   // (enlarged: what sends the objects to a line of their own)
   const lineBreak = { width: '100%' as const, height: myFriends.length && myObjects.length ? LINE_GAP : 0 };
   const heldId = held && (held.kind === 'friend' ? myFriends : myObjects)[held.i];
+  const asks = f?.target.kind === 'favour' && props.onAsk;
+  const cantAsk = f && asks ? props.askWhy?.(f.id) ?? null : null;
   const blocked = o && open && objectWhy ? objectWhy(o.id, open.i) : null;
 
   return (
@@ -306,6 +312,7 @@ export function LoadoutBar(props: Props) {
           gap={gap}
           grown={grown}
           buzz={save?.buzz}
+          asksLeft={props.asksLeft}
           openIndex={open?.kind === 'friend' ? open.i : null}
           dim={friendDim}
           onTap={(i, a) => void tapped('friend', i, a)}
@@ -330,7 +337,22 @@ export function LoadoutBar(props: Props) {
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
       <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip id={f.id} title={friendHandle(f)} lines={friendLines(f, facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown))} note={RARITY[f.rarity].label} noteColor={RARITY[f.rarity].color} testID={`friend-info-${f.id}`} />}
+        {f && <ItemTip id={f.id} title={friendHandle(f)} lines={friendLines(f, facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown))} note={RARITY[f.rarity].label} noteColor={RARITY[f.rarity].color} testID={`friend-info-${f.id}`}>
+          {asks && open && (cantAsk ? (
+            <View style={styles.why} testID="ask-why"><RichText text={cantAsk} size={13} color="#c9c1e6" center /></View>
+          ) : (
+            <StickerButton
+              size="s"
+              label={tr('Ask')}
+              onPress={() => {
+                const i = open.i;
+                setOpen(null);
+                asks(i);
+              }}
+              testID={`ask-friend-${open.i}`}
+            />
+          ))}
+        </ItemTip>}
         {o && open && (
           <GuideSpot id={onUseObject && !blocked ? 'use' : null}>
           <ItemTip id={o.id} title={objectLabel(o)} lines={(props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)).map((l) => (save ? { ...l, text: withObjectNow(o, save, l.text) } : l))} testID={`object-info-${o.id}`}>
@@ -358,7 +380,7 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld, onCarry, onDropOn }: {
+function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, asksLeft, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld, onCarry, onDropOn }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
@@ -370,6 +392,8 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
   grown?: Record<string, number>;
   /** the friends that are Hyped, Trending or Viral */
   buzz?: Record<string, Buzz>;
+  /** how many favours each can still be asked for */
+  asksLeft?: (id: string) => number;
   openIndex: number | null;
   dim?: (id: string, i: number) => boolean;
   onTap: (i: number, anchor: Anchor) => void;
@@ -421,6 +445,7 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
             glowID={round ? `friend-glow-${i}` : undefined}
             pulseId={round ? id : undefined}
             buzz={round ? buzz?.[id] : undefined}
+            asks={round ? asksLeft?.(id) : undefined}
             place={`${kind}-${i}`}
             grew={round && friendOf(id).grows && !friendOf(id).every ? grownAt(friendOf(id), grown?.[id] ?? 0) : undefined}
             grewColor={round && friendOf(id).side === 'like' ? SCORE_RED : SCORE_BLUE}
@@ -470,6 +495,8 @@ function Item(p: {
   glowID?: string;
   pulseId?: string;
   buzz?: Buzz;
+  /** favours you can still ask it for: a red badge, as a phone's notifications (none left: no badge) */
+  asks?: number;
   /** its place in the bar (state/fx.ts: something flying into it, or out of it) */
   place: string;
   /** a growing friend: what it's at */
@@ -618,6 +645,7 @@ function Item(p: {
         {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
         {p.pic}
         {p.buzz && <RarityIcon rarity={p.buzz} size={17} style={styles.buzz} testID={`buzz-${p.id}`} />}
+        {!!p.asks && <View style={styles.asks} testID={`asks-${p.id}`}><Text style={styles.asksText}>{p.asks}</Text></View>}
       </Animated.View>
       {held.pic}
       {p.grew !== undefined && (
@@ -659,6 +687,9 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
   // (over its border: the corner of the round picture)
   buzz: { position: 'absolute', right: -FRIEND_BORDER - 2, bottom: -FRIEND_BORDER - 2 },
+  // (the other corner)
+  asks: { position: 'absolute', right: -FRIEND_BORDER - 3, top: -FRIEND_BORDER - 3, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: '#ffffff', backgroundColor: '#ff2d3f', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  asksText: { color: '#ffffff', fontFamily: FONT.black, fontSize: 11, lineHeight: 14 },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   zones: { position: 'absolute', left: 0, right: 0, height: ZONE_H, flexDirection: 'row', gap: 12 },
 

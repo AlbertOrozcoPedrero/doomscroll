@@ -15,7 +15,7 @@ const LAYER_FRIENDS = FRIENDS.filter((f) => f.target.kind !== 'type').map((f) =>
 const layered = (r: () => number, c: DeckCard): DeckCard => ({ ...c, rarity: pick(r, RARITIES), filter: maybe(r, FILTER_IDS), seal: maybe(r, SEAL_IDS) });
 const BUZZ = ['rare', 'trending', 'viral'] as const;
 /** (the copy of a whole night doesn't count likes and skips as it goes: a post that comes back scores as the first time) */
-const COUNTING = ['likes.seen.2', 'firstlike.seen.5', 'liked5.like.x1.5', 'skipped3.like.x1.5', 'rule.skipup.2', 'rule.makeover'];
+const COUNTING = ['likes.seen.2', 'firstlike.seen.5', 'liked5.like.x1.5', 'skipped3.like.x1.5', 'rule.skipup.2', 'rule.makeover', 'rule.savedup.1', 'rule.savelayer'];
 const saveWith = (seed: number, r: () => number, all = LAYER_FRIENDS): SaveData => {
   const friends = all.filter(() => r() < 0.3).sort(() => r() - 0.5).slice(0, 6);
   // (every other run: its first friends are Hyped, Trending and Viral)
@@ -32,7 +32,7 @@ test('a hand is worth what the real scoring gives', () => {
         ? { id: `${i}`, type: 'ads', seen: 0, dead: true }
         : { id: `${i}`, type: c.type, seen: 5, rarity: c.rarity === 'common' ? undefined : c.rarity, filter: c.filter, seal: c.seal, ...(r() < 0.3 ? { saved: true } : {}), likes: 1 + Math.floor(r() * 7), scrolls: Math.floor(r() * 5), sparkle: c.filter === 'sparkle' && r() < 0.5, wild: c.filter === 'bw' };
     });
-    const facts = { ...ctx.run, skips: Math.floor(r() * 6), bad: Math.floor(r() * 5), last: r() < 0.3, thin: Math.floor(r() * 9), layered: Math.floor(r() * 30), clout: Math.floor(r() * 20), grown: { 'triple.grow.2': 3, 'every.4.like.x2': k % 5, 'melt.seen.40': k % 14 }, used: k % 20, joined: k % 5, levels: k % 9, made: { triple: k % 6, full: k % 4 }, tonight: k % 2 ? ['triple', 'four'] : [] };
+    const facts = { ...ctx.run, skips: Math.floor(r() * 6), bad: Math.floor(r() * 5), last: r() < 0.3, thin: Math.floor(r() * 9), layered: Math.floor(r() * 30), clout: Math.floor(r() * 20), grown: { 'triple.grow.2': 3, 'every.4.like.x2': k % 5, 'melt.seen.40': k % 14 }, used: k % 20, joined: k % 5, levels: k % 9, insaves: k % 6, savesleft: k % 4, made: { triple: k % 6, full: k % 4 }, tonight: k % 2 ? ['triple', 'four'] : [] };
     const real = scorePot(ctx.b, { posts }, 0, () => '', ctx.friends, facts);
     const mine = worth(ctx, posts.map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))), facts);
     expect(Math.abs(mine.total - real.total)).toBeLessThanOrEqual(1 + real.total * 0.002);

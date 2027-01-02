@@ -31,6 +31,12 @@ it('a friend on offer says what it would give now', () => {
   // the ones that grow, not bought yet
   expect(says('triple.grow.2', s)).toContain('(currently +0)');
   expect(says('melt.seen.40', s)).toContain('(currently +40)');
+  // the saves you start the next target with, and the posts kept in them
+  expect(says('saves.left.seen.8', s)).toContain('(currently +40)');
+  expect(says('saved.each.like.3', s)).not.toContain('currently');
+  const kept = { ...s, kept: [s.deck![0].id, s.deck![1].id] };
+  expect(says('saves.left.seen.8', kept)).toContain('(currently +24)');
+  expect(says('saved.each.like.3', kept)).toContain('(currently +6)');
   // nothing to say
   expect(says('pets.seen.4', s)).toBe(friendText(FRIEND_MAP['pets.seen.4']));
 });

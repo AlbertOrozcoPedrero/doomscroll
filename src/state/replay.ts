@@ -53,6 +53,7 @@ export function replay(r: Pick<RunRecord, 'seed' | 'who' | 'test' | 'difficulty'
       else if (what === 'v') n?.toggleSave();
       else if (what === 'p') n?.putBack(a);
       else if (what === 'o') n?.applyObject(a);
+      else if (what === 'a') n?.ask(a);
       else if (what === 'g') (n?.play(), n?.endGame(!!a));
       else if (what === 'gp') n?.pickPrize(rest);
       else if (what === 'mf') edit((s) => moveFriend(s, a, b));

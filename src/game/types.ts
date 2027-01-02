@@ -1,4 +1,4 @@
-import type { HandScore, Pot } from './hands';
+import type { ChainPost, HandScore, Pot } from './hands';
 import type { BadKind } from './deck';
 
 export type TypeId = 'pets' | 'fitness' | 'food' | 'travel' | 'ads';
@@ -165,6 +165,8 @@ export interface Post {
   seal?: SealId;
   /** Its filter (from its deck card) */
   filter?: FilterId;
+  /** It counts as any category tonight (a friend's favour) */
+  any?: true;
   /** Its picture (<girl>-<n>, postArt.ts): its card's own, or its slot in tonight's pile. None: the plain gradient */
   pic?: string;
   /** The girl whose picture it is: her post (her account, her caption for that picture) */
@@ -347,6 +349,8 @@ export interface SaveData {
   handLevels?: Partial<Record<import('./hands').HandId, number>>;
   /** Your objects (objects.ts ids): one use each, at night, on the post on screen. Missing on older saves = none */
   objects?: string[];
+  /** Cards that start the next night in your saves (a friend kept them) */
+  kept?: string[];
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
@@ -438,6 +442,10 @@ export interface NightState {
   saved?: Post[];
   /** How many saves you've used tonight (balance.start.saves in all: bringing one back doesn't give it back) */
   savesUsed?: number;
+  /** The cards that started tonight in your saves (a friend kept them from the last target): the feed doesn't deal them */
+  kept?: string[];
+  /** Posts you brought back from your saves and liked tonight */
+  backLiked?: number;
   /** How many posts were put back into the feed (they aren't deals of the deck) */
   putBack?: number;
   /** Posts you scrolled past */
@@ -456,6 +464,34 @@ export interface NightState {
   faded?: string[];
   /** The deck card of your first hand's 5th post */
   fifth?: string;
+  // what you ask your friends (favours.ts)
+  /** How many favours you've asked each friend for tonight, by its id in your bar */
+  asked?: Record<string, number>;
+  /** What your friends do to the next hand that scores, by friend id */
+  promised?: Record<string, import('./friends').Pledge>;
+  /** The boss is blocked until the next hand scores (engine.ts settle) */
+  calm?: true;
+  /** Deck cards made only for tonight, and the layers others have only for tonight (`pic`: the picture the card had) */
+  loans?: string[];
+  lent?: Record<string, { gives: import('./objects').ObjectGives[]; pic?: string }>;
+  /** How many of your objects were swapped (objects.ts tradedObject) */
+  trades?: number;
+  /** The friends that unfollow you when the night ends */
+  gone?: string[];
+  /** The likes given since the last hand scored: what taking each one back needs */
+  recent?: RecentLike[];
+  /** What the last bad post did, to undo it: the post your ex took, the ones Clickbait threw back, the lock there was before Rage bait's */
+  harm?: { by: string; took?: ChainPost; threw?: string[]; lock?: number };
+  /** Deck cards that count as any category tonight, and bad ones that don't come back tonight */
+  anyCat?: string[];
+  out?: string[];
+}
+
+/** A like given: its post, when its card was liked before, and the clout your friends paid for it */
+export interface RecentLike {
+  id: string;
+  likedOn?: number;
+  clout?: number;
 }
 
 /** Permanent changes earned during a night (from event actions). */
@@ -511,6 +547,10 @@ export interface NightResult {
   friendClout?: number;
   /** How often each growing friend grew tonight */
   grown?: Record<string, number>;
+  /** The cards still in your saves, if a friend keeps them for the next night */
+  kept?: string[];
+  /** The friends that unfollow you (a favour's price) */
+  gone?: string[];
 }
 
 /** A rolled Play / Lose effect: what it does and how it reads */

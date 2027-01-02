@@ -8,6 +8,7 @@ import { TYPE_MAP } from '../game/content';
 import { FILTERS } from '../game/deck';
 import { FilterId, Rarity, TypeId } from '../game/types';
 import { FONT } from './AnimeText';
+import { FilterIcon } from './FilterIcon';
 import { Icon, IconName, TypeIcon } from './Icons';
 import { CHEVRONS } from './ScrollsLeft';
 import { BUTTON_WORD, colors } from '../theme';
@@ -39,7 +40,7 @@ export function FilterName({ filter, size = 13 }: { filter: FilterId; size?: num
   const c = FILTER_COLOR[filter];
   return (
     <View style={styles.line} testID={`filter-name-${filter}`}>
-      <Text style={{ color: c, fontSize: size }}>{FILTERS[filter].glyph}</Text>
+      <FilterIcon filter={filter} size={size} color={c} />
       <Text style={[styles.lineText, { color: c, fontSize: size }]}>{FILTERS[filter].name}</Text>
     </View>
   );
