@@ -32,6 +32,9 @@ export function friendNow(f: FriendDef, facts: HandFacts, night: boolean): strin
   const times = !!f.x || 'xStep' in f;
   const at = (kind: string) => handEffect(f, kind, 0, facts)?.value ?? (times ? 1 : 0);
   const says = (v: number) => (times ? `×${v}` : `+${v}`);
+  // (the kind with the most levels)
+  const top = [...HAND_IDS].reverse().sort((a, z) => (facts.level[z] ?? 0) - (facts.level[a] ?? 0))[0];
+  if (t.id === 'level' && facts.level[top]) return tr`${says(at(top))} for ${HAND_NAMES[top]}`;
   if (t.id !== 'made') return says(at(HAND_IDS[HAND_IDS.length - 1]));
   // (a different amount for each kind of hand: the best one)
   const best = mostMade({ made: facts.made });

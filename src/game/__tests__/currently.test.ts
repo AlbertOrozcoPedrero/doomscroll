@@ -13,12 +13,15 @@ const says = (id: string, save: SaveData, offer = true) => friendTextNow(FRIEND_
 it('a friend on offer says what it would give now', () => {
   const s = run();
   const more = { ...s, deck: [...s.deck!, { ...s.deck![0], id: 'x1' }, { ...s.deck![0], id: 'x2' }] };
-  expect(says('joined.like.2', more)).toBe('On every hit, I give +2 Rush for each post more in your feed than at the start of the run (currently +4)');
+  expect(says('joined.like.2', more)).toBe('I give +2 Rush for each post more in your feed than at the start of the run (currently +4)');
   expect(says('joined.like.2', s)).toContain('(currently +0)');
   expect(says('thin.like.1', { ...s, deck: s.deck!.slice(3) })).toContain('(currently +3)');
   expect(says('clout.seen.3', s)).toContain('(currently +51)');
   expect(says('used.seen.1', s)).toContain('(currently +4)');
   expect(says('levels.seen.3', s)).toContain('(currently +6)');
+  // (only this kind's levels: the best one)
+  expect(says('level.like.x0.2', s)).toContain('more for each level your hit has gained (currently ×1.4 for Triple-Double)');
+  expect(says('level.like.x0.2', run({ handLevels: {} }))).toContain('(currently ×1)');
   // (this hand counts too: a 4th Triple)
   expect(says('made.seen.3', s)).toContain('(currently +12 for Triple)');
   expect(says('made.seen.3', run({ made: {} }))).toContain('(currently +3)');

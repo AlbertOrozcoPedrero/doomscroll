@@ -20,7 +20,7 @@ describe('the roster', () => {
       'relatable.seen.20', 'relatable.like.6', 'motivation.seen.20', 'motivation.like.6', 'duet.seen.20', 'duet.like.6',
       'doubledouble.seen.15', 'doubledouble.like.3', 'triple.seen.8', 'triple.like.2', 'tripledouble.like.4', 'quad.like.x1.5', 'penta.like.x3', 'rainbow.like.5',
       'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'tripledouble.grow.like.1',
-      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.2', 'saved.seen.30', 'saved.each.like.3', 'saves.left.seen.8', 'saved.hit.like.x3', 'fifth.like.x2',
+      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.2', 'level.like.x0.2', 'saved.seen.30', 'saved.each.like.3', 'saves.left.seen.8', 'saved.hit.like.x3', 'fifth.like.x2',
       'likes.seen.2', 'firstlike.seen.5', 'liked5.like.x1.5', 'skipped3.like.x1.5',
       'rule.saves.2', 'rule.skips.6', 'rule.likes.5', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.tripledoublepay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.clean', 'rule.thirdlike.2', 'rule.skipup.2', 'rule.makeover', 'rule.savedup.1', 'rule.backobject', 'rule.backpay.1', 'rule.savedpay.1', 'rule.backagain', 'rule.keepsaves', 'rule.savelayer', 'rule.again', 'rule.copy',
       'ask.remove.2', 'ask.swap.3', 'ask.unlike.2', 'ask.rush.x2', 'ask.anycat.1',
@@ -216,7 +216,7 @@ describe('friends that look at the hand, the night and the rules', () => {
     const full = posts('pets', 'pets', 'pets', 'food', 'food');
     expect(score(full, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(score(full, []).mult + 3);
     expect(score(TRIPLE, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(p.mult + 2);
-    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe("When you make a Triple-Double hit, I grow by +1 Rush. I give all I've grown on every hit (currently +2)");
+    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe("When you make a Triple-Double hit, I grow by +1 Rush. I give all I've grown (currently +2)");
   });
 
   it('rule.again scores the last post 2 more times; rule.copy does what the friend to its right does', () => {

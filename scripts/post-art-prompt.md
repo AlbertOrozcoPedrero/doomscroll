@@ -597,6 +597,7 @@ FRIEND CARD: rule.badpay.1 · @ad.revenue · sour yellow · a slick ad man in a 
 FRIEND CARD: rule.again · @take.two · black and red · a film director snapping a clapperboard
 FRIEND CARD: rule.copy · @not.a.copy · chrome · a copycat holding a mirror, wearing the same outfit as their reflection
 FRIEND CARD: rarity.like.x1.5 · @main.character · legend gold, stars · a superstar stepping out of blinding white light, stars orbiting
+FRIEND CARD: level.like.x0.2 · @the.specialist · sky blue, on Rush red · a stern martial arts master woman with a grey-streaked topknot, a sky blue gi and a black belt with a long row of sky blue stripes, one open palm thrust at the viewer
 FRIEND CARD: saved.like.x2.5 · @the.archivist · legend gold, old paper · a hooded keeper of a vault lifting an ancient glowing key
 FRIEND CARD: first.seen.25 · @early.riser · bright gold · a sprinter bursting through a finish ribbon at dawn
 FRIEND CARD: repeat.like.x1.5 · @reposter · leaf green · a cheerful recycler juggling the same photo three times

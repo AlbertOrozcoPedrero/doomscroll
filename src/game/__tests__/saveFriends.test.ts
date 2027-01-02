@@ -169,7 +169,7 @@ describe('when you beat the target', () => {
 it('their texts', () => {
   const text = (id: string) => friendText(FRIEND_MAP[id]);
   expect(text('rule.savedup.1')).toBe('When you [skip:Skip] a good post, I make each post in your [save:Saves] give +1 Dopamine more');
-  expect(text('saved.each.like.3')).toBe('On every hit, I give +3 Rush for each post in your [save:Saves]');
-  expect(text('saves.left.seen.8')).toBe('On every hit, I give +8 Dopamine for each [save:Save] you have left');
+  expect(text('saved.each.like.3')).toBe('I give +3 Rush for each post in your [save:Saves]');
+  expect(text('saves.left.seen.8')).toBe('I give +8 Dopamine for each [save:Save] you have left');
   expect(text('saved.hit.like.x3')).toBe('When 3 or more posts you brought back from your [save:Saves] score in a hit, I give ×3 Rush');
 });

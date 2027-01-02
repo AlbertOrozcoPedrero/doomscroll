@@ -42,7 +42,7 @@ const HIT: Record<HandHas, Mechanic[]> = {
   noskips: ['skips'], layered: ['layers'], back3: ['saves'],
 };
 const COUNT: Record<NightCount, Mechanic[]> = {
-  friends: ['friends'], uncommon: ['friends'], used: ['objects'], joined: ['feed'], thin: ['feed'], levels: ['levels'],
+  friends: ['friends'], uncommon: ['friends'], used: ['objects'], joined: ['feed'], thin: ['feed'], levels: ['levels'], level: ['levels'],
   made: ['hits'], grown: ['hits'], skips: ['skips'], bad: ['bad'], clout: ['clout'], clout5: ['clout'], layered: ['layers'], insaves: ['saves'], savesleft: ['saves'],
 };
 const RULE: Record<FriendRule, Mechanic[]> = {

@@ -68,6 +68,7 @@ export const FRIEND_NAMES: Record<string, string> = {
   'made.seen.3': tr('practice.daily'),
   'uncommon.like.x1.1': tr('cool.crowd'),
   'used.like.x0.2': tr('the.tinkerer'),
+  'level.like.x0.2': tr('the.specialist'),
   'saved.seen.30': tr('save.for.later'),
   'saved.each.like.3': tr('the.hoarder'),
   'saves.left.seen.8': tr('no.bookmarks'),

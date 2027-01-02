@@ -207,7 +207,7 @@ function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget 
     const half = env.nightsLeft / 2;
     if (f.target.id === 'made') return gain(save, { ...withF, made: Object.fromEntries(HAND_IDS.map((h) => [h, (save.made?.[h] ?? 0) + Math.round(half * 0.5)])) }, env);
     if (f.target.id === 'used') return gain(save, { ...withF, used: (save.used ?? 0) + Math.round(half * 0.7) }, env);
-    if (f.target.id === 'levels') return now + (now / Math.max(1, runBalance(save).start.hands)) * 0.2 * half;
+    if (f.target.id === 'levels' || f.target.id === 'level') return now + (now / Math.max(1, runBalance(save).start.hands)) * 0.2 * half;
   }
   if (f.target.kind === 'post' && ['likes', 'liked5', 'skipped3'].includes(f.target.id)) return gain(counted(save, env), counted(withF, env), env);
   // (new posts run out)
@@ -891,7 +891,7 @@ export const BREAK_BOTS: Policy[] = [
   breaker('ready', 'Planner that reads the bosses', 'The planner, but it shops with the next boss in mind and orders its friends for it.', { ready: true, sets: { most: 5, from: 1 } }),
   breaker('fulls', 'Triple-Doubles and growing friends', 'tripledouble.grow.like.1, triple.grow.2 and everything that likes a Triple-Double, copied.', { sets: { most: 5, from: 1 }, keep: ['tripledouble.grow.like.1', 'triple.grow.2'] }, ['tripledouble.', 'triple.grow', 'rule.copy', 'made.', 'level.tripledouble', 'rule.tripledoublepay']),
   breaker('fifth', 'The 5th post', 'Goes for fifth.like.x2, rule.again and copies: one post that does it all.', { stack: true, sets: { most: 5, from: 1 }, keep: ['fifth.like.x2', 'rule.again'] }, ['fifth.like', 'rule.again', 'rule.copy', 'make.viral', 'make.relatable', 'make.goldhour']),
-  breaker('times', 'Every ×Rush there is', 'Goes for the friends that multiply Rush, and copies them.', { sets: { most: 5, from: 5 } }, ['rule.copy', 'every.4', 'repeat.like', 'last.like', 'noskips.', 'quad.like', 'penta.like', 'layered.like', 'uncommon.like', 'saved.like', 'rarity.like', 'used.like', 'fifth.like', 'rule.again', 'find.']),
+  breaker('times', 'Every ×Rush there is', 'Goes for the friends that multiply Rush, and copies them.', { sets: { most: 5, from: 5 } }, ['rule.copy', 'every.4', 'repeat.like', 'last.like', 'noskips.', 'quad.like', 'penta.like', 'layered.like', 'uncommon.like', 'saved.like', 'rarity.like', 'used.like', 'level.like', 'fifth.like', 'rule.again', 'find.']),
 ];
 
 /** What to build, all played by the expert */

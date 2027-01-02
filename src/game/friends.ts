@@ -32,7 +32,7 @@ import { Balance, BASE, discounted, withSteps } from './balance';
 import { FRIEND_NAMES } from './names';
 import { Rng, weightedPick } from './rng';
 import { DeckCard, Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
-import { tr } from '../i18n';
+import { capital, tr } from '../i18n';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -61,9 +61,9 @@ export type PostCount = 'likes' | 'firstlike' | 'liked5' | 'skipped3';
 export type HandHas = 'any' | 'first' | 'repeat' | 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered' | 'back3';
 /** skips: skips left · bad: bad posts seen tonight · thin: posts your feed has lost since the start · clout: clout you hold ·
  *  grown: how often it grew · friends / uncommon: friends you follow, Uncommon ones · used: objects used this run ·
- *  clout5: every 5 clout you hold · joined: posts your feed has gained · levels: levels your hands have gained · made: times you made this kind this run (this one too) ·
+ *  clout5: every 5 clout you hold · joined: posts your feed has gained · levels: levels your hands have gained · level: levels this kind has gained · made: times you made this kind this run (this one too) ·
  *  insaves: posts in your saves · savesleft: saves left */
-export type NightCount = 'insaves' | 'savesleft' | 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' | 'made' | 'skips' | 'bad' | 'thin' | 'clout' | 'clout5' | 'layered' | 'grown';
+export type NightCount = 'insaves' | 'savesleft' | 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' | 'level' | 'made' | 'skips' | 'bad' | 'thin' | 'clout' | 'clout5' | 'layered' | 'grown';
 /** saves / skips: +that many a night · hands: +that many hands, but no saves · pay: clout when a night is passed ·
  *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does ·
  *  egg: sells for more each night · object: a random object every morning · levelup: a hand that scored may gain a level ·
@@ -113,6 +113,8 @@ export interface HandFacts {
   used: number;
   joined: number;
   levels: number;
+  /** levels each kind of hand has gained */
+  level: Partial<Record<string, number>>;
   /** posts in your saves, saves left tonight, and posts brought back from them that score in this hand */
   insaves: number;
   savesleft: number;
@@ -125,7 +127,7 @@ export interface HandFacts {
   /** what you asked your friends to do to this hand, by friend id */
   promised?: Record<string, Pledge>;
 }
-export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, clout5: 0, friends: 0, uncommon: 0, used: 0, joined: 0, levels: 0, insaves: 0, savesleft: 0, made: {}, tonight: [], grown: {} };
+export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, clout5: 0, friends: 0, uncommon: 0, used: 0, joined: 0, levels: 0, level: {}, insaves: 0, savesleft: 0, made: {}, tonight: [], grown: {} };
 
 export interface FriendDef {
   /** the alias: what it does (`pets.seen.4`) */
@@ -254,6 +256,7 @@ const ROSTER: FriendDef[] = [
   per('🏆', 'uncommon', 'made', 'seen', 3),
   friend('💚', 'rare', { kind: 'night', id: 'uncommon' }, 'like', { x: 1.1 }),
   { id: 'used.like.x0.2', emoji: '🔧', rarity: 'rare', target: { kind: 'night', id: 'used' }, side: 'like', xStep: 0.2 },
+  { id: 'level.like.x0.2', emoji: '🥋', rarity: 'rare', target: { kind: 'night', id: 'level' }, side: 'like', xStep: 0.2 },
   friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
   per('🗄️', 'uncommon', 'insaves', 'like', 3),
   per('🫙', 'common', 'savesleft', 'seen', 8),
@@ -377,7 +380,7 @@ function postText(t: Extract<FriendTarget, { kind: 'post' }>, give: string): str
 function hitText(has: HandHas, give: string): string {
   switch (has) {
     case 'any':
-      return tr`On every hit, ${give}`;
+      return give;
     case 'first':
       return tr`On your 1st hit of each target, ${give}`;
     case 'last':
@@ -399,42 +402,42 @@ function hitText(has: HandHas, give: string): string {
     case 'noskips':
       return tr`When you make a hit with no [skip:Skips] left, ${give}`;
     case 'layered':
-      return tr`On every hit, ${give} if ${LAYERED} or more posts in your feed have a rarity, filter or hashtag`;
+      return tr`${give} if ${LAYERED} or more posts in your feed have a rarity, filter or hashtag`;
     case 'back3':
       return tr`When ${BACK} or more posts you brought back from your [save:Saves] score in a hit, ${give}`;
   }
 }
-/** Gives more the more you have of something */
-function countText(of: Exclude<NightCount, 'grown'>, give: string): string {
+/** Gives more the more you have of something (on every hit: that's the default, so it isn't said) */
+function countText(of: Exclude<NightCount, 'grown' | 'level'>, give: string): string {
   switch (of) {
     case 'skips':
-      return tr`On every hit, ${give} for each [skip:Skip] you have left`;
+      return tr`${give} for each [skip:Skip] you have left`;
     case 'insaves':
-      return tr`On every hit, ${give} for each post in your [save:Saves]`;
+      return tr`${give} for each post in your [save:Saves]`;
     case 'savesleft':
-      return tr`On every hit, ${give} for each [save:Save] you have left`;
+      return tr`${give} for each [save:Save] you have left`;
     case 'bad':
-      return tr`On every hit, ${give} for each bad post you've seen on this target`;
+      return tr`${give} for each bad post you've seen on this target`;
     case 'thin':
-      return tr`On every hit, ${give} for each post fewer in your feed than at the start of the run`;
+      return tr`${give} for each post fewer in your feed than at the start of the run`;
     case 'joined':
-      return tr`On every hit, ${give} for each post more in your feed than at the start of the run`;
+      return tr`${give} for each post more in your feed than at the start of the run`;
     case 'clout':
-      return tr`On every hit, ${give} for each 👑 clout you have`;
+      return tr`${give} for each 👑 clout you have`;
     case 'clout5':
-      return tr`On every hit, ${give} for every 5 👑 clout you have`;
+      return tr`${give} for every 5 👑 clout you have`;
     case 'layered':
-      return tr`On every hit, ${give} for each post in your feed that has a rarity, filter or hashtag`;
+      return tr`${give} for each post in your feed that has a rarity, filter or hashtag`;
     case 'friends':
-      return tr`On every hit, ${give} for each friend you follow`;
+      return tr`${give} for each friend you follow`;
     case 'uncommon':
-      return tr`On every hit, ${give} for each Uncommon friend you follow`;
+      return tr`${give} for each Uncommon friend you follow`;
     case 'used':
-      return tr`On every hit, ${give} for each object you've used this run`;
+      return tr`${give} for each object you've used this run`;
     case 'levels':
-      return tr`On every hit, ${give} for each level your hits have gained`;
+      return tr`${give} for each level your hits have gained`;
     case 'made':
-      return tr`On every hit but a Plain hit, ${give} for each time you've made that kind this run`;
+      return tr`${give} for each time you've made the same kind of hit this run, except on Plain hits`;
   }
 }
 /** Changes the run itself */
@@ -543,11 +546,11 @@ function favourText(f: FriendDef, id: Favour): string {
 function growsText(f: FriendDef, now: string): string {
   if (f.grows === 'full')
     return f.side === 'seen'
-      ? tr`When you make a Triple-Double hit, I grow by +${f.add} Dopamine. I give all I've grown on every hit${now}`
-      : tr`When you make a Triple-Double hit, I grow by +${f.add} Rush. I give all I've grown on every hit${now}`;
+      ? tr`When you make a Triple-Double hit, I grow by +${f.add} Dopamine. I give all I've grown${now}`
+      : tr`When you make a Triple-Double hit, I grow by +${f.add} Rush. I give all I've grown${now}`;
   return f.side === 'seen'
-    ? tr`When you make a Triple hit or better, I grow by +${f.add} Dopamine. I give all I've grown on every hit${now}`
-    : tr`When you make a Triple hit or better, I grow by +${f.add} Rush. I give all I've grown on every hit${now}`;
+    ? tr`When you make a Triple hit or better, I grow by +${f.add} Dopamine. I give all I've grown${now}`
+    : tr`When you make a Triple hit or better, I grow by +${f.add} Rush. I give all I've grown${now}`;
 }
 
 /** What it does, in token text: "When a [type:pets] post scores, I give +4 Dopamine" */
@@ -559,10 +562,13 @@ export function friendText(f: FriendDef, /** save.grown: a growing friend also s
   const n = grown?.[f.id] ?? 0;
   const at = grown ? tr` (currently +${grownAt(f, n)})` : '';
   if (f.every) return tr`On every ${f.every}th hit, ${give}${grown ? tr` (currently ${n % f.every} of ${f.every})` : ''}`;
-  if (f.melts) return tr`On every hit, ${give}, but ${f.melts} less each time${at}. Once I'm at 0, I unfollow you when you beat the target`;
-  if (f.leaves) return tr`On every hit, ${give}. When you beat a target, there's a 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that I unfollow you`;
+  if (f.melts) return capital(tr`${give}, but ${f.melts} less after each hit${at}. Once I'm at 0, I unfollow you when you beat the target`);
+  if (f.leaves) return capital(tr`${give}. When you beat a target, there's a 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that I unfollow you`);
   if (f.grows) return growsText(f, at);
-  if (f.xStep) return tr`On every hit, I give ×1 Rush, and ×${f.xStep} more for each object you've used this run`;
+  if (f.xStep)
+    return t.kind === 'night' && t.id === 'level'
+      ? tr`I give ×1 Rush, and ×${f.xStep} more for each level your hit has gained`
+      : tr`I give ×1 Rush, and ×${f.xStep} more for each object you've used this run`;
   switch (t.kind) {
     case 'type':
       return tr`When a [type:${t.id}] post scores, ${give}`;
@@ -575,10 +581,10 @@ export function friendText(f: FriendDef, /** save.grown: a growing friend also s
     case 'post':
       return postText(t, give);
     case 'hand':
-      return hitText(t.id, give);
+      return capital(hitText(t.id, give));
     case 'night':
       // ('grown' is a friend that grows, above)
-      return t.id === 'grown' ? '' : countText(t.id, give);
+      return t.id === 'grown' || t.id === 'level' ? '' : capital(countText(t.id, give));
   }
 }
 
@@ -625,7 +631,7 @@ export function handEffect(f: FriendDef, kind: string, cats: number, facts: Hand
   if (f.melts) return grownAt(f, grew) ? { op: 'add', value: grownAt(f, grew) } : null;
   if (f.target.kind === 'hand') return handHas(f.target.id, kind, cats, facts) ? { op: f.x ? 'x' : 'add', value: f.x ?? f.add ?? 0 } : null;
   if (f.target.kind !== 'night') return null;
-  const n = f.target.id === 'grown' ? grew + (f.grows && handHas(f.grows, kind, cats, facts) ? 1 : 0) : f.target.id === 'made' ? (kind === 'none' ? 0 : (facts.made[kind] ?? 0) + 1) : facts[f.target.id];
+  const n = f.target.id === 'grown' ? grew + (f.grows && handHas(f.grows, kind, cats, facts) ? 1 : 0) : f.target.id === 'made' ? (kind === 'none' ? 0 : (facts.made[kind] ?? 0) + 1) : f.target.id === 'level' ? (facts.level[kind] ?? 0) : facts[f.target.id];
   if (f.xStep) return n > 0 ? { op: 'x', value: Math.round((1 + n * f.xStep) * 100) / 100 } : null;
   if (f.x) return n > 0 ? { op: 'x', value: Math.round(f.x ** n * 100) / 100 } : null;
   const value = Math.max(0, n) * (f.add ?? 0);
@@ -780,6 +786,7 @@ export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'frie
     uncommon: friends.filter((f) => f.rarity === 'uncommon').length,
     used: save.used ?? 0,
     levels: Object.values(save.handLevels ?? {}).reduce((a, n) => a + (n ?? 0), 0),
+    level: save.handLevels ?? {},
     made: save.made ?? {},
     clout: Math.max(0, save.clout),
     clout5: Math.floor(Math.max(0, save.clout) / 5),

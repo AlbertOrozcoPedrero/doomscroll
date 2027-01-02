@@ -71,8 +71,11 @@ describe('the friends that make big hands', () => {
     expect(eff('clout5.like.2', { clout5: 0 })).toBeNull();
     expect(eff('used.like.x0.2', facts)).toEqual({ op: 'x', value: 3.4 });
     expect(eff('used.like.x0.2', { used: 0 })).toBeNull();
-    expect(friendText(FRIEND_MAP['used.like.x0.2'])).toBe("On every hit, I give ×1 Rush, and ×0.2 more for each object you've used this run");
-    expect(friendText(FRIEND_MAP['clout5.like.2'])).toBe('On every hit, I give +2 Rush for every 5 👑 clout you have');
+    // (only the levels of the kind of hit that scores)
+    const own = { level: { triple: 3, full: 1 } };
+    expect(['triple', 'full', 'four'].map((k) => handEffect(FRIEND_MAP['level.like.x0.2'], k, 1, { ...NO_FACTS, ...own }))).toEqual([{ op: 'x', value: 1.6 }, { op: 'x', value: 1.2 }, null]);
+    expect(friendText(FRIEND_MAP['used.like.x0.2'])).toBe("I give ×1 Rush, and ×0.2 more for each object you've used this run");
+    expect(friendText(FRIEND_MAP['clout5.like.2'])).toBe('I give +2 Rush for every 5 👑 clout you have');
   });
 
   it('brings another copy of the last object used, when there is room', () => {
